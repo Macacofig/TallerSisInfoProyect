@@ -28,6 +28,8 @@ interface TreeLayout {
   height: number;
   levels: number;
   width: number;
+  cardWidth: number;
+  cardHeight: number;
   nodes: PositionedMateria[];
   connections: TreeConnection[];
   columns: SemesterColumn[];
@@ -125,6 +127,10 @@ export class MateriasTreeComponent {
   }
 
   private createSemesterLayout(): TreeLayout {
+    const cardWidth = 176;
+    const cardHeight = 86;
+    const columnGap = 16;
+    const rowGap = 12;
     const semesters = Array.from(
       new Set(this.materias.map((materia) => materia.semestreReferencia))
     ).sort((first, second) => first - second);
@@ -137,11 +143,11 @@ export class MateriasTreeComponent {
 
     const columns = semesters.map((semestre, index) => ({
       semestre,
-      x: 24 + index * (this.cardWidth + this.columnGap),
+      x: 24 + index * (cardWidth + columnGap),
     }));
     const maxRows = Math.max(...Array.from(nodesBySemester.values(), (nodes) => nodes.length));
-    const width = columns[columns.length - 1].x + this.cardWidth + 24;
-    const height = 60 + maxRows * (this.cardHeight + 20);
+    const width = columns[columns.length - 1].x + cardWidth + 24;
+    const height = 60 + maxRows * (cardHeight + rowGap);
     const positionedNodes: PositionedMateria[] = [];
     const nodesBySigla = new Map<string, PositionedMateria>();
 
@@ -152,7 +158,7 @@ export class MateriasTreeComponent {
           ...materia,
           nivel: column.semestre - 1,
           x: column.x,
-          y: 60 + index * (this.cardHeight + 20),
+          y: 60 + index * (cardHeight + rowGap),
         };
         positionedNodes.push(node);
         nodesBySigla.set(node.sigla, node);
@@ -167,10 +173,10 @@ export class MateriasTreeComponent {
           return;
         }
         connections.push({
-          fromX: prerequisiteNode.x + this.cardWidth,
-          fromY: prerequisiteNode.y + this.cardHeight / 2,
+          fromX: prerequisiteNode.x + cardWidth,
+          fromY: prerequisiteNode.y + cardHeight / 2,
           toX: node.x,
-          toY: node.y + this.cardHeight / 2,
+          toY: node.y + cardHeight / 2,
           fromSigla: prerequisite,
           toSigla: node.sigla,
         });
@@ -181,6 +187,8 @@ export class MateriasTreeComponent {
       height,
       levels: semesters.length,
       width,
+      cardWidth,
+      cardHeight,
       nodes: positionedNodes,
       connections,
       columns,
@@ -283,6 +291,8 @@ export class MateriasTreeComponent {
       height,
       levels,
       width,
+      cardWidth: this.cardWidth,
+      cardHeight: this.cardHeight,
       nodes: positionedNodes,
       connections,
       columns: [],

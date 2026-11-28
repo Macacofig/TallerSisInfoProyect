@@ -62,6 +62,7 @@
           *ngFor="let column of layout.columns"
           class="tree-semester-column"
           [style.left.px]="column.x"
+          [style.width.px]="layout.cardWidth"
         >
           <h2 class="tree-semester-column__header">
             {{ mensajes.SEMESTER_LABEL }} {{ column.semestre }}
@@ -92,6 +93,8 @@
           [class.materia-node--muted]="!isNodeHighlighted(node)"
           [class.materia-node--selected]="selectedSigla() === node.sigla"
           [ngClass]="'materia-node--' + node.area.toLowerCase()"
+          [style.width.px]="layout.cardWidth"
+          [style.height.px]="layout.cardHeight"
           [style.left.px]="node.x"
           [style.top.px]="node.y"
           [attr.aria-label]="node.sigla + ': ' + nombreVisible(node.sigla, node.nombre)"

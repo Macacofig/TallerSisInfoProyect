@@ -111,10 +111,8 @@
 
 .tree-semester-column {
   position: absolute;
-  z-index: 0;
   top: 0;
   bottom: 0;
-  width: 12rem;
   border-right: 1px solid rgba(83, 118, 150, 0.16);
   border-left: 1px solid rgba(83, 118, 150, 0.16);
   background: rgba(231, 238, 245, 0.12);
@@ -266,3 +264,25 @@
 }
 
 .tree-pan-hint { color: #52677f; font-size: 1.25rem; }
+
+@media (min-width: 48.01rem) {
+  .materia-node {
+    gap: 0.25rem;
+    padding: 1.05rem 0.55rem 0.45rem;
+    border-radius: 0.55rem;
+  }
+
+  .materia-node__sigla {
+    top: 0.35rem;
+    left: 0.55rem;
+    font-size: 0.6rem;
+  }
+
+  .materia-node__name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 0.78rem;
+  }
+}
