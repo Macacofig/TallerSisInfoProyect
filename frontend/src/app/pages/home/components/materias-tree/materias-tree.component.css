@@ -65,6 +65,29 @@
   font: inherit;
 }
 
+.tree-career-control select {
+  width: min(16rem, 27vw);
+  min-width: 10rem;
+  min-height: 2rem;
+  padding: 0.2rem 1.5rem 0.2rem 0.5rem;
+  border: 1px solid #dbe5ef;
+  border-radius: 0.35rem;
+  background: #ffffff;
+  color: #244466;
+  font: inherit;
+  font-size: 0.68rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
 .tree-status-legend {
   display: flex;
   align-items: center;

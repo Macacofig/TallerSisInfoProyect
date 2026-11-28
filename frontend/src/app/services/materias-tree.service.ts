@@ -49,6 +49,12 @@ export class MateriasTreeService {
   private readonly http = inject(HttpClient);
   private readonly materiasUrl =
     `${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.MATERIAS}`;
+  private readonly carrerasUrl =
+    `${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.CARRERAS}`;
+
+  obtenerCarreras(): Observable<string[]> {
+    return this.http.get<string[]>(this.carrerasUrl);
+  }
 
   obtenerMaterias(carrera?: string): Observable<MateriaTree[]> {
     const options = carrera

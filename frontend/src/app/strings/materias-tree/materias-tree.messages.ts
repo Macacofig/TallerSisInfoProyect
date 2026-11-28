@@ -16,6 +16,9 @@ export const MATERIAS_TREE_MESSAGES = {
   STATUS_SYNC_ERROR: 'No se pudo sincronizar el estado con el backend; se conserva localmente.',
   STATUS_STORAGE_ERROR: 'No se pudo guardar localmente el estado de la materia.',
   STATUS_RETRY: 'Reintentar sincronización',
+  CAREER_FILTER_LABEL: 'Filtrar malla por carrera',
+  EMPTY_CAREER: 'No hay materias disponibles para la carrera:',
+  EMPTY_CAREERS: 'No hay carreras disponibles.',
 
   ZOOM_OUT_ARIA_LABEL: 'Alejar árbol',
   ZOOM_OUT_TITLE: 'Alejar',

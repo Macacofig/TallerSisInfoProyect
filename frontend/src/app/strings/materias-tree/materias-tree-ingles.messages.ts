@@ -19,6 +19,9 @@ export const MATERIAS_TREE_MESSAGES = {
   STATUS_SYNC_ERROR: 'Could not sync status with the backend; the local copy was kept.',
   STATUS_STORAGE_ERROR: 'Could not save the subject status locally.',
   STATUS_RETRY: 'Retry sync',
+  CAREER_FILTER_LABEL: 'Filter curriculum map by career',
+  EMPTY_CAREER: 'No subjects are available for the career:',
+  EMPTY_CAREERS: 'No careers are available.',
 
   ZOOM_OUT_ARIA_LABEL: 'Zoom out tree',
   ZOOM_OUT_TITLE: 'Zoom out',

@@ -25,6 +25,18 @@ describe('MateriasTreeService', () => {
 
   afterEach(() => httpMock.verify());
 
+  it('loads the available careers from the backend', () => {
+    let careers: string[] | undefined;
+    service.obtenerCarreras().subscribe((response) => {
+      careers = response;
+    });
+
+    httpMock.expectOne(`${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.CARRERAS}`)
+      .flush(['Ingeniería de Sistemas']);
+
+    expect(careers).toEqual(['Ingeniería de Sistemas']);
+  });
+
   it('maps backend subjects to the existing tree model', () => {
     let response: MateriaTree[] | undefined;
     service.obtenerMaterias().subscribe((materias) => {

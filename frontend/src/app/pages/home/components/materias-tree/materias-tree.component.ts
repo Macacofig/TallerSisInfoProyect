@@ -84,6 +84,8 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   private isDesktop = typeof window === 'undefined' || window.innerWidth > 768;
 
   readonly materias = signal<MateriaTree[]>([]);
+  readonly carreras = signal<string[]>([]);
+  readonly carreraSeleccionada = signal('');
   readonly estadosMateria = signal<Record<string, EstadoMateria>>({});
   readonly loadState = signal<'loading' | 'ready' | 'empty' | 'error'>('loading');
   readonly estadoSyncError = signal(false);
@@ -127,9 +129,11 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
-    this.cargarMaterias();
     if (this.isDesktop) {
+      this.cargarCarreras();
       this.cargarEstadosMateria();
+    } else {
+      this.cargarMaterias();
     }
   }
 
@@ -149,7 +153,10 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
       this.isDesktop = isDesktop;
       this.layout = this.createLayout(isDesktop);
       if (entroEnEscritorio) {
+        this.cargarCarreras();
         this.cargarEstadosMateria();
+      } else if (!isDesktop) {
+        this.cargarMaterias();
       }
     }
     if (!this.manualZoom) {
@@ -166,7 +173,30 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   }
 
   reintentarCarga(): void {
-    this.cargarMaterias();
+    if (this.isDesktop && this.carreras().length === 0) {
+      this.cargarCarreras();
+    } else {
+      this.cargarMaterias(this.isDesktop ? this.carreraSeleccionada() : undefined);
+    }
+  }
+
+  onCarreraChange(event: Event): void {
+    const select = event.target;
+    if (!(select instanceof HTMLSelectElement)) {
+      return;
+    }
+    this.seleccionarCarrera(select.value);
+  }
+
+  seleccionarCarrera(carrera: string): void {
+    if (!this.carreras().includes(carrera)) {
+      console.error(`Carrera no disponible para la malla: ${carrera}`);
+      return;
+    }
+    this.carreraSeleccionada.set(carrera);
+    this.selectedSigla.set(null);
+    this.manualZoom = false;
+    this.cargarMaterias(carrera);
   }
 
   reintentarSincronizacionEstados(): void {
@@ -353,9 +383,45 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
     return `unihub:materias-tree:status:${estudianteId}`;
   }
 
-  private cargarMaterias(): void {
+  private cargarCarreras(): void {
     this.loadState.set('loading');
-    this.materiasTreeService.obtenerMaterias()
+    this.materiasTreeService.obtenerCarreras()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (respuesta) => {
+          const carreras = Array.from(new Set(
+            respuesta.filter((carrera) => carrera.trim().length > 0)
+          ));
+          this.carreras.set(carreras);
+          if (carreras.length === 0) {
+            this.carreraSeleccionada.set('');
+            this.materias.set([]);
+            this.layout = this.createLayout(this.isDesktop);
+            this.loadState.set('empty');
+            return;
+          }
+
+          const carreraActual = this.authService.obtenerUsuario()?.carrera;
+          const seleccionada = carreraActual && carreras.includes(carreraActual)
+            ? carreraActual
+            : carreras[0];
+          this.carreraSeleccionada.set(seleccionada);
+          this.cargarMaterias(seleccionada);
+        },
+        error: (error: unknown) => {
+          console.error('No se pudieron cargar las carreras de la malla.', error);
+          this.carreras.set([]);
+          this.carreraSeleccionada.set('');
+          this.materias.set([]);
+          this.layout = this.createLayout(this.isDesktop);
+          this.loadState.set('error');
+        },
+      });
+  }
+
+  private cargarMaterias(carrera?: string): void {
+    this.loadState.set('loading');
+    this.materiasTreeService.obtenerMaterias(carrera)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (materias) => {

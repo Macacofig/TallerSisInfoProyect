@@ -43,6 +43,7 @@ describe('MateriasTreeComponent', () => {
   let component: MateriasTreeComponent;
   let fixture: ComponentFixture<MateriasTreeComponent>;
   const materiasTreeServiceStub = {
+    obtenerCarreras: vi.fn(() => of(['Ingeniería de Sistemas', 'Ingeniería Informática'])),
     obtenerMaterias: vi.fn(() => of(TEST_MATERIAS)),
     obtenerMateriasAprobadas: vi.fn(() => of([] as string[])),
     actualizarMateriasAprobadas: vi.fn((_: number, codigos: string[]) => of(codigos)),
@@ -55,12 +56,16 @@ describe('MateriasTreeComponent', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    materiasTreeServiceStub.obtenerCarreras.mockReset();
     materiasTreeServiceStub.obtenerMaterias.mockReset();
     materiasTreeServiceStub.obtenerMateriasAprobadas.mockReset();
     materiasTreeServiceStub.actualizarMateriasAprobadas.mockReset();
     authServiceStub.obtenerUsuario.mockReset();
     authServiceStub.tieneSesionValida.mockReset();
     authServiceStub.obtenerHeadersAutenticacion.mockReset();
+    materiasTreeServiceStub.obtenerCarreras.mockReturnValue(
+      of(['Ingeniería de Sistemas', 'Ingeniería Informática'])
+    );
     materiasTreeServiceStub.obtenerMaterias.mockReturnValue(of(TEST_MATERIAS));
     materiasTreeServiceStub.obtenerMateriasAprobadas.mockReturnValue(of([]));
     materiasTreeServiceStub.actualizarMateriasAprobadas.mockImplementation(
@@ -87,6 +92,7 @@ describe('MateriasTreeComponent', () => {
   it('creates and loads materias from the service', () => {
     expect(component).toBeTruthy();
     expect(component.materias()).toEqual(TEST_MATERIAS);
+    expect(component.carreraSeleccionada()).toBe('Ingeniería de Sistemas');
     expect(component.loadState()).toBe('ready');
   });
 
@@ -109,7 +115,65 @@ describe('MateriasTreeComponent', () => {
     fixture.detectChanges();
 
     expect(component.loadState()).toBe('empty');
-    expect(fixture.nativeElement.textContent).toContain(MATERIAS_TREE_MESSAGES.EMPTY);
+    expect(fixture.nativeElement.textContent)
+      .toContain('No hay materias disponibles para la carrera: Ingeniería de Sistemas');
+  });
+
+  it('reloads materias for the selected career and shows an empty-career message', () => {
+    materiasTreeServiceStub.obtenerMaterias.mockImplementationOnce(() => of([]));
+
+    component.seleccionarCarrera('Ingeniería Informática');
+    fixture.detectChanges();
+
+    expect(component.carreraSeleccionada()).toBe('Ingeniería Informática');
+    expect(materiasTreeServiceStub.obtenerMaterias)
+      .toHaveBeenLastCalledWith('Ingeniería Informática');
+    expect(component.loadState()).toBe('empty');
+    expect(fixture.nativeElement.textContent)
+      .toContain('No hay materias disponibles para la carrera: Ingeniería Informática');
+  });
+
+  it('exposes an accessible career selector on desktop', () => {
+    const careerSelect = fixture.nativeElement.querySelector(
+      '.tree-career-control select'
+    ) as HTMLSelectElement;
+
+    expect(careerSelect.getAttribute('aria-label'))
+      .toBe(MATERIAS_TREE_MESSAGES.CAREER_FILTER_LABEL);
+    expect(careerSelect.value).toBe('Ingeniería de Sistemas');
+  });
+
+  it('prefers the authenticated student career when available', () => {
+    authServiceStub.obtenerUsuario.mockReturnValue({
+      id: 42,
+      nombre: 'Estudiante',
+      telefono: '',
+      correoElectronico: 'estudiante@example.test',
+      carrera: 'Ingeniería Informática',
+      accessToken: 'token',
+    });
+    component.carreras.set([]);
+
+    component.reintentarCarga();
+
+    expect(component.carreraSeleccionada()).toBe('Ingeniería Informática');
+    expect(materiasTreeServiceStub.obtenerMaterias)
+      .toHaveBeenLastCalledWith('Ingeniería Informática');
+  });
+
+  it('refits the zoom after changing careers, even after a manual zoom', async () => {
+    const viewport = fixture.nativeElement.querySelector('.tree-viewport') as HTMLDivElement;
+    Object.defineProperties(viewport, {
+      clientWidth: { configurable: true, value: 400 },
+      clientHeight: { configurable: true, value: 300 },
+    });
+    component.zoomOut();
+    expect(component.zoom()).toBe(95);
+
+    component.seleccionarCarrera('Ingeniería Informática');
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+    expect(component.zoom()).toBe(90);
   });
 
   it('creates semester columns and prerequisite connections', () => {

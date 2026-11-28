@@ -28,6 +28,26 @@
     </div>
 
     <div
+      *ngIf="desktopView"
+      class="tree-status-legend"
+      role="group"
+      [attr.aria-label]="mensajes.STATUS_LEGEND_ARIA_LABEL"
+    >
+      <span class="tree-status-legend__item">
+        <span class="tree-status-legend__icon tree-status-legend__icon--approved" aria-hidden="true">✓</span>
+        {{ mensajes.STATUS_APPROVED }}
+      </span>
+      <span class="tree-status-legend__item">
+        <span class="tree-status-legend__icon tree-status-legend__icon--failed" aria-hidden="true">×</span>
+        {{ mensajes.STATUS_FAILED }}
+      </span>
+      <span class="tree-status-legend__item">
+        <span class="tree-status-legend__icon tree-status-legend__icon--pending" aria-hidden="true">○</span>
+        {{ mensajes.STATUS_PENDING }}
+      </span>
+    </div>
+
+    <div
       class="tree-controls"
       [attr.aria-label]="mensajes.CONTROLS_ARIA_LABEL"
     >
@@ -75,25 +95,17 @@
       </button>
     </div>
 
-    <div
-      *ngIf="desktopView"
-      class="tree-status-legend"
-      role="group"
-      [attr.aria-label]="mensajes.STATUS_LEGEND_ARIA_LABEL"
-    >
-      <span class="tree-status-legend__item">
-        <span class="tree-status-legend__icon tree-status-legend__icon--approved" aria-hidden="true">✓</span>
-        {{ mensajes.STATUS_APPROVED }}
-      </span>
-      <span class="tree-status-legend__item">
-        <span class="tree-status-legend__icon tree-status-legend__icon--failed" aria-hidden="true">×</span>
-        {{ mensajes.STATUS_FAILED }}
-      </span>
-      <span class="tree-status-legend__item">
-        <span class="tree-status-legend__icon tree-status-legend__icon--pending" aria-hidden="true">○</span>
-        {{ mensajes.STATUS_PENDING }}
-      </span>
-    </div>
+    <label *ngIf="desktopView && carreras().length > 0" class="tree-career-control">
+      <span class="visually-hidden">{{ mensajes.CAREER_FILTER_LABEL }}</span>
+      <select
+        [value]="carreraSeleccionada()"
+        [disabled]="loadState() === 'loading'"
+        [attr.aria-label]="mensajes.CAREER_FILTER_LABEL"
+        (change)="onCarreraChange($event)"
+      >
+        <option *ngFor="let carrera of carreras()" [value]="carrera">{{ carrera }}</option>
+      </select>
+    </label>
   </div>
 
   <div *ngIf="desktopView && estadoSyncError()" class="tree-status-message" role="status">
@@ -118,7 +130,11 @@
   </div>
 
   <div *ngIf="loadState() === 'empty'" class="tree-feedback" role="status">
-    {{ mensajes.EMPTY }}
+    <span *ngIf="desktopView && carreras().length > 0">
+      {{ mensajes.EMPTY_CAREER }} {{ carreraSeleccionada() }}
+    </span>
+    <span *ngIf="desktopView && carreras().length === 0">{{ mensajes.EMPTY_CAREERS }}</span>
+    <span *ngIf="!desktopView">{{ mensajes.EMPTY }}</span>
   </div>
 
   <div
@@ -191,6 +207,7 @@
             *ngIf="desktopView"
             class="materia-node__status"
             [ngClass]="'materia-node__status--' + estadoMateria(node.sigla).toLowerCase()"
+            role="img"
             [attr.aria-label]="etiquetaEstadoMateria(estadoMateria(node.sigla))"
             [title]="etiquetaEstadoMateria(estadoMateria(node.sigla))"
           >
