@@ -119,44 +119,45 @@ describe('MateriasTreeComponent', () => {
   });
 
   it('debería aumentar el zoom', () => {
-    const zoomInicial = component.zoom();
+    component.zoomOut();
 
     component.zoomIn();
 
-    expect(component.zoom()).toBeCloseTo(zoomInicial + 0.1);
+    expect(component.zoom()).toBe(100);
   });
 
   it('debería disminuir el zoom', () => {
-    component.resetZoom();
-    const zoomInicial = component.zoom();
-
+    component.zoom.set(80);
     component.zoomOut();
 
-    expect(component.zoom()).toBeCloseTo(zoomInicial - 0.1);
+    expect(component.zoom()).toBe(75);
   });
 
   it('debería restablecer el zoom', () => {
-    component.zoomIn();
-    component.zoomIn();
+    component.zoom.set(80);
 
     component.resetZoom();
 
-    expect(component.zoom()).toBe(1);
+    expect(component.zoom()).toBe(100);
   });
 
   it('debería ajustar la malla al viewport y conservar el zoom manual en redimensionamientos', () => {
     const viewport = fixture.nativeElement.querySelector('.tree-viewport') as HTMLDivElement;
     Object.defineProperties(viewport, {
-      clientWidth: { configurable: true, value: 1000 },
-      clientHeight: { configurable: true, value: 600 },
+      clientWidth: { configurable: true, value: 1600 },
+      clientHeight: { configurable: true, value: 900 },
     });
 
     component.fitToScreen();
 
-    expect(component.layout.width * component.zoom()).toBeLessThanOrEqual(1000);
-    expect(component.layout.height * component.zoom()).toBeLessThanOrEqual(600);
+    expect(component.zoom()).toBe(85);
+    expect(component.scaledWidth).toBeLessThanOrEqual(1600);
+    expect(component.scaledHeight).toBeLessThanOrEqual(900);
     expect(fixture.nativeElement.querySelector('.tree-fit-control')?.getAttribute('aria-label'))
       .toBe(MATERIAS_TREE_MESSAGES.FIT_TO_SCREEN_ARIA_LABEL);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.tree-zoom-value')?.textContent.trim())
+      .toBe('85%');
 
     component.zoomIn();
     const manualZoom = component.zoom();
@@ -164,22 +165,33 @@ describe('MateriasTreeComponent', () => {
     component.onWindowResize();
 
     expect(component.zoom()).toBe(manualZoom);
+
+    Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 1000 });
+    Object.defineProperty(viewport, 'clientHeight', { configurable: true, value: 600 });
+    component.fitToScreen();
+    expect(component.zoom()).toBe(70);
+    expect(component.scaledWidth).toBeGreaterThan(1000);
   });
 
-  it('no debería permitir que el zoom supere el máximo establecido', () => {
-    for (let i = 0; i < 10; i++) {
-      component.zoomIn();
-    }
+  it('debería habilitar y deshabilitar los botones en los límites del zoom', () => {
+    const zoomOutButton = fixture.nativeElement.querySelector(
+      '[aria-label="Alejar árbol"]'
+    ) as HTMLButtonElement;
+    const zoomInButton = fixture.nativeElement.querySelector(
+      '[aria-label="Acercar árbol"]'
+    ) as HTMLButtonElement;
 
-    expect(component.zoom()).toBe(1.35);
-  });
+    expect(zoomOutButton.disabled).toBe(false);
+    expect(zoomInButton.disabled).toBe(true);
 
-  it('no debería permitir que el zoom baje del mínimo establecido', () => {
     for (let i = 0; i < 10; i++) {
       component.zoomOut();
     }
 
-    expect(component.zoom()).toBe(0.7);
+    fixture.detectChanges();
+    expect(component.zoom()).toBe(70);
+    expect(zoomOutButton.disabled).toBe(true);
+    expect(zoomInButton.disabled).toBe(false);
   });
 
   it('debería identificar correctamente una materia resaltada', () => {

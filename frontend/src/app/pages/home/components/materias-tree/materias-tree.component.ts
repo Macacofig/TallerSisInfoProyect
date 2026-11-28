@@ -12,6 +12,11 @@ import { MateriaTree, MATERIAS_TREE } from '../../../../data/materias-tree.data'
 import { LanguageService } from '../../../../services/language.service';
 import { MATERIAS_TREE_MESSAGES } from '../../../../strings/materias-tree/materias-tree.messages';
 import { MATERIAS_TREE_MESSAGES as MATERIAS_TREE_MESSAGES_EN } from '../../../../strings/materias-tree/materias-tree-ingles.messages';
+
+const ZOOM_MIN = 70;
+const ZOOM_MAX = 100;
+const ZOOM_STEP = 5;
+
 interface PositionedMateria extends MateriaTree {
   nivel: number;
   x: number;
@@ -71,13 +76,22 @@ export class MateriasTreeComponent implements AfterViewInit {
 
   readonly materias = MATERIAS_TREE;
   readonly selectedSigla = signal<string | null>(null);
-  readonly zoom = signal(1);
+  readonly zoom = signal(ZOOM_MAX);
   layout = this.createLayout(this.isDesktop);
+  get zoomScale(): number {
+    return this.zoom() / ZOOM_MAX;
+  }
+  get zoomAtMin(): boolean {
+    return this.zoom() === ZOOM_MIN;
+  }
+  get zoomAtMax(): boolean {
+    return this.zoom() === ZOOM_MAX;
+  }
   get scaledWidth(): number {
-    return this.layout.width * this.zoom();
+    return this.layout.width * this.zoomScale;
   }
   get scaledHeight(): number {
-    return this.layout.height * this.zoom();
+    return this.layout.height * this.zoomScale;
   }
   get desktopView(): boolean {
     return this.isDesktop;
@@ -125,17 +139,17 @@ export class MateriasTreeComponent implements AfterViewInit {
 
   zoomIn(): void {
     this.manualZoom = true;
-    this.zoom.update((value) => Math.min(1.35, Number((value + 0.1).toFixed(2))));
+    this.zoom.update((value) => Math.min(ZOOM_MAX, value + ZOOM_STEP));
   }
 
   zoomOut(): void {
     this.manualZoom = true;
-    this.zoom.update((value) => Math.max(0.7, Number((value - 0.1).toFixed(2))));
+    this.zoom.update((value) => Math.max(ZOOM_MIN, value - ZOOM_STEP));
   }
 
   resetZoom(): void {
     this.manualZoom = true;
-    this.zoom.set(1);
+    this.zoom.set(ZOOM_MAX);
   }
 
   fitToScreen(): void {
@@ -144,12 +158,13 @@ export class MateriasTreeComponent implements AfterViewInit {
       return;
     }
 
-    const scale = Math.min(
-      1.35,
-      (viewport.clientWidth - 24) / this.layout.width,
-      (viewport.clientHeight - 24) / this.layout.height
+    const scalePercent = Math.min(
+      ZOOM_MAX,
+      (viewport.clientWidth - 24) / this.layout.width * ZOOM_MAX,
+      (viewport.clientHeight - 24) / this.layout.height * ZOOM_MAX
     );
-    this.zoom.set(Math.max(0.25, Math.floor(scale * 1000) / 1000));
+    const roundedZoom = Math.floor(scalePercent / ZOOM_STEP) * ZOOM_STEP;
+    this.zoom.set(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, roundedZoom)));
     this.manualZoom = false;
   }
 
