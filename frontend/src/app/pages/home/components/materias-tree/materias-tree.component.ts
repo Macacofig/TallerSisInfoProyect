@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, inject, signal } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  HostListener,
+  inject,
+  signal,
+  ViewChild,
+} from '@angular/core';
 import { MateriaTree, MATERIAS_TREE } from '../../../../data/materias-tree.data';
 import { LanguageService } from '../../../../services/language.service';
 import { MATERIAS_TREE_MESSAGES } from '../../../../strings/materias-tree/materias-tree.messages';
@@ -42,8 +50,10 @@ interface TreeLayout {
   templateUrl: './materias-tree.component.html',
   styleUrl: './materias-tree.component.css',
 })
-export class MateriasTreeComponent {
+export class MateriasTreeComponent implements AfterViewInit {
   private readonly languageService = inject(LanguageService);
+  @ViewChild('treeViewport') private viewport?: ElementRef<HTMLDivElement>;
+  private manualZoom = false;
 
   get mensajes() {
     return this.languageService.getMessages(MATERIAS_TREE_MESSAGES, MATERIAS_TREE_MESSAGES_EN);
@@ -69,6 +79,29 @@ export class MateriasTreeComponent {
   get scaledHeight(): number {
     return this.layout.height * this.zoom();
   }
+  get desktopView(): boolean {
+    return this.isDesktop;
+  }
+  get canvasOffsetX(): number {
+    if (!this.isDesktop || !this.viewport) {
+      return 0;
+    }
+    return Math.max(0, (this.viewport.nativeElement.clientWidth - this.scaledWidth) / 2);
+  }
+  get canvasOffsetY(): number {
+    if (!this.isDesktop || !this.viewport) {
+      return 0;
+    }
+    return Math.max(0, (this.viewport.nativeElement.clientHeight - this.scaledHeight) / 2);
+  }
+
+  ngAfterViewInit(): void {
+    setTimeout(() => {
+      if (!this.manualZoom) {
+        this.fitToScreen();
+      }
+    });
+  }
 
   @HostListener('window:resize')
   onWindowResize(): void {
@@ -76,6 +109,9 @@ export class MateriasTreeComponent {
     if (isDesktop !== this.isDesktop) {
       this.isDesktop = isDesktop;
       this.layout = this.createLayout(isDesktop);
+    }
+    if (!this.manualZoom) {
+      this.fitToScreen();
     }
   }
 
@@ -88,15 +124,33 @@ export class MateriasTreeComponent {
   }
 
   zoomIn(): void {
+    this.manualZoom = true;
     this.zoom.update((value) => Math.min(1.35, Number((value + 0.1).toFixed(2))));
   }
 
   zoomOut(): void {
+    this.manualZoom = true;
     this.zoom.update((value) => Math.max(0.7, Number((value - 0.1).toFixed(2))));
   }
 
   resetZoom(): void {
+    this.manualZoom = true;
     this.zoom.set(1);
+  }
+
+  fitToScreen(): void {
+    const viewport = this.viewport?.nativeElement;
+    if (!this.isDesktop || !viewport || viewport.clientWidth === 0 || viewport.clientHeight === 0) {
+      return;
+    }
+
+    const scale = Math.min(
+      1.35,
+      (viewport.clientWidth - 24) / this.layout.width,
+      (viewport.clientHeight - 24) / this.layout.height
+    );
+    this.zoom.set(Math.max(0.25, Math.floor(scale * 1000) / 1000));
+    this.manualZoom = false;
   }
 
   isNodeHighlighted(node: PositionedMateria): boolean {

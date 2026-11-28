@@ -16,6 +16,9 @@ export const MATERIAS_TREE_MESSAGES = {
   ZOOM_IN_ARIA_LABEL: 'Zoom in tree',
   ZOOM_IN_TITLE: 'Zoom in',
 
+  FIT_TO_SCREEN_ARIA_LABEL: 'Fit curriculum map to screen',
+  FIT_TO_SCREEN_TITLE: 'Fit to screen',
+
   CLEAR_SELECTION: 'Clear selection',
   SUBJECT_NAMES: {
     'MAT-123': 'Linear Algebra',

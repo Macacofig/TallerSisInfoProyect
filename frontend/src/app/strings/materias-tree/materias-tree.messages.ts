@@ -13,6 +13,9 @@ export const MATERIAS_TREE_MESSAGES = {
   ZOOM_IN_ARIA_LABEL: 'Acercar árbol',
   ZOOM_IN_TITLE: 'Acercar',
 
+  FIT_TO_SCREEN_ARIA_LABEL: 'Ajustar malla a pantalla',
+  FIT_TO_SCREEN_TITLE: 'Ajustar a pantalla',
+
   CLEAR_SELECTION: 'Limpiar selección',
   SUBJECT_NAMES: {
     'MAT-123': 'Álgebra Lineal',

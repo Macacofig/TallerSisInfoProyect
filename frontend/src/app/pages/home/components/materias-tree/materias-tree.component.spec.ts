@@ -144,6 +144,28 @@ describe('MateriasTreeComponent', () => {
     expect(component.zoom()).toBe(1);
   });
 
+  it('debería ajustar la malla al viewport y conservar el zoom manual en redimensionamientos', () => {
+    const viewport = fixture.nativeElement.querySelector('.tree-viewport') as HTMLDivElement;
+    Object.defineProperties(viewport, {
+      clientWidth: { configurable: true, value: 1000 },
+      clientHeight: { configurable: true, value: 600 },
+    });
+
+    component.fitToScreen();
+
+    expect(component.layout.width * component.zoom()).toBeLessThanOrEqual(1000);
+    expect(component.layout.height * component.zoom()).toBeLessThanOrEqual(600);
+    expect(fixture.nativeElement.querySelector('.tree-fit-control')?.getAttribute('aria-label'))
+      .toBe(MATERIAS_TREE_MESSAGES.FIT_TO_SCREEN_ARIA_LABEL);
+
+    component.zoomIn();
+    const manualZoom = component.zoom();
+    Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 800 });
+    component.onWindowResize();
+
+    expect(component.zoom()).toBe(manualZoom);
+  });
+
   it('no debería permitir que el zoom supere el máximo establecido', () => {
     for (let i = 0; i < 10; i++) {
       component.zoomIn();

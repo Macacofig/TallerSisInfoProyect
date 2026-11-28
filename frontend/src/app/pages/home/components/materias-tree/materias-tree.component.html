@@ -42,10 +42,21 @@
       >
         <span aria-hidden="true">+</span>
       </button>
+
+      <button
+        *ngIf="desktopView"
+        type="button"
+        class="tree-control tree-fit-control"
+        [attr.aria-label]="mensajes.FIT_TO_SCREEN_ARIA_LABEL"
+        [attr.title]="mensajes.FIT_TO_SCREEN_TITLE"
+        (click)="fitToScreen()"
+      >
+        <span aria-hidden="true">&#x26F6;</span>
+      </button>
     </div>
   </div>
 
-  <div class="tree-viewport" tabindex="0" role="region" [attr.aria-label]="mensajes.ARIA_LABEL">
+  <div #treeViewport class="tree-viewport" tabindex="0" role="region" [attr.aria-label]="mensajes.ARIA_LABEL">
     <div
       class="tree-stage"
       [style.width.px]="scaledWidth"
@@ -55,6 +66,8 @@
         class="tree-canvas"
         [style.width.px]="layout.width"
         [style.height.px]="layout.height"
+        [style.left.px]="canvasOffsetX"
+        [style.top.px]="canvasOffsetY"
         [style.transform]="'scale(' + zoom() + ')'"
         (click)="clearSelection()"
       >
