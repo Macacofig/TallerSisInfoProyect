@@ -254,6 +254,55 @@
   background: #fff8dc;
 }
 
+.tree-prerequisites-modal {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(16, 45, 80, 0.45);
+}
+
+.tree-prerequisites-modal__dialog {
+  width: min(28rem, 100%);
+  max-height: min(80vh, 36rem);
+  overflow: auto;
+  padding: 1.25rem;
+  border: 1px solid #dbe5ef;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  color: #244466;
+  box-shadow: 0 1rem 2.5rem rgba(16, 45, 80, 0.2);
+}
+
+.tree-prerequisites-modal__dialog h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.tree-prerequisites-modal__dialog ul {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.tree-prerequisites-modal__button {
+  min-height: 2.5rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid #d8c477;
+  border-radius: 0.35rem;
+  background: #fffdf5;
+  color: #806211;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.tree-prerequisites-modal__button:hover {
+  background: #fff8dc;
+}
+
 .tree-stage {
   position: relative;
   min-width: 100%;

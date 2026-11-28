@@ -93,6 +93,7 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   readonly estadoCargando = signal(false);
   readonly estadoGuardando = signal(false);
   readonly selectedSigla = signal<string | null>(null);
+  readonly prerrequisitosFaltantes = signal<Array<{ sigla: string; nombre: string }> | null>(null);
   readonly zoom = signal(ZOOM_MAX);
   private codigosAprobadosBackend: string[] = [];
   private backendEstadoDisponible = false;
@@ -241,10 +242,37 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
       return;
     }
     this.actualizarEstadoMateria(materiaSeleccionada, select.value);
+    select.value = this.estadoMateria(materiaSeleccionada);
+  }
+
+  cerrarAvisoPrerrequisitos(): void {
+    this.prerrequisitosFaltantes.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapePrerrequisitos(): void {
+    this.cerrarAvisoPrerrequisitos();
   }
 
   actualizarEstadoMateria(sigla: string, estado: EstadoMateria): void {
     const estados = { ...this.estadosMateria() };
+    if (estado === 'APROBADA') {
+      const materias = this.materias();
+      const materia = materias.find((m) => m.sigla === sigla);
+      const faltantes = (materia?.prerrequisitos ?? []).filter(
+        (p) => materias.some((m) => m.sigla === p) && this.estadoMateria(p) !== 'APROBADA'
+      );
+      if (faltantes.length > 0) {
+        this.prerrequisitosFaltantes.set(faltantes.map((prerrequisito) => {
+          const materiaPrerrequisito = materias.find((m) => m.sigla === prerrequisito);
+          return {
+            sigla: prerrequisito,
+            nombre: this.nombreVisible(prerrequisito, materiaPrerrequisito?.nombre ?? prerrequisito),
+          };
+        }));
+        return;
+      }
+    }
     if (estado === 'PENDIENTE') {
       estados[sigla] = 'PENDIENTE';
     } else {

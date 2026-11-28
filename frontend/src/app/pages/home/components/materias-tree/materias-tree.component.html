@@ -219,6 +219,32 @@
     </div>
   </div>
 
+  <div
+    *ngIf="prerrequisitosFaltantes() as faltantes"
+    class="tree-prerequisites-modal"
+    (click)="cerrarAvisoPrerrequisitos()"
+  >
+    <section
+      class="tree-prerequisites-modal__dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tree-prerequisites-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 id="tree-prerequisites-modal-title">Primero debes aprobar:</h2>
+      <ul>
+        <li *ngFor="let materia of faltantes">{{ materia.sigla }} - {{ materia.nombre }}</li>
+      </ul>
+      <button
+        type="button"
+        class="tree-prerequisites-modal__button"
+        (click)="cerrarAvisoPrerrequisitos()"
+      >
+        Entendido
+      </button>
+    </section>
+  </div>
+
   <button
     *ngIf="selectedSigla()"
     type="button"
