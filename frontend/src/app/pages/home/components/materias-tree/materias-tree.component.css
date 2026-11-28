@@ -278,9 +278,47 @@
 }
 
 @media (min-width: 48.01rem) {
+  .tree-panel {
+    --tree-toolbar-height: 50px;
+    --tree-toolbar-space-saved: calc(2.75rem + 1.3rem + 3px - var(--tree-toolbar-height));
+  }
+
+  .tree-toolbar {
+    min-height: var(--tree-toolbar-height);
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  .tree-control,
+  .tree-zoom-value {
+    height: 34px;
+  }
+
+  .tree-control {
+    font-size: 0.8rem;
+  }
+
+  .tree-fit-control {
+    font-size: 0.75rem;
+  }
+
+  .tree-zoom-value {
+    font-size: 0.55rem;
+  }
+
   .tree-viewport {
-    height: max(8rem, min(68vh, 48rem, calc(100dvh - 18rem)));
-    min-height: max(8rem, min(28rem, calc(100dvh - 18rem)));
+    height: max(
+      8rem,
+      min(
+        calc(68vh + var(--tree-toolbar-space-saved)),
+        48rem,
+        calc(100dvh - 18rem + var(--tree-toolbar-space-saved))
+      )
+    );
+    min-height: max(
+      8rem,
+      min(28rem, calc(100dvh - 18rem + var(--tree-toolbar-space-saved)))
+    );
   }
 
   .materia-node {
