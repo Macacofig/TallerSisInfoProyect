@@ -13,7 +13,7 @@ import { LanguageService } from '../../../../services/language.service';
 import { MATERIAS_TREE_MESSAGES } from '../../../../strings/materias-tree/materias-tree.messages';
 import { MATERIAS_TREE_MESSAGES as MATERIAS_TREE_MESSAGES_EN } from '../../../../strings/materias-tree/materias-tree-ingles.messages';
 
-const ZOOM_MIN = 70;
+const ZOOM_MIN = 65;
 const ZOOM_MAX = 100;
 const ZOOM_STEP = 5;
 
