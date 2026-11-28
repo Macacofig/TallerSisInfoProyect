@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MateriaTree } from '../../../../data/materias-tree.data';
+import { AuthService } from '../../../../services/auth.service';
 import { LanguageService } from '../../../../services/language.service';
 import { MateriasTreeService } from '../../../../services/materias-tree.service';
 import { MATERIAS_TREE_MESSAGES } from '../../../../strings/materias-tree/materias-tree.messages';
@@ -20,6 +21,7 @@ import { MATERIAS_TREE_MESSAGES as MATERIAS_TREE_MESSAGES_EN } from '../../../..
 const ZOOM_MIN = 70;
 const ZOOM_MAX = 100;
 const ZOOM_STEP = 5;
+type EstadoMateria = 'APROBADA' | 'REPROBADA' | 'PENDIENTE';
 
 interface PositionedMateria extends MateriaTree {
   nivel: number;
@@ -62,6 +64,7 @@ interface TreeLayout {
 export class MateriasTreeComponent implements OnInit, AfterViewInit {
   private readonly languageService = inject(LanguageService);
   private readonly materiasTreeService = inject(MateriasTreeService);
+  private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   @ViewChild('treeViewport') private viewport?: ElementRef<HTMLDivElement>;
   private manualZoom = false;
@@ -81,9 +84,16 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   private isDesktop = typeof window === 'undefined' || window.innerWidth > 768;
 
   readonly materias = signal<MateriaTree[]>([]);
+  readonly estadosMateria = signal<Record<string, EstadoMateria>>({});
   readonly loadState = signal<'loading' | 'ready' | 'empty' | 'error'>('loading');
+  readonly estadoSyncError = signal(false);
+  readonly estadoStorageError = signal(false);
+  readonly estadoCargando = signal(false);
+  readonly estadoGuardando = signal(false);
   readonly selectedSigla = signal<string | null>(null);
   readonly zoom = signal(ZOOM_MAX);
+  private codigosAprobadosBackend: string[] = [];
+  private backendEstadoDisponible = false;
   layout = this.createLayout(this.isDesktop);
   get zoomScale(): number {
     return this.zoom() / ZOOM_MAX;
@@ -118,6 +128,9 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     this.cargarMaterias();
+    if (this.isDesktop) {
+      this.cargarEstadosMateria();
+    }
   }
 
   ngAfterViewInit(): void {
@@ -132,8 +145,12 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   onWindowResize(): void {
     const isDesktop = window.innerWidth > 768;
     if (isDesktop !== this.isDesktop) {
+      const entroEnEscritorio = isDesktop && !this.isDesktop;
       this.isDesktop = isDesktop;
       this.layout = this.createLayout(isDesktop);
+      if (entroEnEscritorio) {
+        this.cargarEstadosMateria();
+      }
     }
     if (!this.manualZoom) {
       this.fitToScreen();
@@ -150,6 +167,190 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
 
   reintentarCarga(): void {
     this.cargarMaterias();
+  }
+
+  reintentarSincronizacionEstados(): void {
+    this.cargarEstadosMateria();
+  }
+
+  estadoMateria(sigla: string): EstadoMateria {
+    return this.estadosMateria()[sigla] ?? 'PENDIENTE';
+  }
+
+  etiquetaEstadoMateria(estado: EstadoMateria): string {
+    switch (estado) {
+      case 'APROBADA':
+        return this.mensajes.STATUS_APPROVED;
+      case 'REPROBADA':
+        return this.mensajes.STATUS_FAILED;
+      case 'PENDIENTE':
+        return this.mensajes.STATUS_PENDING;
+    }
+  }
+
+  iconoEstadoMateria(estado: EstadoMateria): string {
+    switch (estado) {
+      case 'APROBADA':
+        return '✓';
+      case 'REPROBADA':
+        return '×';
+      case 'PENDIENTE':
+        return '○';
+    }
+  }
+
+  onEstadoMateriaChange(event: Event): void {
+    const select = event.target;
+    const materiaSeleccionada = this.selectedSigla();
+    if (!(select instanceof HTMLSelectElement) || !materiaSeleccionada) {
+      return;
+    }
+
+    if (!esEstadoMateria(select.value)) {
+      console.error(`Estado de materia no válido: ${select.value}`);
+      return;
+    }
+    this.actualizarEstadoMateria(materiaSeleccionada, select.value);
+  }
+
+  actualizarEstadoMateria(sigla: string, estado: EstadoMateria): void {
+    const estados = { ...this.estadosMateria() };
+    if (estado === 'PENDIENTE') {
+      estados[sigla] = 'PENDIENTE';
+    } else {
+      estados[sigla] = estado;
+    }
+    this.estadosMateria.set(estados);
+    this.guardarEstadosLocales(estados);
+
+    const estudiante = this.estudianteAutenticado();
+    if (!estudiante) {
+      return;
+    }
+    if (!this.backendEstadoDisponible) {
+      this.estadoSyncError.set(true);
+      return;
+    }
+
+    const codigosAprobados = new Set(this.codigosAprobadosBackend);
+    if (estado === 'APROBADA') {
+      codigosAprobados.add(sigla);
+    } else {
+      codigosAprobados.delete(sigla);
+    }
+
+    this.estadoGuardando.set(true);
+    this.materiasTreeService.actualizarMateriasAprobadas(
+      estudiante.id,
+      Array.from(codigosAprobados),
+      this.authService.obtenerHeadersAutenticacion()
+    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (codigos) => {
+        this.codigosAprobadosBackend = codigos;
+        this.estadoSyncError.set(false);
+        this.estadoGuardando.set(false);
+      },
+      error: (error: unknown) => {
+        console.error('No se pudo sincronizar el estado de materias con el backend.', error);
+        this.estadoSyncError.set(true);
+        this.estadoGuardando.set(false);
+      },
+    });
+  }
+
+  private cargarEstadosMateria(): void {
+    const estadosLocales = this.leerEstadosLocales();
+    this.estadosMateria.set(estadosLocales);
+
+    const estudiante = this.estudianteAutenticado();
+    if (!estudiante) {
+      return;
+    }
+
+    this.estadoCargando.set(true);
+    this.materiasTreeService.obtenerMateriasAprobadas(
+      estudiante.id,
+      this.authService.obtenerHeadersAutenticacion()
+    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (codigos) => {
+        this.codigosAprobadosBackend = codigos;
+        this.backendEstadoDisponible = true;
+        const estadosDelServidor: Record<string, EstadoMateria> = {};
+        codigos.forEach((codigo) => {
+          estadosDelServidor[codigo] = 'APROBADA';
+        });
+        this.estadosMateria.set({ ...estadosDelServidor, ...estadosLocales });
+        this.estadoSyncError.set(false);
+        this.estadoCargando.set(false);
+      },
+      error: (error: unknown) => {
+        console.error('No se pudieron cargar los estados de materias del backend.', error);
+        this.backendEstadoDisponible = false;
+        this.estadoSyncError.set(true);
+        this.estadoCargando.set(false);
+      },
+    });
+  }
+
+  private estudianteAutenticado(): { id: number } | null {
+    const estudiante = this.authService.obtenerUsuario();
+    return estudiante && this.authService.tieneSesionValida()
+      ? { id: estudiante.id }
+      : null;
+  }
+
+  private leerEstadosLocales(): Record<string, EstadoMateria> {
+    const clave = this.claveEstadosLocales();
+    let json: string | null;
+    try {
+      json = localStorage.getItem(clave);
+    } catch (error) {
+      console.error('No se pudieron leer localmente los estados de materias.', error);
+      this.estadoStorageError.set(true);
+      return {};
+    }
+    if (!json) {
+      return {};
+    }
+
+    let estadosGuardados: unknown;
+    try {
+      estadosGuardados = JSON.parse(json);
+    } catch (error) {
+      console.error('El estado local de materias no contiene JSON válido.', error);
+      localStorage.removeItem(clave);
+      return {};
+    }
+
+    if (!estadosGuardados || typeof estadosGuardados !== 'object' || Array.isArray(estadosGuardados)) {
+      console.error('El estado local de materias tiene un formato no válido.');
+      localStorage.removeItem(clave);
+      return {};
+    }
+
+    return Object.fromEntries(
+      Object.entries(estadosGuardados).filter(
+        (entry): entry is [string, EstadoMateria] =>
+          esEstadoMateria(entry[1])
+      )
+    );
+  }
+
+  private guardarEstadosLocales(estados: Record<string, EstadoMateria>): void {
+    try {
+      // TODO: Persistir REPROBADA en el backend cuando exista un estado por materia.
+      localStorage.setItem(this.claveEstadosLocales(), JSON.stringify(estados));
+      this.estadoStorageError.set(false);
+    } catch (error) {
+      console.error('No se pudieron guardar localmente los estados de materias.', error);
+      this.estadoStorageError.set(true);
+    }
+
+  }
+
+  private claveEstadosLocales(): string {
+    const estudianteId = this.authService.obtenerUsuario()?.id ?? 'anonymous';
+    return `unihub:materias-tree:status:${estudianteId}`;
   }
 
   private cargarMaterias(): void {
@@ -441,4 +642,8 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
       columns: [],
     };
   }
+}
+
+function esEstadoMateria(estado: unknown): estado is EstadoMateria {
+  return estado === 'APROBADA' || estado === 'REPROBADA' || estado === 'PENDIENTE';
 }

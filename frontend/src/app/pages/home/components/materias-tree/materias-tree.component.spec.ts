@@ -1,8 +1,11 @@
+import { HttpHeaders } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MateriaTree } from '../../../../data/materias-tree.data';
+import { LoginResponse } from '../../../../models/login';
+import { AuthService } from '../../../../services/auth.service';
 import { LanguageService } from '../../../../services/language.service';
 import { MateriasTreeService } from '../../../../services/materias-tree.service';
 import { MATERIAS_TREE_MESSAGES } from '../../../../strings/materias-tree/materias-tree.messages';
@@ -41,16 +44,37 @@ describe('MateriasTreeComponent', () => {
   let fixture: ComponentFixture<MateriasTreeComponent>;
   const materiasTreeServiceStub = {
     obtenerMaterias: vi.fn(() => of(TEST_MATERIAS)),
+    obtenerMateriasAprobadas: vi.fn(() => of([] as string[])),
+    actualizarMateriasAprobadas: vi.fn((_: number, codigos: string[]) => of(codigos)),
+  };
+  const authServiceStub = {
+    obtenerUsuario: vi.fn((): LoginResponse | null => null),
+    tieneSesionValida: vi.fn(() => false),
+    obtenerHeadersAutenticacion: vi.fn(() => new HttpHeaders()),
   };
 
   beforeEach(async () => {
+    localStorage.clear();
     materiasTreeServiceStub.obtenerMaterias.mockReset();
+    materiasTreeServiceStub.obtenerMateriasAprobadas.mockReset();
+    materiasTreeServiceStub.actualizarMateriasAprobadas.mockReset();
+    authServiceStub.obtenerUsuario.mockReset();
+    authServiceStub.tieneSesionValida.mockReset();
+    authServiceStub.obtenerHeadersAutenticacion.mockReset();
     materiasTreeServiceStub.obtenerMaterias.mockReturnValue(of(TEST_MATERIAS));
+    materiasTreeServiceStub.obtenerMateriasAprobadas.mockReturnValue(of([]));
+    materiasTreeServiceStub.actualizarMateriasAprobadas.mockImplementation(
+      (_estudianteId, codigos) => of(codigos)
+    );
+    authServiceStub.obtenerUsuario.mockReturnValue(null);
+    authServiceStub.tieneSesionValida.mockReturnValue(false);
+    authServiceStub.obtenerHeadersAutenticacion.mockReturnValue(new HttpHeaders());
 
     await TestBed.configureTestingModule({
       imports: [MateriasTreeComponent],
       providers: [
         { provide: MateriasTreeService, useValue: materiasTreeServiceStub },
+        { provide: AuthService, useValue: authServiceStub },
       ],
     }).compileComponents();
 
@@ -148,6 +172,30 @@ describe('MateriasTreeComponent', () => {
     component.selectMateria('MAT-123');
     component.clearSelection();
     expect(component.selectedSigla()).toBeNull();
+  });
+
+  it('stores failed statuses locally and syncs approved codes for signed-in students', () => {
+    authServiceStub.obtenerUsuario.mockReturnValue({
+      id: 42,
+      nombre: 'Estudiante',
+      telefono: '',
+      correoElectronico: 'estudiante@example.test',
+      carrera: 'Ingeniería de Sistemas',
+      accessToken: 'token',
+    });
+    authServiceStub.tieneSesionValida.mockReturnValue(true);
+    materiasTreeServiceStub.obtenerMateriasAprobadas.mockReturnValue(of(['SIS-111']));
+
+    component.reintentarSincronizacionEstados();
+
+    expect(component.estadoMateria('SIS-111')).toBe('APROBADA');
+    component.actualizarEstadoMateria('MAT-123', 'REPROBADA');
+
+    expect(component.estadoMateria('MAT-123')).toBe('REPROBADA');
+    expect(materiasTreeServiceStub.actualizarMateriasAprobadas)
+      .toHaveBeenCalledWith(42, ['SIS-111'], expect.any(HttpHeaders));
+    expect(localStorage.getItem('unihub:materias-tree:status:42'))
+      .toContain('"MAT-123":"REPROBADA"');
   });
 
   it('keeps zoom within limits and preserves manual zoom on resize', () => {

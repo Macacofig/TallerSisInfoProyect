@@ -32,6 +32,7 @@ export const APP_CONFIG = {
       AUTH_LOGIN: '/estudiantes/login',
       AUTH_RECUPERAR_CONTRASENA: '/estudiantes/recuperar-contrasena',
       MIS_MATERIALES: '/estudiantes/me/materiales',
+      ESTUDIANTE_MATERIAS_APROBADAS: '/estudiantes/{id}/materias-aprobadas',
       AYUDANTE_MATERIA: '/ayudante-materia',
       SOLICITUD_AYUDANTE: '/solicitud-ayudante',
       SOLICITUD_MATERIAL: '/solicitud-material',

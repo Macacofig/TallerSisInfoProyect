@@ -9,6 +9,25 @@
     </div>
 
     <div
+      *ngIf="desktopView && selectedSigla() as materiaSeleccionada"
+      class="tree-toolbar__status-control"
+    >
+      <label>
+        <span>{{ mensajes.STATUS_SELECT_LABEL }}</span>
+        <select
+          [value]="estadoMateria(materiaSeleccionada)"
+          [disabled]="estadoCargando() || estadoGuardando()"
+          [attr.aria-label]="mensajes.STATUS_SELECT_ARIA_LABEL"
+          (change)="onEstadoMateriaChange($event)"
+        >
+          <option value="PENDIENTE">{{ mensajes.STATUS_PENDING }}</option>
+          <option value="APROBADA">{{ mensajes.STATUS_APPROVED }}</option>
+          <option value="REPROBADA">{{ mensajes.STATUS_FAILED }}</option>
+        </select>
+      </label>
+    </div>
+
+    <div
       class="tree-controls"
       [attr.aria-label]="mensajes.CONTROLS_ARIA_LABEL"
     >
@@ -55,6 +74,36 @@
         <span aria-hidden="true">&#x26F6;</span>
       </button>
     </div>
+
+    <div
+      *ngIf="desktopView"
+      class="tree-status-legend"
+      role="group"
+      [attr.aria-label]="mensajes.STATUS_LEGEND_ARIA_LABEL"
+    >
+      <span class="tree-status-legend__item">
+        <span class="tree-status-legend__icon tree-status-legend__icon--approved" aria-hidden="true">✓</span>
+        {{ mensajes.STATUS_APPROVED }}
+      </span>
+      <span class="tree-status-legend__item">
+        <span class="tree-status-legend__icon tree-status-legend__icon--failed" aria-hidden="true">×</span>
+        {{ mensajes.STATUS_FAILED }}
+      </span>
+      <span class="tree-status-legend__item">
+        <span class="tree-status-legend__icon tree-status-legend__icon--pending" aria-hidden="true">○</span>
+        {{ mensajes.STATUS_PENDING }}
+      </span>
+    </div>
+  </div>
+
+  <div *ngIf="desktopView && estadoSyncError()" class="tree-status-message" role="status">
+    {{ mensajes.STATUS_SYNC_ERROR }}
+    <button type="button" (click)="reintentarSincronizacionEstados()">
+      {{ mensajes.STATUS_RETRY }}
+    </button>
+  </div>
+  <div *ngIf="desktopView && estadoStorageError()" class="tree-status-message" role="alert">
+    {{ mensajes.STATUS_STORAGE_ERROR }}
   </div>
 
   <div *ngIf="loadState() === 'loading'" class="tree-feedback" role="status">
@@ -138,6 +187,15 @@
           (click)="selectMateria(node.sigla); $event.stopPropagation()"
         >
           <span class="materia-node__sigla">{{ node.sigla }}</span>
+          <span
+            *ngIf="desktopView"
+            class="materia-node__status"
+            [ngClass]="'materia-node__status--' + estadoMateria(node.sigla).toLowerCase()"
+            [attr.aria-label]="etiquetaEstadoMateria(estadoMateria(node.sigla))"
+            [title]="etiquetaEstadoMateria(estadoMateria(node.sigla))"
+          >
+            {{ iconoEstadoMateria(estadoMateria(node.sigla)) }}
+          </span>
           <span class="materia-node__name">{{ nombreVisible(node.sigla, node.nombre) }}</span>
         </button>
       </div>

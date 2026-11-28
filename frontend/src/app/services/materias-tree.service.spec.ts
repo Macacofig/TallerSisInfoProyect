@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpHeaders, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -59,5 +59,41 @@ describe('MateriasTreeService', () => {
     );
     expect(request.request.params.get('carrera')).toBe('Ingeniería de Sistemas');
     request.flush([]);
+  });
+
+  it('reads the approved subject codes for a student', () => {
+    let approvedCodes: string[] | undefined;
+    service.obtenerMateriasAprobadas(42, new HttpHeaders()).subscribe((codes) => {
+      approvedCodes = codes;
+    });
+
+    const request = httpMock.expectOne(
+      `${APP_CONFIG.API.BASE_URL}/estudiantes/42/materias-aprobadas`
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush({ materiasAprobadas: ['SIS-111'] });
+
+    expect(approvedCodes).toEqual(['SIS-111']);
+  });
+
+  it('updates the approved subject codes for a student', () => {
+    let approvedCodes: string[] | undefined;
+    service.actualizarMateriasAprobadas(
+      42,
+      ['SIS-111'],
+      new HttpHeaders({ Authorization: 'Bearer test' })
+    ).subscribe((codes) => {
+      approvedCodes = codes;
+    });
+
+    const request = httpMock.expectOne(
+      `${APP_CONFIG.API.BASE_URL}/estudiantes/42/materias-aprobadas`
+    );
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ materias: ['SIS-111'] });
+    expect(request.request.headers.get('Authorization')).toBe('Bearer test');
+    request.flush({ materiasAprobadas: ['SIS-111'] });
+
+    expect(approvedCodes).toEqual(['SIS-111']);
   });
 });

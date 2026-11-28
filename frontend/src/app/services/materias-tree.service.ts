@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
@@ -12,6 +12,10 @@ interface MateriaApiResponse {
   carrera: string;
   semestre: number;
   prerequisitos: string[];
+}
+
+interface MateriasAprobadasApiResponse {
+  materiasAprobadas: string[];
 }
 
 const AREA_POR_CODIGO: Record<string, MateriaArea> = {
@@ -61,6 +65,33 @@ export class MateriasTreeService {
         prerrequisitos: materia.prerequisitos ?? [],
       })))
     );
+  }
+
+  obtenerMateriasAprobadas(estudianteId: number, headers: HttpHeaders): Observable<string[]> {
+    const url = this.urlMateriasAprobadas(estudianteId);
+    return this.http.get<MateriasAprobadasApiResponse>(url, { headers }).pipe(
+      map((response) => response.materiasAprobadas ?? [])
+    );
+  }
+
+  actualizarMateriasAprobadas(
+    estudianteId: number,
+    materiasAprobadas: string[],
+    headers: HttpHeaders
+  ): Observable<string[]> {
+    const url = this.urlMateriasAprobadas(estudianteId);
+    return this.http.put<MateriasAprobadasApiResponse>(
+      url,
+      { materias: materiasAprobadas },
+      { headers }
+    ).pipe(
+      map((response) => response.materiasAprobadas ?? [])
+    );
+  }
+
+  private urlMateriasAprobadas(estudianteId: number): string {
+    return `${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.ESTUDIANTE_MATERIAS_APROBADAS
+      .replace('{id}', String(estudianteId))}`;
   }
 }
 

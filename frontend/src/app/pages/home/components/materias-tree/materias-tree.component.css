@@ -46,6 +46,96 @@
   background: #c9a227;
 }
 
+.tree-toolbar__status-control label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #52677f;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.tree-toolbar__status-control select {
+  min-height: 2rem;
+  padding: 0.2rem 1.4rem 0.2rem 0.45rem;
+  border: 1px solid #dbe5ef;
+  border-radius: 0.35rem;
+  background: #ffffff;
+  color: #244466;
+  font: inherit;
+}
+
+.tree-status-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #52677f;
+  font-size: 0.64rem;
+}
+
+.tree-status-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.tree-status-legend__icon,
+.materia-node__status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1px solid;
+  border-radius: 50%;
+  font-weight: 800;
+}
+
+.tree-status-legend__icon {
+  width: 1rem;
+  height: 1rem;
+  font-size: 0.66rem;
+}
+
+.tree-status-legend__icon--approved,
+.materia-node__status--aprobada {
+  border-color: #6a9c7a;
+  background: #e4f5e9;
+  color: #155b31;
+}
+
+.tree-status-legend__icon--failed,
+.materia-node__status--reprobada {
+  border-color: #d98787;
+  background: #fbe8e8;
+  color: #8c2525;
+}
+
+.tree-status-legend__icon--pending,
+.materia-node__status--pendiente {
+  border-color: #c8d1da;
+  background: #eef2f6;
+  color: #465568;
+}
+
+.tree-status-message {
+  padding: 0.3rem 0.85rem;
+  color: #8a4b16;
+  font-size: 0.7rem;
+}
+
+.tree-status-message button {
+  margin-left: 0.45rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid #d8c477;
+  border-radius: 0.25rem;
+  background: #fffdf5;
+  color: #806211;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
 .tree-controls {
   display: flex;
   align-items: center;
@@ -238,6 +328,15 @@
   font-size: 0.65rem;
   font-weight: 800;
   letter-spacing: 0.06em;
+}
+
+.materia-node__status {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.45rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  font-size: 0.72rem;
 }
 
 .materia-node__name {
