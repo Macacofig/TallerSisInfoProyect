@@ -270,8 +270,6 @@
   .tree-clear-selection { position: static; display: block; margin: 0.5rem auto; }
 }
 
-.tree-pan-hint { color: #52677f; font-size: 1.25rem; }
-
 @media (min-width: 48.01rem) {
   .tree-viewport {
     height: max(8rem, min(68vh, 48rem, calc(100dvh - 18rem)));
