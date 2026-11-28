@@ -12,6 +12,8 @@ interface MateriaApiResponse {
   carrera: string;
   semestre: number;
   prerequisitos: string[];
+  creditos?: number | null;
+  area?: string | null;
 }
 
 interface MateriasAprobadasApiResponse {
@@ -42,6 +44,21 @@ const AREA_POR_CODIGO: Record<string, MateriaArea> = {
   'SIS-352': 'IA',
 };
 
+const AREAS_MATERIA: readonly MateriaArea[] = [
+  'CIENCIAS_BASICAS',
+  'ING_SOFTWARE',
+  'IA',
+  'SISTEMAS_INFO',
+  'HARDWARE_REDES',
+  'OPTATIVA',
+  'GENERICA',
+];
+
+const PALABRAS_MINUSCULAS = new Set([
+  'a', 'al', 'con', 'de', 'del', 'el', 'en', 'la', 'las', 'los', 'o', 'para', 'por', 'sin', 'y',
+]);
+const SIGLAS = new Set(['fhc', 'ia', 'tic', 'i', 'ii', 'iii', 'iv', 'v']);
+
 @Injectable({
   providedIn: 'root',
 })
@@ -63,12 +80,12 @@ export class MateriasTreeService {
 
     return this.http.get<MateriaApiResponse[]>(this.materiasUrl, options).pipe(
       map((materias) => materias.map((materia) => ({
-        sigla: materia.codigo,
-        nombre: materia.nombre,
-        creditos: 0,
-        area: inferirArea(materia.codigo),
+        sigla: normalizarCodigo(materia.codigo),
+        nombre: capitalizarNombre(materia.nombre),
+        creditos: materia.creditos ?? 0,
+        area: areaDeApi(materia.area) ?? inferirArea(materia.codigo),
         semestreReferencia: materia.semestre,
-        prerrequisitos: materia.prerequisitos ?? [],
+        prerrequisitos: (materia.prerequisitos ?? []).map(normalizarCodigo),
       })))
     );
   }
@@ -76,7 +93,7 @@ export class MateriasTreeService {
   obtenerMateriasAprobadas(estudianteId: number, headers: HttpHeaders): Observable<string[]> {
     const url = this.urlMateriasAprobadas(estudianteId);
     return this.http.get<MateriasAprobadasApiResponse>(url, { headers }).pipe(
-      map((response) => response.materiasAprobadas ?? [])
+      map((response) => (response.materiasAprobadas ?? []).map(normalizarCodigo))
     );
   }
 
@@ -88,10 +105,10 @@ export class MateriasTreeService {
     const url = this.urlMateriasAprobadas(estudianteId);
     return this.http.put<MateriasAprobadasApiResponse>(
       url,
-      { materias: materiasAprobadas },
+      { materias: materiasAprobadas.map(normalizarCodigo) },
       { headers }
     ).pipe(
-      map((response) => response.materiasAprobadas ?? [])
+      map((response) => (response.materiasAprobadas ?? []).map(normalizarCodigo))
     );
   }
 
@@ -102,18 +119,56 @@ export class MateriasTreeService {
 }
 
 function inferirArea(codigo: string): MateriaArea {
-  const areaConocida = AREA_POR_CODIGO[codigo];
+  const codigoNormalizado = normalizarCodigo(codigo);
+  const areaConocida = AREA_POR_CODIGO[codigoNormalizado];
   if (areaConocida) {
     return areaConocida;
   }
-  if (/^(MAT|FIS)-/.test(codigo)) {
-    return 'CIENCIAS_BASICAS';
+  switch (codigoNormalizado.split('-')[0]) {
+    case 'MAT':
+    case 'FIS':
+      return 'CIENCIAS_BASICAS';
+    case 'FIL':
+    case 'FHC':
+    case 'DER':
+      return 'GENERICA';
+    case 'SIS':
+      return 'ING_SOFTWARE';
+    default:
+      return 'GENERICA';
   }
-  if (/^(FIL|FHC|DER)-/.test(codigo)) {
-    return 'GENERICA';
-  }
-  if (codigo.startsWith('SIS-')) {
-    return 'ING_SOFTWARE';
-  }
-  return 'GENERICA';
+}
+
+function normalizarCodigo(codigo: string): string {
+  return codigo.trim().toLocaleUpperCase('es');
+}
+
+function capitalizarNombre(nombre: string): string {
+  let indicePalabra = 0;
+  return nombre.trim().replace(/\s+/g, ' ').replace(
+    /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g,
+    (palabra) => {
+      const minuscula = palabra.toLocaleLowerCase('es');
+      const primeraPalabra = indicePalabra === 0;
+      indicePalabra += 1;
+
+      if (SIGLAS.has(minuscula)) {
+        return palabra.toLocaleUpperCase('es');
+      }
+      if (!primeraPalabra && PALABRAS_MINUSCULAS.has(minuscula)) {
+        return minuscula;
+      }
+      return minuscula.charAt(0).toLocaleUpperCase('es') + minuscula.slice(1);
+    }
+  );
+}
+
+function areaDeApi(area: string | null | undefined): MateriaArea | undefined {
+  const normalizada = area
+    ?.normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, '_');
+  return AREAS_MATERIA.find((areaValida) => areaValida === normalizada);
 }

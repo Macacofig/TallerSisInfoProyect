@@ -46,11 +46,11 @@ describe('MateriasTreeService', () => {
     httpMock.expectOne(`${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.MATERIAS}`)
       .flush([{
         id: 1,
-        codigo: 'MAT-123',
-        nombre: 'Álgebra Lineal',
+        codigo: ' mat-123 ',
+        nombre: 'álgebra LINEAL',
         carrera: 'Ingeniería de Sistemas',
         semestre: 1,
-        prerequisitos: [],
+        prerequisitos: ['sis-111'],
       }]);
 
     expect(response?.[0]).toEqual({
@@ -59,8 +59,31 @@ describe('MateriasTreeService', () => {
       creditos: 0,
       area: 'CIENCIAS_BASICAS',
       semestreReferencia: 1,
-      prerrequisitos: [],
+      prerrequisitos: ['SIS-111'],
     });
+  });
+
+  it('keeps general-subject prefixes and maps their areas and names', () => {
+    let response: MateriaTree[] | undefined;
+    service.obtenerMaterias().subscribe((materias) => {
+      response = materias;
+    });
+
+    httpMock.expectOne(`${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.MATERIAS}`)
+      .flush([
+        { id: 1, codigo: 'fil-107', nombre: 'PENSAMIENTO CRÍTICO', carrera: 'Sistemas', semestre: 1, prerequisitos: [] },
+        { id: 2, codigo: 'fhc-140', nombre: 'fhc1', carrera: 'Sistemas', semestre: 2, prerequisitos: [] },
+        { id: 3, codigo: 'der-394', nombre: 'DERECHO DE LAS TIC Y ÉTICA', carrera: 'Sistemas', semestre: 3, prerequisitos: [] },
+        { id: 4, codigo: 'sis-111', nombre: 'INTRODUCCIÓN A LA PROGRAMACIÓN', carrera: 'Sistemas', semestre: 1, prerequisitos: [] },
+      ]);
+
+    expect(response).toHaveLength(4);
+    expect(response?.map(({ sigla, area, nombre }) => ({ sigla, area, nombre }))).toEqual([
+      { sigla: 'FIL-107', area: 'GENERICA', nombre: 'Pensamiento Crítico' },
+      { sigla: 'FHC-140', area: 'GENERICA', nombre: 'FHC1' },
+      { sigla: 'DER-394', area: 'GENERICA', nombre: 'Derecho de las TIC y Ética' },
+      { sigla: 'SIS-111', area: 'ING_SOFTWARE', nombre: 'Introducción a la Programación' },
+    ]);
   });
 
   it('passes an optional career filter to the backend', () => {

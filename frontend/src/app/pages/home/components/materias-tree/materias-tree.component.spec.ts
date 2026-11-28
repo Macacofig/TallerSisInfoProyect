@@ -283,7 +283,7 @@ describe('MateriasTreeComponent', () => {
       clientHeight: { configurable: true, value: 100 },
     });
     component.fitToScreen();
-    expect(component.zoom()).toBe(70);
+    expect(component.zoom()).toBe(65);
     expect(component.scaledWidth).toBeGreaterThan(100);
   });
 
@@ -303,7 +303,7 @@ describe('MateriasTreeComponent', () => {
     }
 
     fixture.detectChanges();
-    expect(component.zoom()).toBe(70);
+    expect(component.zoom()).toBe(65);
     expect(zoomOutButton.disabled).toBe(true);
     expect(zoomInButton.disabled).toBe(false);
   });

@@ -355,11 +355,11 @@
 
 .materia-node__status {
   position: absolute;
-  top: 0.3rem;
+  top: 0.38rem;
   right: 0.45rem;
-  width: 1.1rem;
-  height: 1.1rem;
-  font-size: 0.72rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  font-size: 0.58rem;
 }
 
 .materia-node__name {
@@ -418,7 +418,7 @@
   }
 }
 
-/* Node geometry remains 192 x 104, matching the existing layout constants. */
+/* Desktop cards are 176 x 86; mobile dependency cards remain 192 x 104. */
 .tree-viewport { scrollbar-width: auto; scrollbar-color: #537696 #e5ecf3; }
 .tree-viewport:focus-visible { outline: 0.1875rem solid #c9a227; outline-offset: -0.1875rem; }
 @media (max-width: 48rem) {
