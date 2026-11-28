@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { MateriaTree, MATERIAS_TREE } from '../../../../data/materias-tree.data';
 import { LanguageService } from '../../../../services/language.service';
 import { MATERIAS_TREE_MESSAGES } from '../../../../strings/materias-tree/materias-tree.messages';
@@ -8,6 +8,11 @@ interface PositionedMateria extends MateriaTree {
   nivel: number;
   x: number;
   y: number;
+}
+
+interface SemesterColumn {
+  semestre: number;
+  x: number;
 }
 
 interface TreeConnection {
@@ -25,6 +30,7 @@ interface TreeLayout {
   width: number;
   nodes: PositionedMateria[];
   connections: TreeConnection[];
+  columns: SemesterColumn[];
 }
 
 @Component({
@@ -49,13 +55,27 @@ export class MateriasTreeComponent {
   private readonly cardHeight = 104;
   private readonly columnGap = 28;
   private readonly rowGap = 86;
+  private isDesktop = typeof window === 'undefined' || window.innerWidth > 768;
 
   readonly materias = MATERIAS_TREE;
   readonly selectedSigla = signal<string | null>(null);
   readonly zoom = signal(1);
-  readonly layout = this.createLayout();
-  readonly scaledWidth = computed(() => this.layout.width * this.zoom());
-  readonly scaledHeight = computed(() => this.layout.height * this.zoom());
+  layout = this.createLayout(this.isDesktop);
+  get scaledWidth(): number {
+    return this.layout.width * this.zoom();
+  }
+  get scaledHeight(): number {
+    return this.layout.height * this.zoom();
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    const isDesktop = window.innerWidth > 768;
+    if (isDesktop !== this.isDesktop) {
+      this.isDesktop = isDesktop;
+      this.layout = this.createLayout(isDesktop);
+    }
+  }
 
   selectMateria(sigla: string): void {
     this.selectedSigla.update((selected) => selected === sigla ? null : sigla);
@@ -100,7 +120,74 @@ export class MateriasTreeComponent {
     return materia.sigla;
   }
 
-  private createLayout(): TreeLayout {
+  private createLayout(isDesktop: boolean): TreeLayout {
+    return isDesktop ? this.createSemesterLayout() : this.createDependencyLayout();
+  }
+
+  private createSemesterLayout(): TreeLayout {
+    const semesters = Array.from(
+      new Set(this.materias.map((materia) => materia.semestreReferencia))
+    ).sort((first, second) => first - second);
+    const nodesBySemester = new Map<number, MateriaTree[]>();
+    this.materias.forEach((materia) => {
+      const semesterNodes = nodesBySemester.get(materia.semestreReferencia) ?? [];
+      semesterNodes.push(materia);
+      nodesBySemester.set(materia.semestreReferencia, semesterNodes);
+    });
+
+    const columns = semesters.map((semestre, index) => ({
+      semestre,
+      x: 24 + index * (this.cardWidth + this.columnGap),
+    }));
+    const maxRows = Math.max(...Array.from(nodesBySemester.values(), (nodes) => nodes.length));
+    const width = columns[columns.length - 1].x + this.cardWidth + 24;
+    const height = 60 + maxRows * (this.cardHeight + 20);
+    const positionedNodes: PositionedMateria[] = [];
+    const nodesBySigla = new Map<string, PositionedMateria>();
+
+    columns.forEach((column) => {
+      const semesterNodes = nodesBySemester.get(column.semestre) ?? [];
+      semesterNodes.forEach((materia, index) => {
+        const node: PositionedMateria = {
+          ...materia,
+          nivel: column.semestre - 1,
+          x: column.x,
+          y: 60 + index * (this.cardHeight + 20),
+        };
+        positionedNodes.push(node);
+        nodesBySigla.set(node.sigla, node);
+      });
+    });
+
+    const connections: TreeConnection[] = [];
+    positionedNodes.forEach((node) => {
+      node.prerrequisitos.forEach((prerequisite) => {
+        const prerequisiteNode = nodesBySigla.get(prerequisite);
+        if (!prerequisiteNode) {
+          return;
+        }
+        connections.push({
+          fromX: prerequisiteNode.x + this.cardWidth,
+          fromY: prerequisiteNode.y + this.cardHeight / 2,
+          toX: node.x,
+          toY: node.y + this.cardHeight / 2,
+          fromSigla: prerequisite,
+          toSigla: node.sigla,
+        });
+      });
+    });
+
+    return {
+      height,
+      levels: semesters.length,
+      width,
+      nodes: positionedNodes,
+      connections,
+      columns,
+    };
+  }
+
+  private createDependencyLayout(): TreeLayout {
     const materiaBySigla = new Map(this.materias.map((materia) => [materia.sigla, materia]));
     const levelCache = new Map<string, number>();
     const resolving = new Set<string>();
@@ -198,6 +285,7 @@ export class MateriasTreeComponent {
       width,
       nodes: positionedNodes,
       connections,
+      columns: [],
     };
   }
 }

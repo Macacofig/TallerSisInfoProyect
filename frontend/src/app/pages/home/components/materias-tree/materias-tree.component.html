@@ -48,8 +48,8 @@
   <div class="tree-viewport" tabindex="0" role="region" [attr.aria-label]="mensajes.ARIA_LABEL">
     <div
       class="tree-stage"
-      [style.width.px]="scaledWidth()"
-      [style.height.px]="scaledHeight()"
+      [style.width.px]="scaledWidth"
+      [style.height.px]="scaledHeight"
     >
       <div
         class="tree-canvas"
@@ -58,6 +58,16 @@
         [style.transform]="'scale(' + zoom() + ')'"
         (click)="clearSelection()"
       >
+        <div
+          *ngFor="let column of layout.columns"
+          class="tree-semester-column"
+          [style.left.px]="column.x"
+        >
+          <h2 class="tree-semester-column__header">
+            {{ mensajes.SEMESTER_LABEL }} {{ column.semestre }}
+          </h2>
+        </div>
+
         <svg
           class="tree-connections"
           [attr.viewBox]="'0 0 ' + layout.width + ' ' + layout.height"
@@ -70,7 +80,7 @@
               *ngIf="isConnectionHighlighted(connection)"
               class="tree-connection"
               [class.tree-connection--active]="isConnectionHighlighted(connection)"
-              [attr.d]="'M ' + connection.fromX + ' ' + connection.fromY + ' C ' + connection.fromX + ' ' + (connection.fromY + 32) + ', ' + connection.toX + ' ' + (connection.toY - 32) + ', ' + connection.toX + ' ' + connection.toY"
+              [attr.d]="'M ' + connection.fromX + ' ' + connection.fromY + ' C ' + (connection.fromX + 24) + ' ' + connection.fromY + ', ' + (connection.toX - 24) + ' ' + connection.toY + ', ' + connection.toX + ' ' + connection.toY"
             ></path>
           </ng-container>
         </svg>

@@ -5,6 +5,7 @@ export const MATERIAS_TREE_MESSAGES = {
   ARIA_LABEL: 'Subject curriculum map',
 
   CONTROLS_ARIA_LABEL: 'Tree controls',
+  SEMESTER_LABEL: 'Semester',
 
   ZOOM_OUT_ARIA_LABEL: 'Zoom out tree',
   ZOOM_OUT_TITLE: 'Zoom out',

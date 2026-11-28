@@ -2,6 +2,7 @@ export const MATERIAS_TREE_MESSAGES = {
   ARIA_LABEL: 'Malla curricular de materias',
 
   CONTROLS_ARIA_LABEL: 'Controles del árbol',
+  SEMESTER_LABEL: 'Semestre',
 
   ZOOM_OUT_ARIA_LABEL: 'Alejar árbol',
   ZOOM_OUT_TITLE: 'Alejar',

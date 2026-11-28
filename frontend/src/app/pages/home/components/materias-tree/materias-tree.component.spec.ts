@@ -36,6 +36,20 @@ describe('MateriasTreeComponent', () => {
     expect(component.layout.levels).toBeGreaterThan(0);
   });
 
+  it('debería organizar las materias en columnas de semestre alineadas', () => {
+    expect(component.layout.columns.map((column) => column.semestre)).toEqual(
+      Array.from(new Set(component.materias.map((materia) => materia.semestreReferencia)))
+        .sort((first, second) => first - second)
+    );
+
+    component.layout.columns.forEach((column) => {
+      const semesterNodes = component.layout.nodes.filter(
+        (node) => node.semestreReferencia === column.semestre
+      );
+      expect(new Set(semesterNodes.map((node) => node.x)).size).toBe(1);
+    });
+  });
+
   it('debería cargar correctamente los mensajes del componente', () => {
     expect(component.mensajes).toBe(MATERIAS_TREE_MESSAGES);
     expect(component.mensajes.ARIA_LABEL).toBe(
@@ -76,6 +90,14 @@ describe('MateriasTreeComponent', () => {
     component.selectMateria(materia.sigla);
 
     expect(component.selectedSigla()).toBe(materia.sigla);
+  });
+
+  it('debería mantener la selección al hacer clic en una materia', () => {
+    const node = fixture.nativeElement.querySelector('.materia-node') as HTMLButtonElement;
+
+    node.click();
+
+    expect(component.selectedSigla()).toBe(component.layout.nodes[0].sigla);
   });
 
   it('debería quitar la selección al seleccionar nuevamente la misma materia', () => {
