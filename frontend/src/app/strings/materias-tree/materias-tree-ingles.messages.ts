@@ -6,6 +6,10 @@ export const MATERIAS_TREE_MESSAGES = {
 
   CONTROLS_ARIA_LABEL: 'Tree controls',
   SEMESTER_LABEL: 'Semester',
+  LOADING: 'Loading subjects...',
+  LOAD_ERROR: 'Subjects could not be loaded.',
+  RETRY: 'Retry',
+  EMPTY: 'There are no subjects to display.',
 
   ZOOM_OUT_ARIA_LABEL: 'Zoom out tree',
   ZOOM_OUT_TITLE: 'Zoom out',

@@ -2,18 +2,22 @@ import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
   Component,
+  DestroyRef,
   ElementRef,
   HostListener,
+  OnInit,
   inject,
   signal,
   ViewChild,
 } from '@angular/core';
-import { MateriaTree, MATERIAS_TREE } from '../../../../data/materias-tree.data';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MateriaTree } from '../../../../data/materias-tree.data';
 import { LanguageService } from '../../../../services/language.service';
+import { MateriasTreeService } from '../../../../services/materias-tree.service';
 import { MATERIAS_TREE_MESSAGES } from '../../../../strings/materias-tree/materias-tree.messages';
 import { MATERIAS_TREE_MESSAGES as MATERIAS_TREE_MESSAGES_EN } from '../../../../strings/materias-tree/materias-tree-ingles.messages';
 
-const ZOOM_MIN = 65;
+const ZOOM_MIN = 70;
 const ZOOM_MAX = 100;
 const ZOOM_STEP = 5;
 
@@ -55,8 +59,10 @@ interface TreeLayout {
   templateUrl: './materias-tree.component.html',
   styleUrl: './materias-tree.component.css',
 })
-export class MateriasTreeComponent implements AfterViewInit {
+export class MateriasTreeComponent implements OnInit, AfterViewInit {
   private readonly languageService = inject(LanguageService);
+  private readonly materiasTreeService = inject(MateriasTreeService);
+  private readonly destroyRef = inject(DestroyRef);
   @ViewChild('treeViewport') private viewport?: ElementRef<HTMLDivElement>;
   private manualZoom = false;
 
@@ -74,7 +80,8 @@ export class MateriasTreeComponent implements AfterViewInit {
   private readonly rowGap = 86;
   private isDesktop = typeof window === 'undefined' || window.innerWidth > 768;
 
-  readonly materias = MATERIAS_TREE;
+  readonly materias = signal<MateriaTree[]>([]);
+  readonly loadState = signal<'loading' | 'ready' | 'empty' | 'error'>('loading');
   readonly selectedSigla = signal<string | null>(null);
   readonly zoom = signal(ZOOM_MAX);
   layout = this.createLayout(this.isDesktop);
@@ -109,6 +116,10 @@ export class MateriasTreeComponent implements AfterViewInit {
     return Math.max(0, (this.viewport.nativeElement.clientHeight - this.scaledHeight) / 2);
   }
 
+  ngOnInit(): void {
+    this.cargarMaterias();
+  }
+
   ngAfterViewInit(): void {
     setTimeout(() => {
       if (!this.manualZoom) {
@@ -137,6 +148,36 @@ export class MateriasTreeComponent implements AfterViewInit {
     this.selectedSigla.set(null);
   }
 
+  reintentarCarga(): void {
+    this.cargarMaterias();
+  }
+
+  private cargarMaterias(): void {
+    this.loadState.set('loading');
+    this.materiasTreeService.obtenerMaterias()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (materias) => {
+          this.materias.set(materias);
+          this.selectedSigla.set(null);
+          this.layout = this.createLayout(this.isDesktop);
+          this.loadState.set(materias.length > 0 ? 'ready' : 'empty');
+          if (materias.length > 0) {
+            setTimeout(() => {
+              if (!this.manualZoom) {
+                this.fitToScreen();
+              }
+            });
+          }
+        },
+        error: () => {
+          this.materias.set([]);
+          this.layout = this.createLayout(this.isDesktop);
+          this.loadState.set('error');
+        },
+      });
+  }
+
   zoomIn(): void {
     this.manualZoom = true;
     this.zoom.update((value) => Math.min(ZOOM_MAX, value + ZOOM_STEP));
@@ -154,7 +195,14 @@ export class MateriasTreeComponent implements AfterViewInit {
 
   fitToScreen(): void {
     const viewport = this.viewport?.nativeElement;
-    if (!this.isDesktop || !viewport || viewport.clientWidth === 0 || viewport.clientHeight === 0) {
+    if (
+      !this.isDesktop
+      || !viewport
+      || viewport.clientWidth === 0
+      || viewport.clientHeight === 0
+      || this.layout.width === 0
+      || this.layout.height === 0
+    ) {
       return;
     }
 
@@ -174,7 +222,7 @@ export class MateriasTreeComponent implements AfterViewInit {
       return true;
     }
 
-    const selectedMateria = this.materias.find((materia) => materia.sigla === selected);
+    const selectedMateria = this.materias().find((materia) => materia.sigla === selected);
     return node.sigla === selected
       || node.prerrequisitos.includes(selected)
       || Boolean(selectedMateria?.prerrequisitos.includes(node.sigla));
@@ -200,11 +248,24 @@ export class MateriasTreeComponent implements AfterViewInit {
     const cardHeight = 86;
     const columnGap = 16;
     const rowGap = 12;
+    const materias = this.materias();
+    if (materias.length === 0) {
+      return {
+        height: 0,
+        levels: 0,
+        width: 0,
+        cardWidth,
+        cardHeight,
+        nodes: [],
+        connections: [],
+        columns: [],
+      };
+    }
     const semesters = Array.from(
-      new Set(this.materias.map((materia) => materia.semestreReferencia))
+      new Set(materias.map((materia) => materia.semestreReferencia))
     ).sort((first, second) => first - second);
     const nodesBySemester = new Map<number, MateriaTree[]>();
-    this.materias.forEach((materia) => {
+    materias.forEach((materia) => {
       const semesterNodes = nodesBySemester.get(materia.semestreReferencia) ?? [];
       semesterNodes.push(materia);
       nodesBySemester.set(materia.semestreReferencia, semesterNodes);
@@ -265,7 +326,20 @@ export class MateriasTreeComponent implements AfterViewInit {
   }
 
   private createDependencyLayout(): TreeLayout {
-    const materiaBySigla = new Map(this.materias.map((materia) => [materia.sigla, materia]));
+    const materias = this.materias();
+    if (materias.length === 0) {
+      return {
+        height: 0,
+        levels: 0,
+        width: 0,
+        cardWidth: this.cardWidth,
+        cardHeight: this.cardHeight,
+        nodes: [],
+        connections: [],
+        columns: [],
+      };
+    }
+    const materiaBySigla = new Map(materias.map((materia) => [materia.sigla, materia]));
     const levelCache = new Map<string, number>();
     const resolving = new Set<string>();
 
@@ -294,7 +368,7 @@ export class MateriasTreeComponent implements AfterViewInit {
 
     const nodesByLevel = new Map<number, MateriaTree[]>();
 
-    this.materias.forEach((materia) => {
+    materias.forEach((materia) => {
       const level = getLevel(materia.sigla);
       const levelNodes = nodesByLevel.get(level) ?? [];
       levelNodes.push(materia);

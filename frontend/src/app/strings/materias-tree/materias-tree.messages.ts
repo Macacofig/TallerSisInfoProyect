@@ -3,6 +3,10 @@ export const MATERIAS_TREE_MESSAGES = {
 
   CONTROLS_ARIA_LABEL: 'Controles del árbol',
   SEMESTER_LABEL: 'Semestre',
+  LOADING: 'Cargando materias...',
+  LOAD_ERROR: 'No se pudieron cargar las materias.',
+  RETRY: 'Reintentar',
+  EMPTY: 'No hay materias disponibles para mostrar.',
 
   ZOOM_OUT_ARIA_LABEL: 'Alejar árbol',
   ZOOM_OUT_TITLE: 'Alejar',

@@ -57,7 +57,29 @@
     </div>
   </div>
 
-  <div #treeViewport class="tree-viewport" tabindex="0" role="region" [attr.aria-label]="mensajes.ARIA_LABEL">
+  <div *ngIf="loadState() === 'loading'" class="tree-feedback" role="status">
+    {{ mensajes.LOADING }}
+  </div>
+
+  <div *ngIf="loadState() === 'error'" class="tree-feedback" role="alert">
+    <span>{{ mensajes.LOAD_ERROR }}</span>
+    <button type="button" class="tree-feedback__retry" (click)="reintentarCarga()">
+      {{ mensajes.RETRY }}
+    </button>
+  </div>
+
+  <div *ngIf="loadState() === 'empty'" class="tree-feedback" role="status">
+    {{ mensajes.EMPTY }}
+  </div>
+
+  <div
+    *ngIf="loadState() === 'ready'"
+    #treeViewport
+    class="tree-viewport"
+    tabindex="0"
+    role="region"
+    [attr.aria-label]="mensajes.ARIA_LABEL"
+  >
     <div
       class="tree-stage"
       [style.width.px]="scaledWidth"

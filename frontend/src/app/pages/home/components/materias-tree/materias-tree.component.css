@@ -112,6 +112,35 @@
   background-size: 2rem 2rem;
 }
 
+.tree-feedback {
+  min-height: 12rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  color: #52677f;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.tree-feedback__retry {
+  min-height: 2.5rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid #d8c477;
+  border-radius: 0.35rem;
+  background: #fffdf5;
+  color: #806211;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.tree-feedback__retry:hover {
+  background: #fff8dc;
+}
+
 .tree-stage {
   position: relative;
   min-width: 100%;
