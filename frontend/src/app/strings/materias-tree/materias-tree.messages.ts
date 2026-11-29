@@ -2,6 +2,23 @@ export const MATERIAS_TREE_MESSAGES = {
   ARIA_LABEL: 'Malla curricular de materias',
 
   CONTROLS_ARIA_LABEL: 'Controles del árbol',
+  SEMESTER_LABEL: 'Semestre',
+  LOADING: 'Cargando materias...',
+  LOAD_ERROR: 'No se pudieron cargar las materias.',
+  RETRY: 'Reintentar',
+  EMPTY: 'No hay materias disponibles para mostrar.',
+  STATUS_LEGEND_ARIA_LABEL: 'Leyenda de estados de materias',
+  STATUS_SELECT_LABEL: 'Estado:',
+  STATUS_SELECT_ARIA_LABEL: 'Cambiar estado de la materia seleccionada',
+  STATUS_APPROVED: 'Aprobada',
+  STATUS_FAILED: 'Reprobada',
+  STATUS_PENDING: 'Pendiente',
+  STATUS_SYNC_ERROR: 'No se pudo sincronizar el estado con el backend; se conserva localmente.',
+  STATUS_STORAGE_ERROR: 'No se pudo guardar localmente el estado de la materia.',
+  STATUS_RETRY: 'Reintentar sincronización',
+  CAREER_FILTER_LABEL: 'Filtrar malla por carrera',
+  EMPTY_CAREER: 'No hay materias disponibles para la carrera:',
+  EMPTY_CAREERS: 'No hay carreras disponibles.',
 
   ZOOM_OUT_ARIA_LABEL: 'Alejar árbol',
   ZOOM_OUT_TITLE: 'Alejar',
@@ -11,6 +28,9 @@ export const MATERIAS_TREE_MESSAGES = {
 
   ZOOM_IN_ARIA_LABEL: 'Acercar árbol',
   ZOOM_IN_TITLE: 'Acercar',
+
+  FIT_TO_SCREEN_ARIA_LABEL: 'Ajustar malla a pantalla',
+  FIT_TO_SCREEN_TITLE: 'Ajustar a pantalla',
 
   CLEAR_SELECTION: 'Limpiar selección',
   SUBJECT_NAMES: {
