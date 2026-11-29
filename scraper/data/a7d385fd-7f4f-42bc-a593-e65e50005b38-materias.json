@@ -1,0 +1,104 @@
+{
+  "idSesion": "a7d385fd-7f4f-42bc-a593-e65e50005b38",
+  "fechaExtraccion": "2026-11-29T00:12:00.250Z",
+  "filtros": {
+    "programa": "ACADEMICO",
+    "periodo": "[2-2026-FEES] SEMESTRE SEGUNDO DEL 2026 FEES",
+    "carrera": "[IDI] IDIOMAS (FEES)"
+  },
+  "total": 4,
+  "materias": [
+    {
+      "numero": "1",
+      "sigla": "LEI-681",
+      "paralelo": "1",
+      "asignatura": "LENGUA EXTRANJERA INGLES I",
+      "cargaAcademica": "3",
+      "uve": "",
+      "cupo": "50",
+      "inscritos": "46",
+      "reservas": "0",
+      "inscritosReservas": "46",
+      "tipo": "Teórico",
+      "carrerasAsignadas": "TODAS",
+      "horarios": [
+        {
+          "tipoDocente": "DOCENTE",
+          "docente": "LOPEZ SALAZAR HERNAN ARIEL",
+          "dia": "Lunes",
+          "horas": "08:00 - 10:15",
+          "aula": "ENF-5"
+        }
+      ]
+    },
+    {
+      "numero": "2",
+      "sigla": "LEI-782",
+      "paralelo": "1",
+      "asignatura": "LENGUA EXTRANJERA INGLES II",
+      "cargaAcademica": "3",
+      "uve": "",
+      "cupo": "24",
+      "inscritos": "22",
+      "reservas": "0",
+      "inscritosReservas": "22",
+      "tipo": "Teórico",
+      "carrerasAsignadas": "TODAS",
+      "horarios": [
+        {
+          "tipoDocente": "DOCENTE",
+          "docente": "LOPEZ SALAZAR HERNAN ARIEL",
+          "dia": "Miércoles",
+          "horas": "08:00 - 10:15",
+          "aula": "ENF-4"
+        }
+      ]
+    },
+    {
+      "numero": "3",
+      "sigla": "LNQ-363",
+      "paralelo": "1",
+      "asignatura": "LENGUA NATIVA QUECHUA I",
+      "cargaAcademica": "3",
+      "uve": "",
+      "cupo": "50",
+      "inscritos": "48",
+      "reservas": "0",
+      "inscritosReservas": "48",
+      "tipo": "Teórico",
+      "carrerasAsignadas": "TODAS",
+      "horarios": [
+        {
+          "tipoDocente": "DOCENTE",
+          "docente": "GARCIA ANGELO MIGUEL",
+          "dia": "Sábado",
+          "horas": "08:00 - 10:15",
+          "aula": "ENF-3"
+        }
+      ]
+    },
+    {
+      "numero": "4",
+      "sigla": "LNQ-375",
+      "paralelo": "1",
+      "asignatura": "LENGUA NATIVA QUECHUA II (EXAMEN DE SUFICIENCIA)",
+      "cargaAcademica": "3",
+      "uve": "",
+      "cupo": "1",
+      "inscritos": "1",
+      "reservas": "0",
+      "inscritosReservas": "1",
+      "tipo": "Teórico",
+      "carrerasAsignadas": "TODAS",
+      "horarios": [
+        {
+          "tipoDocente": "DOCENTE",
+          "docente": "GARCIA ANGELO MIGUEL",
+          "dia": "_______",
+          "horas": "______",
+          "aula": "_______"
+        }
+      ]
+    }
+  ]
+}
