@@ -28,7 +28,10 @@ async function iniciarSesion(idSesion) {
     try {
         const page = await browserService.iniciar(idSesion);
 
-        await page.goto(config.urls.login);
+        await page.goto(config.urls.login, {
+            waitUntil: "domcontentloaded",
+            timeout: 120000
+        });
 
         sessionManager.actualizarEstadoSesion(
             idSesion,
@@ -61,10 +64,16 @@ async function completarLogin(idSesion) {
 
         await page.waitForURL(
             /\/inicio(?:[/?#]|$)/,
-            { timeout: 120000 }
+            {
+                timeout: 120000,
+                waitUntil: "commit"
+            }
         );
 
-        await page.goto(config.urls.oferta);
+        await page.goto(config.urls.oferta, {
+            waitUntil: "domcontentloaded",
+            timeout: 120000
+        });
 
         await page.locator("table.mat-table").first().waitFor({
             state: "visible",
