@@ -11,31 +11,13 @@ docker compose up -d --build scraper
 # ==========================================
 
 $respuesta = Invoke-RestMethod `
-    -Method Post `
-    -Uri "http://localhost:3001/api/scraper/login"
-
+     -Method Post `
+     -Uri "https://unihub-scraper.onrender.com/api/scraper/login"
+$respuesta
 $idSesion = $respuesta.idSesion
 $token = $respuesta.vncToken
-
-$url = "http://localhost:6080/vnc.html?host=localhost&port=6080&path=websockify%3Ftoken%3D$token&autoconnect=true"
-
+$url = "https://unihub-scraper.onrender.com/vnc.html?host=unihub-scraper.onrender.com&port=443&encrypt=1&path=websockify%3Ftoken%3D$token&autoconnect=true"
 Start-Process $url
-
-remoto
-
-$respuesta = Invoke-RestMethod `
-    -Method Post `
-    -Uri "http://localhost:10000/api/scraper/login"
-
-$idSesion = $respuesta.idSesion
-$token = $respuesta.vncToken
-
-Write-Host "ID SESION: $idSesion"
-
-$url = "http://localhost:10000/vnc.html?host=localhost&port=10000&path=websockify%3Ftoken%3D$token&autoconnect=true"
-
-Start-Process $url
-
 # ==========================================
 # 3. Ver estado
 # ==========================================

@@ -76,7 +76,7 @@ async function iniciar(idSesion) {
 
     const xvfb = spawn("Xvfb", [
         recursos.display,
-        "-screen", "0", "1366x768x24"
+        "-screen", "0", "1024x576x16"
     ]);
 
     const proceso = {
