@@ -28,7 +28,6 @@
     </div>
 
     <div
-      *ngIf="desktopView"
       class="tree-status-legend"
       role="group"
       [attr.aria-label]="mensajes.STATUS_LEGEND_ARIA_LABEL"
@@ -48,6 +47,7 @@
     </div>
 
     <div
+      *ngIf="desktopView"
       class="tree-controls"
       [attr.aria-label]="mensajes.CONTROLS_ARIA_LABEL"
     >
@@ -95,7 +95,33 @@
       </button>
     </div>
 
-    <label *ngIf="desktopView && carreras().length > 0" class="tree-career-control">
+    <div
+      *ngIf="!desktopView"
+      class="tree-mobile-view-toggle"
+      role="group"
+      aria-label="Vista de la malla"
+    >
+      <button
+        type="button"
+        class="tree-mobile-view-toggle__button"
+        [class.tree-mobile-view-toggle__button--active]="mobileView() === 'lista'"
+        [attr.aria-pressed]="mobileView() === 'lista'"
+        (click)="setMobileView('lista')"
+      >
+        Lista
+      </button>
+      <button
+        type="button"
+        class="tree-mobile-view-toggle__button"
+        [class.tree-mobile-view-toggle__button--active]="mobileView() === 'mapa'"
+        [attr.aria-pressed]="mobileView() === 'mapa'"
+        (click)="setMobileView('mapa')"
+      >
+        Mapa
+      </button>
+    </div>
+
+    <label *ngIf="carreras().length > 0" class="tree-career-control">
       <span class="visually-hidden">{{ mensajes.CAREER_FILTER_LABEL }}</span>
       <select
         [value]="carreraSeleccionada()"
@@ -138,17 +164,66 @@
   </div>
 
   <div
-    *ngIf="loadState() === 'ready'"
+    *ngIf="!desktopView && loadState() === 'ready' && mobileView() === 'lista'"
+    class="tree-mobile-list"
+    role="region"
+    aria-label="Materias por semestre"
+  >
+    <details
+      *ngFor="let grupo of gruposSemestres()"
+      class="tree-mobile-semester"
+      [open]="semestreExpandido(grupo.semestre)"
+      (toggle)="onSemesterToggle(grupo.semestre, $event)"
+    >
+      <summary class="tree-mobile-semester__summary">
+        <span>{{ mensajes.SEMESTER_LABEL }} {{ grupo.semestre }}</span>
+        <span class="tree-mobile-semester__count">{{ grupo.materias.length }}</span>
+      </summary>
+      <div class="tree-mobile-semester__cards">
+        <button
+          *ngFor="let materia of grupo.materias"
+          type="button"
+          class="tree-mobile-subject"
+          [ngClass]="'materia-node--' + materia.area.toLowerCase()"
+          [attr.id]="'mobile-subject-' + materia.sigla"
+          [attr.aria-label]="materia.sigla + ': ' + nombreVisible(materia.sigla, materia.nombre)"
+          (click)="selectMateria(materia.sigla)"
+        >
+          <span class="tree-mobile-subject__code">{{ materia.sigla }}</span>
+          <span class="tree-mobile-subject__name">
+            {{ nombreVisible(materia.sigla, materia.nombre) }}
+          </span>
+          <span
+            class="materia-node__status tree-mobile-subject__status"
+            [ngClass]="'materia-node__status--' + estadoMateria(materia.sigla).toLowerCase()"
+            role="img"
+            [attr.aria-label]="etiquetaEstadoMateria(estadoMateria(materia.sigla))"
+            [title]="etiquetaEstadoMateria(estadoMateria(materia.sigla))"
+          >
+            {{ iconoEstadoMateria(estadoMateria(materia.sigla)) }}
+          </span>
+        </button>
+      </div>
+    </details>
+  </div>
+
+  <div
+    *ngIf="loadState() === 'ready' && (desktopView || mobileView() === 'mapa')"
     #treeViewport
     class="tree-viewport"
+    [class.tree-viewport--mobile-map]="!desktopView"
     tabindex="0"
     role="region"
     [attr.aria-label]="mensajes.ARIA_LABEL"
+    (pointerdown)="startMapGesture($event)"
+    (pointermove)="moveMapGesture($event)"
+    (pointerup)="endMapGesture($event)"
+    (pointercancel)="endMapGesture($event)"
   >
     <div
       class="tree-stage"
-      [style.width.px]="scaledWidth"
-      [style.height.px]="scaledHeight"
+      [style.width.px]="treeStageWidth"
+      [style.height.px]="treeStageHeight"
     >
       <div
         class="tree-canvas"
@@ -156,8 +231,8 @@
         [style.height.px]="layout.height"
         [style.left.px]="canvasOffsetX"
         [style.top.px]="canvasOffsetY"
-        [style.transform]="'scale(' + zoomScale + ')'"
-        (click)="clearSelection()"
+        [style.transform]="'scale(' + treeCanvasScale + ')'"
+        (click)="onMapCanvasClick()"
       >
         <div
           *ngFor="let column of layout.columns"
@@ -200,11 +275,10 @@
           [style.top.px]="node.y"
           [attr.aria-label]="node.sigla + ': ' + nombreVisible(node.sigla, node.nombre)"
           [title]="node.sigla + ' · ' + nombreVisible(node.sigla, node.nombre)"
-          (click)="selectMateria(node.sigla); $event.stopPropagation()"
+          (click)="onMapMateriaClick(node.sigla, $event)"
         >
           <span class="materia-node__sigla">{{ node.sigla }}</span>
           <span
-            *ngIf="desktopView"
             class="materia-node__status"
             [ngClass]="'materia-node__status--' + estadoMateria(node.sigla).toLowerCase()"
             role="img"
@@ -217,6 +291,82 @@
         </button>
       </div>
     </div>
+  </div>
+
+  <div
+    *ngIf="!desktopView && selectedSigla() as sigla"
+    class="tree-mobile-sheet-backdrop"
+    (click)="clearSelection()"
+  >
+    <section
+      class="tree-mobile-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tree-mobile-sheet-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="tree-mobile-sheet__header">
+        <span class="tree-mobile-sheet__handle" aria-hidden="true"></span>
+        <button
+          type="button"
+          class="tree-mobile-sheet__close"
+          aria-label="Cerrar detalle de materia"
+          (click)="clearSelection()"
+        >
+          ×
+        </button>
+      </div>
+      <h2 id="tree-mobile-sheet-title">
+        {{ sigla }} - {{ nombreVisible(sigla, materiaSeleccionada?.nombre ?? sigla) }}
+      </h2>
+      <label class="tree-mobile-sheet__status">
+        <span>{{ mensajes.STATUS_SELECT_LABEL }}</span>
+        <select
+          [value]="estadoMateria(sigla)"
+          [disabled]="estadoCargando() || estadoGuardando()"
+          [attr.aria-label]="mensajes.STATUS_SELECT_ARIA_LABEL"
+          (change)="onEstadoMateriaChange($event)"
+        >
+          <option value="PENDIENTE">{{ mensajes.STATUS_PENDING }}</option>
+          <option value="APROBADA">{{ mensajes.STATUS_APPROVED }}</option>
+          <option value="REPROBADA">{{ mensajes.STATUS_FAILED }}</option>
+        </select>
+      </label>
+      <section class="tree-mobile-sheet__relations">
+        <div>
+          <h3>Prerrequisitos</h3>
+          <div class="tree-mobile-sheet__chips" *ngIf="prerrequisitosDe(sigla).length > 0; else noPrerequisites">
+            <button
+              *ngFor="let materia of prerrequisitosDe(sigla)"
+              type="button"
+              class="tree-mobile-sheet__chip"
+              (click)="saltarAMateria(materia.sigla)"
+            >
+              {{ materia.sigla }}
+            </button>
+          </div>
+          <ng-template #noPrerequisites>
+            <p class="tree-mobile-sheet__empty">Sin prerrequisitos</p>
+          </ng-template>
+        </div>
+        <div>
+          <h3>Habilita</h3>
+          <div class="tree-mobile-sheet__chips" *ngIf="materiasHabilitadas(sigla).length > 0; else noEnabledSubjects">
+            <button
+              *ngFor="let materia of materiasHabilitadas(sigla)"
+              type="button"
+              class="tree-mobile-sheet__chip"
+              (click)="saltarAMateria(materia.sigla)"
+            >
+              {{ materia.sigla }}
+            </button>
+          </div>
+          <ng-template #noEnabledSubjects>
+            <p class="tree-mobile-sheet__empty">No habilita otras materias</p>
+          </ng-template>
+        </div>
+      </section>
+    </section>
   </div>
 
   <div
@@ -246,7 +396,7 @@
   </div>
 
   <button
-    *ngIf="selectedSigla()"
+    *ngIf="desktopView && selectedSigla()"
     type="button"
     class="tree-clear-selection"
     (click)="clearSelection()"

@@ -54,6 +54,16 @@ interface TreeLayout {
   columns: SemesterColumn[];
 }
 
+interface SemesterGroup {
+  semestre: number;
+  materias: MateriaTree[];
+}
+
+type MobileView = 'lista' | 'mapa';
+
+const MOBILE_MAP_SCALE_MIN = 0.5;
+const MOBILE_MAP_SCALE_MAX = 2.5;
+
 @Component({
   selector: 'app-materias-tree',
   standalone: true,
@@ -68,6 +78,11 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
   @ViewChild('treeViewport') private viewport?: ElementRef<HTMLDivElement>;
   private manualZoom = false;
+  private readonly activeMapPointers = new Map<number, { x: number; y: number }>();
+  private pinchStartDistance: number | null = null;
+  private pinchStartScale = 1;
+  private mapGestureMoved = false;
+  private suppressNextMapClick = false;
 
   get mensajes() {
     return this.languageService.getMessages(MATERIAS_TREE_MESSAGES, MATERIAS_TREE_MESSAGES_EN);
@@ -95,6 +110,10 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   readonly selectedSigla = signal<string | null>(null);
   readonly prerrequisitosFaltantes = signal<Array<{ sigla: string; nombre: string }> | null>(null);
   readonly zoom = signal(ZOOM_MAX);
+  readonly mobileView = signal<MobileView>('lista');
+  readonly mobileMapScale = signal(1);
+  readonly gruposSemestres = signal<SemesterGroup[]>([]);
+  readonly semestresExpandidos = signal<Set<number>>(new Set());
   private codigosAprobadosBackend: string[] = [];
   private backendEstadoDisponible = false;
   layout = this.createLayout(this.isDesktop);
@@ -113,6 +132,19 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   get scaledHeight(): number {
     return this.layout.height * this.zoomScale;
   }
+  get treeStageWidth(): number {
+    return this.isDesktop ? this.scaledWidth : this.layout.width * this.mobileMapScale();
+  }
+  get treeStageHeight(): number {
+    return this.isDesktop ? this.scaledHeight : this.layout.height * this.mobileMapScale();
+  }
+  get treeCanvasScale(): number {
+    return this.isDesktop ? this.zoomScale : this.mobileMapScale();
+  }
+  get materiaSeleccionada(): MateriaTree | null {
+    const sigla = this.selectedSigla();
+    return this.materias().find((materia) => materia.sigla === sigla) ?? null;
+  }
   get desktopView(): boolean {
     return this.isDesktop;
   }
@@ -130,12 +162,8 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
-    if (this.isDesktop) {
-      this.cargarCarreras();
-      this.cargarEstadosMateria();
-    } else {
-      this.cargarMaterias();
-    }
+    this.cargarCarreras();
+    this.cargarEstadosMateria();
   }
 
   ngAfterViewInit(): void {
@@ -157,7 +185,8 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
         this.cargarCarreras();
         this.cargarEstadosMateria();
       } else if (!isDesktop) {
-        this.cargarMaterias();
+        this.mobileView.set('lista');
+        this.cargarMaterias(this.carreraSeleccionada() || undefined);
       }
     }
     if (!this.manualZoom) {
@@ -173,11 +202,172 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
     this.selectedSigla.set(null);
   }
 
+  setMobileView(view: MobileView): void {
+    this.mobileView.set(view);
+  }
+
+  semestreExpandido(semestre: number): boolean {
+    return this.semestresExpandidos().has(semestre);
+  }
+
+  onSemesterToggle(semestre: number, event: Event): void {
+    const details = event.target;
+    if (!(details instanceof HTMLDetailsElement)) {
+      return;
+    }
+
+    this.semestresExpandidos.update((expanded) => {
+      const next = new Set(expanded);
+      if (details.open) {
+        next.add(semestre);
+      } else {
+        next.delete(semestre);
+      }
+      return next;
+    });
+  }
+
+  prerrequisitosDe(sigla: string): MateriaTree[] {
+    const materia = this.materias().find((item) => item.sigla === sigla);
+    return (materia?.prerrequisitos ?? [])
+      .map((prerrequisito) => this.materias().find((item) => item.sigla === prerrequisito))
+      .filter((item): item is MateriaTree => item !== undefined);
+  }
+
+  materiasHabilitadas(sigla: string): MateriaTree[] {
+    return this.materias().filter((materia) => materia.prerrequisitos.includes(sigla));
+  }
+
+  saltarAMateria(sigla: string): void {
+    const materia = this.materias().find((item) => item.sigla === sigla);
+    if (!materia) {
+      return;
+    }
+
+    this.selectedSigla.set(null);
+    this.mobileView.set('lista');
+    this.semestresExpandidos.update((expanded) => new Set(expanded).add(materia.semestreReferencia));
+    setTimeout(() => {
+      document.getElementById(`mobile-subject-${sigla}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    });
+  }
+
+  onMapCanvasClick(): void {
+    if (this.suppressNextMapClick) {
+      this.suppressNextMapClick = false;
+      return;
+    }
+    this.clearSelection();
+  }
+
+  onMapMateriaClick(sigla: string, event: Event): void {
+    event.stopPropagation();
+    if (this.suppressNextMapClick) {
+      this.suppressNextMapClick = false;
+      return;
+    }
+    this.selectMateria(sigla);
+  }
+
+  startMapGesture(event: PointerEvent): void {
+    if (this.isDesktop || !(event.currentTarget instanceof HTMLElement)) {
+      return;
+    }
+
+    const captureTarget = event.target instanceof HTMLElement
+      ? event.target
+      : event.currentTarget;
+    captureTarget.setPointerCapture(event.pointerId);
+    this.activeMapPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (this.activeMapPointers.size === 1) {
+      this.mapGestureMoved = false;
+      return;
+    }
+
+    if (this.activeMapPointers.size === 2) {
+      const [first, second] = Array.from(this.activeMapPointers.values());
+      this.pinchStartDistance = Math.hypot(second.x - first.x, second.y - first.y);
+      this.pinchStartScale = this.mobileMapScale();
+    }
+  }
+
+  moveMapGesture(event: PointerEvent): void {
+    if (this.isDesktop || !(event.currentTarget instanceof HTMLElement)) {
+      return;
+    }
+
+    const previous = this.activeMapPointers.get(event.pointerId);
+    if (!previous) {
+      return;
+    }
+
+    const current = { x: event.clientX, y: event.clientY };
+    this.activeMapPointers.set(event.pointerId, current);
+    if (this.activeMapPointers.size >= 2 && this.pinchStartDistance) {
+      event.preventDefault();
+      const [first, second] = Array.from(this.activeMapPointers.values());
+      const distance = Math.hypot(second.x - first.x, second.y - first.y);
+      const nextScale = Math.max(
+        MOBILE_MAP_SCALE_MIN,
+        Math.min(
+          MOBILE_MAP_SCALE_MAX,
+          this.pinchStartScale * distance / this.pinchStartDistance
+        )
+      );
+      const viewport = event.currentTarget;
+      const bounds = viewport.getBoundingClientRect();
+      const centerX = (first.x + second.x) / 2 - bounds.left;
+      const centerY = (first.y + second.y) / 2 - bounds.top;
+      const scale = this.mobileMapScale();
+      const contentX = (viewport.scrollLeft + centerX) / scale;
+      const contentY = (viewport.scrollTop + centerY) / scale;
+      this.mobileMapScale.set(nextScale);
+      requestAnimationFrame(() => {
+        viewport.scrollLeft = contentX * nextScale - centerX;
+        viewport.scrollTop = contentY * nextScale - centerY;
+      });
+      this.mapGestureMoved = true;
+      return;
+    }
+
+    const deltaX = current.x - previous.x;
+    const deltaY = current.y - previous.y;
+    if (Math.abs(deltaX) > 2 || Math.abs(deltaY) > 2) {
+      event.preventDefault();
+      event.currentTarget.scrollLeft -= deltaX;
+      event.currentTarget.scrollTop -= deltaY;
+      this.mapGestureMoved = true;
+    }
+  }
+
+  endMapGesture(event: PointerEvent): void {
+    if (this.isDesktop) {
+      return;
+    }
+
+    this.activeMapPointers.delete(event.pointerId);
+    if (this.activeMapPointers.size < 2) {
+      this.pinchStartDistance = null;
+    }
+    if (this.activeMapPointers.size === 0) {
+      if (this.mapGestureMoved) {
+        this.suppressNextMapClick = true;
+        setTimeout(() => {
+          this.suppressNextMapClick = false;
+        });
+      }
+      this.mapGestureMoved = false;
+    }
+  }
+
   reintentarCarga(): void {
-    if (this.isDesktop && this.carreras().length === 0) {
+    if (this.carreras().length === 0) {
       this.cargarCarreras();
     } else {
-      this.cargarMaterias(this.isDesktop ? this.carreraSeleccionada() : undefined);
+      this.cargarMaterias(this.carreraSeleccionada() || undefined);
     }
   }
 
@@ -424,6 +614,7 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
           if (carreras.length === 0) {
             this.carreraSeleccionada.set('');
             this.materias.set([]);
+            this.gruposSemestres.set([]);
             this.layout = this.createLayout(this.isDesktop);
             this.loadState.set('empty');
             return;
@@ -441,6 +632,7 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
           this.carreras.set([]);
           this.carreraSeleccionada.set('');
           this.materias.set([]);
+          this.gruposSemestres.set([]);
           this.layout = this.createLayout(this.isDesktop);
           this.loadState.set('error');
         },
@@ -454,6 +646,16 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
       .subscribe({
         next: (materias) => {
           this.materias.set(materias);
+          this.gruposSemestres.set(this.agruparPorSemestre(materias));
+          const firstSemester = materias.length > 0
+            ? Math.min(...materias.map((materia) => materia.semestreReferencia))
+            : null;
+          this.semestresExpandidos.set(
+            firstSemester === null ? new Set() : new Set([firstSemester])
+          );
+          if (!this.isDesktop) {
+            this.mobileMapScale.set(1);
+          }
           this.selectedSigla.set(null);
           this.layout = this.createLayout(this.isDesktop);
           this.loadState.set(materias.length > 0 ? 'ready' : 'empty');
@@ -467,10 +669,26 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
         },
         error: () => {
           this.materias.set([]);
+          this.gruposSemestres.set([]);
+          this.semestresExpandidos.set(new Set());
           this.layout = this.createLayout(this.isDesktop);
           this.loadState.set('error');
         },
       });
+  }
+
+  private agruparPorSemestre(materias: MateriaTree[]): SemesterGroup[] {
+    const materiasPorSemestre = new Map<number, MateriaTree[]>();
+    materias.forEach((materia) => {
+      const semestre = materiasPorSemestre.get(materia.semestreReferencia) ?? [];
+      semestre.push(materia);
+      materiasPorSemestre.set(materia.semestreReferencia, semestre);
+    });
+
+    return Array.from(materiasPorSemestre, ([semestre, materiasDelSemestre]) => ({
+      semestre,
+      materias: materiasDelSemestre,
+    })).sort((first, second) => first.semestre - second.semestre);
   }
 
   zoomIn(): void {
