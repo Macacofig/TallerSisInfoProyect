@@ -2,6 +2,7 @@
 	display: block;
 	min-height: 100vh;
 	min-height: 100dvh;
+	--sidebar-width: 12.75rem;
 }
 
 .app-shell {
@@ -16,14 +17,14 @@ app-sidebar {
 	bottom: 0;
 	left: 0;
 	z-index: 20;
-	width: 16.25rem;
+	width: var(--sidebar-width);
 }
 
 .app-main {
 	min-width: 0;
 	min-height: 100vh;
 	min-height: 100dvh;
-	margin-left: 16.25rem;
+	margin-left: var(--sidebar-width);
 	display: flex;
 	flex-direction: column;
 }
@@ -34,12 +35,16 @@ app-sidebar {
 }
 
 @media (max-width: 64rem) {
+	:host {
+		--sidebar-width: 4.25rem;
+	}
+
 	app-sidebar {
-		width: 4.25rem;
+		width: var(--sidebar-width);
 	}
 
 	.app-main {
-		margin-left: 4.25rem;
+		margin-left: var(--sidebar-width);
 	}
 }
 

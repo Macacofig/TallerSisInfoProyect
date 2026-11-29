@@ -5,6 +5,23 @@ export const MATERIAS_TREE_MESSAGES = {
   ARIA_LABEL: 'Subject curriculum map',
 
   CONTROLS_ARIA_LABEL: 'Tree controls',
+  SEMESTER_LABEL: 'Semester',
+  LOADING: 'Loading subjects...',
+  LOAD_ERROR: 'Subjects could not be loaded.',
+  RETRY: 'Retry',
+  EMPTY: 'There are no subjects to display.',
+  STATUS_LEGEND_ARIA_LABEL: 'Subject status legend',
+  STATUS_SELECT_LABEL: 'Status:',
+  STATUS_SELECT_ARIA_LABEL: 'Change the selected subject status',
+  STATUS_APPROVED: 'Approved',
+  STATUS_FAILED: 'Failed',
+  STATUS_PENDING: 'Pending',
+  STATUS_SYNC_ERROR: 'Could not sync status with the backend; the local copy was kept.',
+  STATUS_STORAGE_ERROR: 'Could not save the subject status locally.',
+  STATUS_RETRY: 'Retry sync',
+  CAREER_FILTER_LABEL: 'Filter curriculum map by career',
+  EMPTY_CAREER: 'No subjects are available for the career:',
+  EMPTY_CAREERS: 'No careers are available.',
 
   ZOOM_OUT_ARIA_LABEL: 'Zoom out tree',
   ZOOM_OUT_TITLE: 'Zoom out',
@@ -14,6 +31,9 @@ export const MATERIAS_TREE_MESSAGES = {
 
   ZOOM_IN_ARIA_LABEL: 'Zoom in tree',
   ZOOM_IN_TITLE: 'Zoom in',
+
+  FIT_TO_SCREEN_ARIA_LABEL: 'Fit curriculum map to screen',
+  FIT_TO_SCREEN_TITLE: 'Fit to screen',
 
   CLEAR_SELECTION: 'Clear selection',
   SUBJECT_NAMES: {

@@ -3,19 +3,58 @@
   [attr.aria-label]="mensajes.ARIA_LABEL"
 >
   <div class="tree-toolbar">
-    <span class="tree-pan-hint" aria-hidden="true">&#8596; &#8597;</span>
     <div class="tree-toolbar__hint" *ngIf="selectedSigla()">
       <span class="tree-toolbar__dot" aria-hidden="true"></span>
       {{ selectedSigla() }}
     </div>
 
     <div
+      *ngIf="desktopView && selectedSigla() as materiaSeleccionada"
+      class="tree-toolbar__status-control"
+    >
+      <label>
+        <span>{{ mensajes.STATUS_SELECT_LABEL }}</span>
+        <select
+          [value]="estadoMateria(materiaSeleccionada)"
+          [disabled]="estadoCargando() || estadoGuardando()"
+          [attr.aria-label]="mensajes.STATUS_SELECT_ARIA_LABEL"
+          (change)="onEstadoMateriaChange($event)"
+        >
+          <option value="PENDIENTE">{{ mensajes.STATUS_PENDING }}</option>
+          <option value="APROBADA">{{ mensajes.STATUS_APPROVED }}</option>
+          <option value="REPROBADA">{{ mensajes.STATUS_FAILED }}</option>
+        </select>
+      </label>
+    </div>
+
+    <div
+      class="tree-status-legend"
+      role="group"
+      [attr.aria-label]="mensajes.STATUS_LEGEND_ARIA_LABEL"
+    >
+      <span class="tree-status-legend__item">
+        <span class="tree-status-legend__icon tree-status-legend__icon--approved" aria-hidden="true">✓</span>
+        {{ mensajes.STATUS_APPROVED }}
+      </span>
+      <span class="tree-status-legend__item">
+        <span class="tree-status-legend__icon tree-status-legend__icon--failed" aria-hidden="true">×</span>
+        {{ mensajes.STATUS_FAILED }}
+      </span>
+      <span class="tree-status-legend__item">
+        <span class="tree-status-legend__icon tree-status-legend__icon--pending" aria-hidden="true">○</span>
+        {{ mensajes.STATUS_PENDING }}
+      </span>
+    </div>
+
+    <div
+      *ngIf="desktopView"
       class="tree-controls"
       [attr.aria-label]="mensajes.CONTROLS_ARIA_LABEL"
     >
       <button
         type="button"
         class="tree-control"
+        [disabled]="zoomAtMin"
         [attr.aria-label]="mensajes.ZOOM_OUT_ARIA_LABEL"
         [attr.title]="mensajes.ZOOM_OUT_TITLE"
         (click)="zoomOut()"
@@ -30,34 +69,182 @@
         [attr.title]="mensajes.RESET_ZOOM_TITLE"
         (click)="resetZoom()"
       >
-        {{ zoom() * 100 | number: '1.0-0' }}%
+        {{ zoom() }}%
       </button>
 
       <button
         type="button"
         class="tree-control"
+        [disabled]="zoomAtMax"
         [attr.aria-label]="mensajes.ZOOM_IN_ARIA_LABEL"
         [attr.title]="mensajes.ZOOM_IN_TITLE"
         (click)="zoomIn()"
       >
         <span aria-hidden="true">+</span>
       </button>
+
+      <button
+        *ngIf="desktopView"
+        type="button"
+        class="tree-control tree-fit-control"
+        [attr.aria-label]="mensajes.FIT_TO_SCREEN_ARIA_LABEL"
+        [attr.title]="mensajes.FIT_TO_SCREEN_TITLE"
+        (click)="fitToScreen()"
+      >
+        <span aria-hidden="true">&#x26F6;</span>
+      </button>
     </div>
+
+    <div
+      *ngIf="!desktopView"
+      class="tree-mobile-view-toggle"
+      role="group"
+      aria-label="Vista de la malla"
+    >
+      <button
+        type="button"
+        class="tree-mobile-view-toggle__button"
+        [class.tree-mobile-view-toggle__button--active]="mobileView() === 'lista'"
+        [attr.aria-pressed]="mobileView() === 'lista'"
+        (click)="setMobileView('lista')"
+      >
+        Lista
+      </button>
+      <button
+        type="button"
+        class="tree-mobile-view-toggle__button"
+        [class.tree-mobile-view-toggle__button--active]="mobileView() === 'mapa'"
+        [attr.aria-pressed]="mobileView() === 'mapa'"
+        (click)="setMobileView('mapa')"
+      >
+        Mapa
+      </button>
+    </div>
+
+    <label *ngIf="carreras().length > 0" class="tree-career-control">
+      <span class="visually-hidden">{{ mensajes.CAREER_FILTER_LABEL }}</span>
+      <select
+        [value]="carreraSeleccionada()"
+        [disabled]="loadState() === 'loading'"
+        [attr.aria-label]="mensajes.CAREER_FILTER_LABEL"
+        (change)="onCarreraChange($event)"
+      >
+        <option *ngFor="let carrera of carreras()" [value]="carrera">{{ carrera }}</option>
+      </select>
+    </label>
   </div>
 
-  <div class="tree-viewport" tabindex="0" role="region" [attr.aria-label]="mensajes.ARIA_LABEL">
+  <div *ngIf="desktopView && estadoSyncError()" class="tree-status-message" role="status">
+    {{ mensajes.STATUS_SYNC_ERROR }}
+    <button type="button" (click)="reintentarSincronizacionEstados()">
+      {{ mensajes.STATUS_RETRY }}
+    </button>
+  </div>
+  <div *ngIf="desktopView && estadoStorageError()" class="tree-status-message" role="alert">
+    {{ mensajes.STATUS_STORAGE_ERROR }}
+  </div>
+
+  <div *ngIf="loadState() === 'loading'" class="tree-feedback" role="status">
+    {{ mensajes.LOADING }}
+  </div>
+
+  <div *ngIf="loadState() === 'error'" class="tree-feedback" role="alert">
+    <span>{{ mensajes.LOAD_ERROR }}</span>
+    <button type="button" class="tree-feedback__retry" (click)="reintentarCarga()">
+      {{ mensajes.RETRY }}
+    </button>
+  </div>
+
+  <div *ngIf="loadState() === 'empty'" class="tree-feedback" role="status">
+    <span *ngIf="desktopView && carreras().length > 0">
+      {{ mensajes.EMPTY_CAREER }} {{ carreraSeleccionada() }}
+    </span>
+    <span *ngIf="desktopView && carreras().length === 0">{{ mensajes.EMPTY_CAREERS }}</span>
+    <span *ngIf="!desktopView">{{ mensajes.EMPTY }}</span>
+  </div>
+
+  <div
+    *ngIf="!desktopView && loadState() === 'ready' && mobileView() === 'lista'"
+    class="tree-mobile-list"
+    role="region"
+    aria-label="Materias por semestre"
+  >
+    <details
+      *ngFor="let grupo of gruposSemestres()"
+      class="tree-mobile-semester"
+      [open]="semestreExpandido(grupo.semestre)"
+      (toggle)="onSemesterToggle(grupo.semestre, $event)"
+    >
+      <summary class="tree-mobile-semester__summary">
+        <span>{{ mensajes.SEMESTER_LABEL }} {{ grupo.semestre }}</span>
+        <span class="tree-mobile-semester__count">{{ grupo.materias.length }}</span>
+      </summary>
+      <div class="tree-mobile-semester__cards">
+        <button
+          *ngFor="let materia of grupo.materias"
+          type="button"
+          class="tree-mobile-subject"
+          [ngClass]="'materia-node--' + materia.area.toLowerCase()"
+          [attr.id]="'mobile-subject-' + materia.sigla"
+          [attr.aria-label]="materia.sigla + ': ' + nombreVisible(materia.sigla, materia.nombre)"
+          (click)="selectMateria(materia.sigla)"
+        >
+          <span class="tree-mobile-subject__code">{{ materia.sigla }}</span>
+          <span class="tree-mobile-subject__name">
+            {{ nombreVisible(materia.sigla, materia.nombre) }}
+          </span>
+          <span
+            class="materia-node__status tree-mobile-subject__status"
+            [ngClass]="'materia-node__status--' + estadoMateria(materia.sigla).toLowerCase()"
+            role="img"
+            [attr.aria-label]="etiquetaEstadoMateria(estadoMateria(materia.sigla))"
+            [title]="etiquetaEstadoMateria(estadoMateria(materia.sigla))"
+          >
+            {{ iconoEstadoMateria(estadoMateria(materia.sigla)) }}
+          </span>
+        </button>
+      </div>
+    </details>
+  </div>
+
+  <div
+    *ngIf="loadState() === 'ready' && (desktopView || mobileView() === 'mapa')"
+    #treeViewport
+    class="tree-viewport"
+    [class.tree-viewport--mobile-map]="!desktopView"
+    tabindex="0"
+    role="region"
+    [attr.aria-label]="mensajes.ARIA_LABEL"
+    (pointerdown)="startMapGesture($event)"
+    (pointermove)="moveMapGesture($event)"
+    (pointerup)="endMapGesture($event)"
+    (pointercancel)="endMapGesture($event)"
+  >
     <div
       class="tree-stage"
-      [style.width.px]="scaledWidth()"
-      [style.height.px]="scaledHeight()"
+      [style.width.px]="treeStageWidth"
+      [style.height.px]="treeStageHeight"
     >
       <div
         class="tree-canvas"
         [style.width.px]="layout.width"
         [style.height.px]="layout.height"
-        [style.transform]="'scale(' + zoom() + ')'"
-        (click)="clearSelection()"
+        [style.left.px]="canvasOffsetX"
+        [style.top.px]="canvasOffsetY"
+        [style.transform]="'scale(' + treeCanvasScale + ')'"
+        (click)="onMapCanvasClick()"
       >
+        <div
+          *ngFor="let column of layout.columns"
+          class="tree-semester-column"
+          [style.left.px]="column.x"
+          [style.width.px]="layout.cardWidth"
+        >
+          <h2 class="tree-semester-column__header">
+            {{ mensajes.SEMESTER_LABEL }} {{ column.semestre }}
+          </h2>
+        </div>
+
         <svg
           class="tree-connections"
           [attr.viewBox]="'0 0 ' + layout.width + ' ' + layout.height"
@@ -70,7 +257,7 @@
               *ngIf="isConnectionHighlighted(connection)"
               class="tree-connection"
               [class.tree-connection--active]="isConnectionHighlighted(connection)"
-              [attr.d]="'M ' + connection.fromX + ' ' + connection.fromY + ' C ' + connection.fromX + ' ' + (connection.fromY + 32) + ', ' + connection.toX + ' ' + (connection.toY - 32) + ', ' + connection.toX + ' ' + connection.toY"
+              [attr.d]="'M ' + connection.fromX + ' ' + connection.fromY + ' C ' + (connection.fromX + 24) + ' ' + connection.fromY + ', ' + (connection.toX - 24) + ' ' + connection.toY + ', ' + connection.toX + ' ' + connection.toY"
             ></path>
           </ng-container>
         </svg>
@@ -82,21 +269,134 @@
           [class.materia-node--muted]="!isNodeHighlighted(node)"
           [class.materia-node--selected]="selectedSigla() === node.sigla"
           [ngClass]="'materia-node--' + node.area.toLowerCase()"
+          [style.width.px]="layout.cardWidth"
+          [style.height.px]="layout.cardHeight"
           [style.left.px]="node.x"
           [style.top.px]="node.y"
           [attr.aria-label]="node.sigla + ': ' + nombreVisible(node.sigla, node.nombre)"
           [title]="node.sigla + ' · ' + nombreVisible(node.sigla, node.nombre)"
-          (click)="selectMateria(node.sigla); $event.stopPropagation()"
+          (click)="onMapMateriaClick(node.sigla, $event)"
         >
           <span class="materia-node__sigla">{{ node.sigla }}</span>
+          <span
+            class="materia-node__status"
+            [ngClass]="'materia-node__status--' + estadoMateria(node.sigla).toLowerCase()"
+            role="img"
+            [attr.aria-label]="etiquetaEstadoMateria(estadoMateria(node.sigla))"
+            [title]="etiquetaEstadoMateria(estadoMateria(node.sigla))"
+          >
+            {{ iconoEstadoMateria(estadoMateria(node.sigla)) }}
+          </span>
           <span class="materia-node__name">{{ nombreVisible(node.sigla, node.nombre) }}</span>
         </button>
       </div>
     </div>
   </div>
 
+  <div
+    *ngIf="!desktopView && selectedSigla() as sigla"
+    class="tree-mobile-sheet-backdrop"
+    (click)="clearSelection()"
+  >
+    <section
+      class="tree-mobile-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tree-mobile-sheet-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="tree-mobile-sheet__header">
+        <span class="tree-mobile-sheet__handle" aria-hidden="true"></span>
+        <button
+          type="button"
+          class="tree-mobile-sheet__close"
+          aria-label="Cerrar detalle de materia"
+          (click)="clearSelection()"
+        >
+          ×
+        </button>
+      </div>
+      <h2 id="tree-mobile-sheet-title">
+        {{ sigla }} - {{ nombreVisible(sigla, materiaSeleccionada?.nombre ?? sigla) }}
+      </h2>
+      <label class="tree-mobile-sheet__status">
+        <span>{{ mensajes.STATUS_SELECT_LABEL }}</span>
+        <select
+          [value]="estadoMateria(sigla)"
+          [disabled]="estadoCargando() || estadoGuardando()"
+          [attr.aria-label]="mensajes.STATUS_SELECT_ARIA_LABEL"
+          (change)="onEstadoMateriaChange($event)"
+        >
+          <option value="PENDIENTE">{{ mensajes.STATUS_PENDING }}</option>
+          <option value="APROBADA">{{ mensajes.STATUS_APPROVED }}</option>
+          <option value="REPROBADA">{{ mensajes.STATUS_FAILED }}</option>
+        </select>
+      </label>
+      <section class="tree-mobile-sheet__relations">
+        <div>
+          <h3>Prerrequisitos</h3>
+          <div class="tree-mobile-sheet__chips" *ngIf="prerrequisitosDe(sigla).length > 0; else noPrerequisites">
+            <button
+              *ngFor="let materia of prerrequisitosDe(sigla)"
+              type="button"
+              class="tree-mobile-sheet__chip"
+              (click)="saltarAMateria(materia.sigla)"
+            >
+              {{ materia.sigla }}
+            </button>
+          </div>
+          <ng-template #noPrerequisites>
+            <p class="tree-mobile-sheet__empty">Sin prerrequisitos</p>
+          </ng-template>
+        </div>
+        <div>
+          <h3>Habilita</h3>
+          <div class="tree-mobile-sheet__chips" *ngIf="materiasHabilitadas(sigla).length > 0; else noEnabledSubjects">
+            <button
+              *ngFor="let materia of materiasHabilitadas(sigla)"
+              type="button"
+              class="tree-mobile-sheet__chip"
+              (click)="saltarAMateria(materia.sigla)"
+            >
+              {{ materia.sigla }}
+            </button>
+          </div>
+          <ng-template #noEnabledSubjects>
+            <p class="tree-mobile-sheet__empty">No habilita otras materias</p>
+          </ng-template>
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <div
+    *ngIf="prerrequisitosFaltantes() as faltantes"
+    class="tree-prerequisites-modal"
+    (click)="cerrarAvisoPrerrequisitos()"
+  >
+    <section
+      class="tree-prerequisites-modal__dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tree-prerequisites-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 id="tree-prerequisites-modal-title">Primero debes aprobar:</h2>
+      <ul>
+        <li *ngFor="let materia of faltantes">{{ materia.sigla }} - {{ materia.nombre }}</li>
+      </ul>
+      <button
+        type="button"
+        class="tree-prerequisites-modal__button"
+        (click)="cerrarAvisoPrerrequisitos()"
+      >
+        Entendido
+      </button>
+    </section>
+  </div>
+
   <button
-    *ngIf="selectedSigla()"
+    *ngIf="desktopView && selectedSigla()"
     type="button"
     class="tree-clear-selection"
     (click)="clearSelection()"
