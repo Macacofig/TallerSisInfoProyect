@@ -1,4 +1,3 @@
-
 const browserService = require("./browser.service");
 
 async function seleccionarFiltro(page, selector, valor) {
@@ -12,6 +11,11 @@ async function seleccionarFiltro(page, selector, valor) {
         state: "visible",
         timeout: 10000
     });
+    const valoresDisponibles = await opciones.allInnerTexts();
+
+    console.log("Filtro:", selector);
+    console.log("Valor solicitado:", valor);
+    console.log("Opciones disponibles:", valoresDisponibles);
 
     const opcion = opciones.filter({
         hasText: valor
@@ -25,8 +29,14 @@ async function seleccionarFiltro(page, selector, valor) {
     await opcion.click();
 }
 
-async function aplicarFiltros({ programa, periodo, carrera }) {
-    const page = browserService.obtenerPagina();
+// Aplicar filtros en la sesión correspondiente
+async function aplicarFiltros({
+    idSesion,
+    programa,
+    periodo,
+    carrera
+}) {
+    const page = browserService.obtenerPagina(idSesion);
 
     await seleccionarFiltro(
         page,
@@ -48,7 +58,6 @@ async function aplicarFiltros({ programa, periodo, carrera }) {
 
     return { programa, periodo, carrera };
 }
-
 
 async function extraerTextoCelda(celda) {
     const parrafo = celda.locator("p").first();
@@ -86,8 +95,9 @@ async function extraerHorarios(celda) {
     return horarios;
 }
 
-async function extraerMaterias() {
-    const page = browserService.obtenerPagina();
+// Extraer materias de una sesión específica
+async function extraerMaterias(idSesion) {
+    const page = browserService.obtenerPagina(idSesion);
     const tabla = page.locator("table.mat-table").first();
 
     await tabla.waitFor({ state: "visible" });
@@ -119,8 +129,9 @@ async function extraerMaterias() {
     return materias;
 }
 
-async function extraerFiltros() {
-    const page = browserService.obtenerPagina();
+// Obtener filtros disponibles en una sesión específica
+async function extraerFiltros(idSesion) {
+    const page = browserService.obtenerPagina(idSesion);
 
     const programas = await obtenerOpcionesFiltro(
         page,
@@ -132,24 +143,55 @@ async function extraerFiltros() {
         '[formcontrolname="idPeriodoAcademico"]'
     );
 
-    const carreras = await obtenerOpcionesFiltro(
-        page,
-        '[formcontrolname="idCarrera"]'
-    );
-
-    return {
-        programas,
-        periodos,
-        carreras
-    };
+    return { programas, periodos };
 }
 
-async function obtenerOpcionesFiltro(page, selector) {
-    const filtro = page.locator(selector);
+async function obtenerCarreras(idSesion, programa, periodo) {
+    const page = browserService.obtenerPagina(idSesion);
 
+    const selectorPrograma = '[formcontrolname="idTipoSubDepartamento"]';
+    const selectorPeriodo = '[formcontrolname="idPeriodoAcademico"]';
+    // Seleccionar tipo de programa
+    await seleccionarFiltro(page, selectorPrograma, programa);
+
+    console.log(
+        "Programa que muestra la página:",
+        await page.locator(selectorPrograma).innerText()
+    );
+
+    // Seleccionar periodo académico
+    await seleccionarFiltro(page, selectorPeriodo, periodo);
+    
+    await page.waitForTimeout(2000);
+
+    console.log(
+        "Programa después de seleccionar el periodo:",
+        await page.locator(selectorPrograma).innerText()
+    );
+
+    console.log(
+        "Periodo que muestra la página:",
+        await page.locator(selectorPeriodo).innerText()
+    );
+    // Obtener opciones del tercer filtro
+    const carreras = await obtenerOpcionesFiltro(
+        page,
+        '[formcontrolname="idCarrera"]',
+        true
+    );
+    console.log("Carreras obtenidas:", carreras);
+    return carreras;
+}
+
+async function obtenerOpcionesFiltro(
+    page,
+    selector,
+    filtrarCarreras = false
+) {
+    const filtro = page.locator(selector);
     await filtro.click();
 
-    const opciones = page.locator("mat-option");
+    const opciones = page.locator("mat-option:visible");
 
     await opciones.first().waitFor({
         state: "visible",
@@ -158,15 +200,34 @@ async function obtenerOpcionesFiltro(page, selector) {
 
     const valores = await opciones.allInnerTexts();
 
-    // Cerrar el menú
     await page.keyboard.press("Escape");
 
-    return valores
+    const opcionesLimpias = valores
         .map(valor => valor.trim())
         .filter(valor => valor !== "");
+
+    // Los programas y periodos no necesitan este filtrado.
+    if (!filtrarCarreras) {
+        return opcionesLimpias;
+    }
+
+    // Filtrar exclusivamente las carreras.
+    return opcionesLimpias.filter(valor => {
+        const codigo = valor.match(/^\[([^\]]+)\]/)?.[1];
+
+        if (!codigo) return false;
+
+        if (/^\d/.test(codigo)) return false;
+
+        if (/^[A-Za-z]-/.test(codigo)) return false;
+
+        return true;
+    });
 }
+
 module.exports = {
     aplicarFiltros,
     extraerMaterias,
-    extraerFiltros
+    extraerFiltros,
+    obtenerCarreras
 };

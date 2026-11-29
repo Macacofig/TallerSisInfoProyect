@@ -1,60 +1,26 @@
 services:
 
-  backend:
+  scraper:
     build:
-      context: ./backend
-    container_name: unihub-backend
+      context: ./scraper
+      dockerfile: Dockerfile
+    container_name: unihub-scraper
     restart: unless-stopped
     ports:
-      - "${BACKEND_PORT}:8081"
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=require
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      SUPABASE_DATASOURCE_URL: jdbc:postgresql://${SUPABASE_HOST:-db.szemiukfucnivxkuafqy.supabase.co}:${SUPABASE_PORT:-5432}/${SUPABASE_DB:-postgres}?sslmode=require
-      SUPABASE_USER: ${SUPABASE_USER:-postgres}
-      SUPABASE_PASSWORD: ${SUPABASE_PASSWORD:-}
-      SUPABASE_URL: ${SUPABASE_URL:-}
-      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
-      SUPABASE_STORAGE_BUCKET: ${SUPABASE_STORAGE_BUCKET:-MaterialsTaller}
-      MATERIALES_MAX_FILE_SIZE: ${MATERIALES_MAX_FILE_SIZE:-20MB}
-      MATERIALES_MAX_REQUEST_SIZE: ${MATERIALES_MAX_REQUEST_SIZE:-25MB}
-      MATERIALES_MAX_FILE_SIZE_BYTES: ${MATERIALES_MAX_FILE_SIZE_BYTES:-20971520}
-      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN}
-      JWT_SECRET: ${JWT_SECRET}
-      JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-3600}
-      UNIHUB_ADMIN_PROVISION_ENABLED: ${UNIHUB_ADMIN_PROVISION_ENABLED:-false}
-      ADMIN_PROVISION_EMAIL: ${ADMIN_PROVISION_EMAIL:-}
-      ADMIN_PROVISION_PASSWORD: ${ADMIN_PROVISION_PASSWORD:-}
-      ADMIN_PROVISION_NAME: ${ADMIN_PROVISION_NAME:-}
-      ADMIN_PROVISION_PHONE: ${ADMIN_PROVISION_PHONE:-}
-      ADMIN_PROVISION_CAREER: ${ADMIN_PROVISION_CAREER:-}
-      CATALOG_ADMIN_TOKEN: ${CATALOG_ADMIN_TOKEN:-}
-      PASSWORD_LEGACY_MIGRATION_ENABLED: ${PASSWORD_LEGACY_MIGRATION_ENABLED:-false}
-      SERVER_SSL_ENABLED: ${SERVER_SSL_ENABLED:-false}
-      SERVER_SSL_KEY_STORE: ${SERVER_SSL_KEY_STORE:-}
-      SERVER_SSL_KEY_STORE_PASSWORD: ${SERVER_SSL_KEY_STORE_PASSWORD:-}
-      SERVER_SSL_KEY_STORE_TYPE: ${SERVER_SSL_KEY_STORE_TYPE:-PKCS12}
-      SERVER_SSL_KEY_ALIAS: ${SERVER_SSL_KEY_ALIAS:-}
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      HIBERNATE_SQL_LOG_LEVEL: ${HIBERNATE_SQL_LOG_LEVEL:-OFF}
-    volumes:
-      - ./backend/logs:/app/logs
-      - ${SERVER_SSL_KEY_STORE_HOST_PATH:-./certs/server.p12}:${SERVER_SSL_KEY_STORE:-/run/tls/server.p12}:ro
+      # API Express (acceso local para pruebas)
+      - "3001:3000"
 
-  frontend:
-    build:
-      context: ./frontend
-    container_name: unihub-frontend
-    restart: unless-stopped
-    ports:
-      - "4200:4200"
+      # noVNC directo (acceso local para pruebas)
+      - "6080:6080"
+
+      # Nginx (entrada unificada)
+      - "10000:10000"
+
     environment:
-      BACKEND_URL: ${BACKEND_URL:-}
-      LOCAL_BACKEND_URL: ${LOCAL_BACKEND_URL:-}
+      SCRAPER_API_PORT: 3000
+      PORT: 10000
+
     volumes:
-      - ./frontend/src:/app/src:ro
-    command: ["npm", "start", "--", "--host", "0.0.0.0", "--poll", "1000"]
-    depends_on:
-      - backend
+      - ./scraper/data:/app/data
+
 
