@@ -77,7 +77,7 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   @ViewChild('treeViewport') private viewport?: ElementRef<HTMLDivElement>;
-  private manualZoom = false;
+  private manualZoom = true;
   private readonly activeMapPointers = new Map<number, { x: number; y: number }>();
   private pinchStartDistance: number | null = null;
   private pinchStartScale = 1;
@@ -107,9 +107,10 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   readonly estadoStorageError = signal(false);
   readonly estadoCargando = signal(false);
   readonly estadoGuardando = signal(false);
+  readonly errorEstadoMateria = signal<string | null>(null);
   readonly selectedSigla = signal<string | null>(null);
   readonly prerrequisitosFaltantes = signal<Array<{ sigla: string; nombre: string }> | null>(null);
-  readonly zoom = signal(ZOOM_MAX);
+  readonly zoom = signal(ZOOM_MIN);
   readonly mobileView = signal<MobileView>('lista');
   readonly mobileMapScale = signal(1);
   readonly gruposSemestres = signal<SemesterGroup[]>([]);
@@ -386,7 +387,7 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
     }
     this.carreraSeleccionada.set(carrera);
     this.selectedSigla.set(null);
-    this.manualZoom = false;
+    this.manualZoom = true;
     this.cargarMaterias(carrera);
   }
 
@@ -627,10 +628,13 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
             return;
           }
 
-          const carreraActual = this.authService.obtenerUsuario()?.carrera;
-          const seleccionada = carreraActual && carreras.includes(carreraActual)
-            ? carreraActual
-            : carreras[0];
+          const normalizar = (texto: string) =>
+            texto.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+          const carreraActual = this.authService.obtenerUsuario()?.carrera ?? '';
+          const seleccionada =
+            carreras.find((c) => normalizar(c) === normalizar(carreraActual)) ??
+            carreras[0];
           this.carreraSeleccionada.set(seleccionada);
           this.cargarMaterias(seleccionada);
         },

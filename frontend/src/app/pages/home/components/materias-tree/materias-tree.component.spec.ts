@@ -89,6 +89,22 @@ describe('MateriasTreeComponent', () => {
     fixture.detectChanges();
   });
 
+  it('keeps the manual zoom after changing careers', async () => {
+    const viewport = fixture.nativeElement.querySelector('.tree-viewport') as HTMLDivElement;
+    Object.defineProperties(viewport, {
+      clientWidth: { configurable: true, value: 400 },
+      clientHeight: { configurable: true, value: 300 },
+    });
+    component.resetZoom();
+    component.zoomOut();
+    expect(component.zoom()).toBe(95);
+
+    component.seleccionarCarrera('Ingeniería Informática');
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+    expect(component.zoom()).toBe(95);
+  });
+
   it('creates and loads materias from the service', () => {
     expect(component).toBeTruthy();
     expect(component.materias()).toEqual(TEST_MATERIAS);
@@ -159,21 +175,6 @@ describe('MateriasTreeComponent', () => {
     expect(component.carreraSeleccionada()).toBe('Ingeniería Informática');
     expect(materiasTreeServiceStub.obtenerMaterias)
       .toHaveBeenLastCalledWith('Ingeniería Informática');
-  });
-
-  it('refits the zoom after changing careers, even after a manual zoom', async () => {
-    const viewport = fixture.nativeElement.querySelector('.tree-viewport') as HTMLDivElement;
-    Object.defineProperties(viewport, {
-      clientWidth: { configurable: true, value: 400 },
-      clientHeight: { configurable: true, value: 300 },
-    });
-    component.zoomOut();
-    expect(component.zoom()).toBe(95);
-
-    component.seleccionarCarrera('Ingeniería Informática');
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-
-    expect(component.zoom()).toBe(90);
   });
 
   it('creates semester columns and prerequisite connections', () => {
@@ -287,7 +288,7 @@ describe('MateriasTreeComponent', () => {
     expect(component.scaledWidth).toBeGreaterThan(100);
   });
 
-  it('disables the zoom buttons at their limits', () => {
+    it('disables the zoom buttons at their limits', () => {
     const zoomOutButton = fixture.nativeElement.querySelector(
       `[aria-label="${MATERIAS_TREE_MESSAGES.ZOOM_OUT_ARIA_LABEL}"]`
     ) as HTMLButtonElement;
@@ -295,6 +296,10 @@ describe('MateriasTreeComponent', () => {
       `[aria-label="${MATERIAS_TREE_MESSAGES.ZOOM_IN_ARIA_LABEL}"]`
     ) as HTMLButtonElement;
 
+    component.resetZoom();
+    fixture.detectChanges();
+
+    expect(component.zoom()).toBe(100);
     expect(zoomOutButton.disabled).toBe(false);
     expect(zoomInButton.disabled).toBe(true);
 
@@ -307,4 +312,4 @@ describe('MateriasTreeComponent', () => {
     expect(zoomOutButton.disabled).toBe(true);
     expect(zoomInButton.disabled).toBe(false);
   });
-});
+ });
