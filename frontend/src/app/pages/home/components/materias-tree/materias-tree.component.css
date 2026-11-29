@@ -7,7 +7,7 @@
   position: relative;
   overflow: hidden;
   /* Excepcion HU-39: borde de un pixel para conservar nitidez visual. */
-  border: 1px solid #dbe5ef;
+  border: 0.0625rem solid #dbe5ef;
   border-radius: 0.75rem;
   background: #ffffff;
   box-shadow: 0 1rem 2.5rem rgba(16, 45, 80, 0.08);
@@ -23,7 +23,7 @@
   padding: 0.65rem 0.85rem 0.65rem 1.1rem;
   box-sizing: border-box;
   /* Excepcion HU-39: borde de un pixel para conservar nitidez visual. */
-  border-bottom: 1px solid #e5ecf3;
+  border-bottom: 0.0625rem solid #e5ecf3;
   background: rgba(255, 255, 255, 0.96);
 }
 
@@ -58,7 +58,7 @@
 .tree-toolbar__status-control select {
   min-height: 2rem;
   padding: 0.2rem 1.4rem 0.2rem 0.45rem;
-  border: 1px solid #dbe5ef;
+  border: 0.0625rem solid #dbe5ef;
   border-radius: 0.35rem;
   background: #ffffff;
   color: #244466;
@@ -70,7 +70,7 @@
   min-width: 10rem;
   min-height: 2rem;
   padding: 0.2rem 1.5rem 0.2rem 0.5rem;
-  border: 1px solid #dbe5ef;
+  border: 0.0625rem solid #dbe5ef;
   border-radius: 0.35rem;
   background: #ffffff;
   color: #244466;
@@ -80,8 +80,8 @@
 
 .visually-hidden {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: 0.0625rem;
+  height: 0.0625rem;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
@@ -109,7 +109,7 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  border: 1px solid;
+  border: 0.0625rem solid;
   border-radius: 50%;
   font-weight: 800;
 }
@@ -150,7 +150,7 @@
 .tree-status-message button {
   margin-left: 0.45rem;
   padding: 0.15rem 0.4rem;
-  border: 1px solid #d8c477;
+  border: 0.0625rem solid #d8c477;
   border-radius: 0.25rem;
   background: #fffdf5;
   color: #806211;
@@ -170,7 +170,7 @@
 .tree-zoom-value {
   height: 2.75rem;
   /* Excepcion HU-39: borde de un pixel para conservar nitidez visual. */
-  border: 1px solid #dbe5ef;
+  border: 0.0625rem solid #dbe5ef;
   color: #244466;
   background: #ffffff;
   cursor: pointer;
@@ -241,7 +241,7 @@
 .tree-feedback__retry {
   min-height: 2.5rem;
   padding: 0.45rem 0.8rem;
-  border: 1px solid #d8c477;
+  border: 0.0625rem solid #d8c477;
   border-radius: 0.35rem;
   background: #fffdf5;
   color: #806211;
@@ -270,7 +270,7 @@
   max-height: min(80vh, 36rem);
   overflow: auto;
   padding: 1.25rem;
-  border: 1px solid #dbe5ef;
+  border: 0.0625rem solid #dbe5ef;
   border-radius: 0.75rem;
   background: #ffffff;
   color: #244466;
@@ -290,7 +290,7 @@
 .tree-prerequisites-modal__button {
   min-height: 2.5rem;
   padding: 0.45rem 0.8rem;
-  border: 1px solid #d8c477;
+  border: 0.0625rem solid #d8c477;
   border-radius: 0.35rem;
   background: #fffdf5;
   color: #806211;
@@ -318,8 +318,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  border-right: 1px solid rgba(83, 118, 150, 0.16);
-  border-left: 1px solid rgba(83, 118, 150, 0.16);
+  border-right: 0.0625rem solid rgba(83, 118, 150, 0.16);
+  border-left: 0.0625rem solid rgba(83, 118, 150, 0.16);
   background: rgba(231, 238, 245, 0.12);
   pointer-events: none;
 }
@@ -330,7 +330,7 @@
   top: 0;
   margin: 0;
   padding: 0.75rem 0.5rem;
-  border-bottom: 1px solid rgba(83, 118, 150, 0.2);
+  border-bottom: 0.0625rem solid rgba(83, 118, 150, 0.2);
   background: rgba(249, 251, 253, 0.96);
   color: #244466;
   font-size: 0.8rem;
@@ -369,7 +369,7 @@
   padding: 1.35rem 0.8rem 0.7rem;
   box-sizing: border-box;
   /* Excepcion HU-39: borde de un pixel para conservar nitidez visual. */
-  border: 1px solid #d2dee9;
+  border: 0.0625rem solid #d2dee9;
   border-top: 0.28rem solid #537696;
   border-radius: 0.65rem;
   background: #ffffff;
@@ -436,7 +436,7 @@
   bottom: 1rem;
   padding: 0.45rem 0.7rem;
   /* Excepcion HU-39: borde de un pixel para conservar nitidez visual. */
-  border: 1px solid #d8c477;
+  border: 0.0625rem solid #d8c477;
   border-radius: 0.35rem;
   background: #fffdf5;
   color: #806211;
@@ -479,19 +479,19 @@
 
 @media (min-width: 48.01rem) {
   .tree-panel {
-    --tree-toolbar-height: 50px;
-    --tree-toolbar-space-saved: calc(2.75rem + 1.3rem + 3px - var(--tree-toolbar-height));
+    --tree-toolbar-height: 3.125rem;
+    --tree-toolbar-space-saved: calc(2.75rem + 1.3rem + 0.1875rem - var(--tree-toolbar-height));
   }
 
   .tree-toolbar {
     min-height: var(--tree-toolbar-height);
-    padding-top: 5px;
-    padding-bottom: 5px;
+    padding-top: 0.3125rem;
+    padding-bottom: 0.3125rem;
   }
 
   .tree-control,
   .tree-zoom-value {
-    height: 34px;
+    height: 2.125rem;
   }
 
   .tree-control {
