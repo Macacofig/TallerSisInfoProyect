@@ -441,7 +441,14 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
 
   @HostListener('document:keydown.escape')
   onEscapePrerrequisitos(): void {
-    this.cerrarAvisoPrerrequisitos();
+    if (this.prerrequisitosFaltantes() !== null) {
+      this.cerrarAvisoPrerrequisitos();
+      return;
+    }
+
+    if (!this.isDesktop && this.selectedSigla() !== null) {
+      this.clearSelection();
+    }
   }
 
   actualizarEstadoMateria(sigla: string, estado: EstadoMateria): void {
