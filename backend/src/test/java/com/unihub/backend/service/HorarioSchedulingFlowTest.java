@@ -68,8 +68,33 @@ class HorarioSchedulingFlowTest {
             assertEquals("Matemática I", solucion.horarios().getFirst().materia());
             assertEquals("Juan Pérez", solucion.horarios().getFirst().docente());
         }
-        assertTrue(horarioService.generarDesdeSession(
-                new HorarioGeneracionRequest(normalizado.sessionId(), filtros)).isEmpty());
+        List<HorarioResponse2> segundaGeneracion = horarioService.generarDesdeSession(
+                new HorarioGeneracionRequest(normalizado.sessionId(), filtros));
+        assertFalse(segundaGeneracion.isEmpty());
+        assertEquals(soluciones.size(), segundaGeneracion.size());
+    }
+
+    @Test
+    void acumulaMateriasEnLaMismaSesionYCargaAutomaticaNoLasDuplica() {
+        HorarioNormalizacionResponse inicial = horarioService.normalizarEntradaCruda(
+                List.of(new HorarioMateriaRequest("MAT101", 1, "Matemática I",
+                        List.of(new HorarioBloqueRequest("Juan Pérez", 1, "08:00 - 09:00")))));
+
+        HorarioNormalizacionResponse acumulada = horarioService.normalizarEntradaCruda(
+                List.of(new HorarioMateriaRequest("FIS201", 1, "Física",
+                        List.of(new HorarioBloqueRequest("Pedro Rojas", 2, "10:00 - 11:00")))),
+                inicial.sessionId());
+
+        assertEquals(inicial.sessionId(), acumulada.sessionId());
+        assertEquals(2, acumulada.materias().size());
+
+        HorarioNormalizacionResponse sinDuplicados = horarioService.normalizarEntradaCruda(
+                List.of(new HorarioMateriaRequest("FIS201", 1, "Física",
+                        List.of(new HorarioBloqueRequest("Pedro Rojas", 2, "10:00 - 11:00")))),
+                acumulada.sessionId());
+
+        assertEquals(acumulada.sessionId(), sinDuplicados.sessionId());
+        assertEquals(2, sinDuplicados.materias().size());
     }
 
     @Test

@@ -64,8 +64,8 @@ class HorarioFlujoEjemploTest {
             }
         }
 
-        // la sesion se elimina tras generar
-        assertTrue(servicio.generarDesdeSession(new HorarioGeneracionRequest(normalizado.sessionId(), null)).isEmpty());
+        // la sesion se reutiliza tras generar
+        assertFalse(servicio.generarDesdeSession(new HorarioGeneracionRequest(normalizado.sessionId(), null)).isEmpty());
 
         // CUIDADO 1: dentro de cada opcion no hay cruces de horarios
         for (HorarioResponse2 opcion : opciones) {
