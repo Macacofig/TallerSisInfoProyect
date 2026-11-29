@@ -32,6 +32,7 @@ async function iniciarSesion(idSesion) {
             waitUntil: "domcontentloaded",
             timeout: 120000
         });
+        await page.keyboard.press("F11");
 
         sessionManager.actualizarEstadoSesion(
             idSesion,

@@ -10,6 +10,12 @@ module.exports = {
 
     browser: {
         headless: false,
-        args: ["--no-sandbox"]
+        args: [
+            "--no-sandbox",
+            "--kiosk",
+            "--start-fullscreen",
+            "--disable-infobars",
+            "--disable-session-crashed-bubble"
+        ]
     }
 };
