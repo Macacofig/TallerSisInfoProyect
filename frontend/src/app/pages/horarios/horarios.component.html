@@ -67,9 +67,11 @@
           <input
             type="number"
             class="panel-filtros__numero"
-            min="1"
+            [min]="MIN_MATERIAS"
+            [max]="MAX_MATERIAS"
             [attr.aria-label]="textos.MIN_SUBJECTS"
             [(ngModel)]="cantidadMin"
+            (blur)="normalizarCantidadMinima()"
           >
 
           <span class="panel-filtros__separador" aria-hidden="true">–</span>
@@ -77,9 +79,11 @@
           <input
             type="number"
             class="panel-filtros__numero"
-            min="1"
+            [min]="MIN_MATERIAS"
+            [max]="MAX_MATERIAS"
             [attr.aria-label]="textos.MAX_SUBJECTS"
             [(ngModel)]="cantidadMax"
+            (blur)="normalizarCantidadMaxima()"
           >
         </div>
 
@@ -892,6 +896,39 @@
             (click)="cerrarModalDescargar()">
             <span aria-hidden="true">↓</span>
             {{ textos.CONFIRM }}
+          </button>
+
+        </div>
+
+      </section>
+
+    </div>
+
+  }
+
+  @if (modalMinimoMateriasAbierto) {
+
+    <div class="modal-overlay">
+
+      <section
+        class="modal modal--validacion"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-minimo-materias-mensaje">
+
+        <p
+          id="modal-minimo-materias-mensaje"
+          class="modal-validacion__mensaje">
+          {{ textos.MINIMUM_SUBJECTS_WARNING }}
+        </p>
+
+        <div class="modal-footer">
+
+          <button
+            type="button"
+            class="btn-agregar"
+            (click)="cerrarModalMinimoMaterias()">
+            {{ textos.ACKNOWLEDGE }}
           </button>
 
         </div>

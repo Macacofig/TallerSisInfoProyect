@@ -72,6 +72,9 @@ export const HORARIOS_MESSAGES = {
   COUNT_SUBJECTS: 'Number of subjects',
   MIN_SUBJECTS: 'Minimum number of subjects',
   MAX_SUBJECTS: 'Maximum number of subjects',
+  MINIMUM_SUBJECTS_WARNING:
+    'You must have at least 4 selected subjects to create your schedule.',
+  ACKNOWLEDGE: 'Understood',
   NO_GAPS: 'Avoid gaps',
   REQUIRED_SUBJECT: 'Required',
   EXCLUDE_SUBJECT: 'Exclude',
