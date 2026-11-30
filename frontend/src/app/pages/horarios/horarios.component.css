@@ -183,7 +183,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
-  padding: 1rem 1.5rem;
+  padding: 0.625rem 1.5rem;
   background: #f8fbff;
   border: var(--border);
   border-radius: 0.875rem;
@@ -1462,7 +1462,7 @@ select:focus-visible {
 }
 
 .resultados__paginacion button {
-  min-height: 2.35rem;
+  min-height: 2rem;
   min-width: 6rem;
   border: 0;
   border-radius: 0.5rem;

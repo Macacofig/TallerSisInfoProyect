@@ -225,7 +225,7 @@
       <!-- SELECTOR DE SOLUCIONES GENERADAS -->
       @if (soluciones.length > 0) {
 
-        <div class="resultados__barra resultados__barra--soluciones">
+        <div class="resultados__barra">
 
           <div class="resultados__info">
 
@@ -245,12 +245,12 @@
             </svg>
 
             <span>
-              {{ textos.GENERATED_SOLUTIONS ?? 'Soluciones generadas' }}: {{ soluciones.length }}
+              {{ textos.OPTIONS_FOUND }} {{ soluciones.length }}
             </span>
 
           </div>
 
-          <div class="resultados__solucion-selector">
+          <div class="resultados__paginacion">
 
             <button
               type="button"
@@ -260,10 +260,7 @@
             </button>
 
             <span>
-              {{ (textos.SOLUTION ?? 'Solución') }} {{ solucionSeleccionadaIndex + 1 }} / {{ soluciones.length }}
-              @if (soluciones[solucionSeleccionadaIndex].puntuacion !== undefined) {
-                · {{ textos.SCORE ?? 'Puntuación' }}: {{ soluciones[solucionSeleccionadaIndex].puntuacion }}
-              }
+              {{ solucionSeleccionadaIndex + 1 }} / {{ soluciones.length }}
             </span>
 
             <button
