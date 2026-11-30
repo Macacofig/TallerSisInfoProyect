@@ -19,11 +19,18 @@
 
         <button
           type="button"
+          class="btn-agregar"
+          (click)="abrirModalAutomatico()">
+          {{ textos.AUTO_LOAD_SUBJECTS }}
+        </button>
+
+        <!-- <button
+          type="button"
           class="btn-descargar"
           (click)="abrirModalDescargar()">
           <span aria-hidden="true">↓</span>
           {{ textos.DOWNLOAD_SCHEDULE }}
-        </button>
+        </button> -->
       </div>
     </div>
 
@@ -39,37 +46,20 @@
 
     <section class="materias-panel">
 
-      <div class="panel-heading">
-        <h2 class="panel-title">
-          {{ textos.SEMESTER_SUBJECTS }}
-        </h2>
-
-        <div class="materias-paginacion">
-          <button
-            type="button"
-            [attr.aria-label]="textos.PREVIOUS_SUBJECTS_PAGE"
-            [disabled]="paginaMaterias === 1"
-            (click)="anteriorMaterias()">
-            ‹
-          </button>
-
-          <span>
-            {{ paginaMaterias }} / {{ totalPaginasMaterias }}
-          </span>
-
-          <button
-            type="button"
-            [attr.aria-label]="textos.NEXT_SUBJECTS_PAGE"
-            [disabled]="paginaMaterias >= totalPaginasMaterias"
-            (click)="siguienteMaterias()">
-            ›
-          </button>
-        </div>
-      </div>
-
       <div class="panel-filtros">
-
-        <h3 class="panel-filtros__titulo">{{ textos.FILTERS }}</h3>
+        <div class="panel-filtros__encabezado">
+          <div>
+            <h2 class="panel-title">{{ textos.SEMESTER_SUBJECTS }}</h2>
+            <!-- <h3 class="panel-filtros__titulo">{{ textos.FILTERS }}</h3> -->
+          </div>
+          <div class="materias-paginacion" [attr.aria-label]="textos.SEMESTER_SUBJECTS">
+            <button type="button" [attr.aria-label]="textos.PREVIOUS_SUBJECTS_PAGE"
+              [disabled]="paginaMaterias === 1" (click)="anteriorMaterias()">‹</button>
+            <span>{{ paginaMaterias }} / {{ totalPaginasMaterias }}</span>
+            <button type="button" [attr.aria-label]="textos.NEXT_SUBJECTS_PAGE"
+              [disabled]="paginaMaterias >= totalPaginasMaterias" (click)="siguienteMaterias()">›</button>
+          </div>
+        </div>
 
         <div class="panel-filtros__cantidad">
           <span class="panel-filtros__label">{{ textos.COUNT_SUBJECTS }}</span>
@@ -704,6 +694,91 @@
             [disabled]="materiasCrudas.length === 0"
             (click)="enviarMaterias()">
             {{ textos.SEND_SUBJECTS }}
+          </button>
+
+        </div>
+
+      </section>
+
+    </div>
+
+  }
+
+  <!-- MODAL DE CARGA AUTOMÁTICA DE MATERIAS -->
+
+  @if (modalAutomaticoAbierto) {
+
+    <div
+      class="modal-overlay"
+      (click)="cerrarModalAutomatico()">
+
+      <section
+        class="modal modal--automatico"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-modal-automatico"
+        (click)="$event.stopPropagation()">
+
+        <div class="modal-header">
+
+          <div>
+            <p class="eyebrow">{{ textos.PLANNING }}</p>
+            <h2 id="titulo-modal-automatico">{{ textos.AUTO_LOAD_TITLE }}</h2>
+            <p>{{ textos.AUTO_LOAD_DESCRIPTION }}</p>
+          </div>
+
+          <button
+            type="button"
+            class="modal-cerrar"
+            [attr.aria-label]="textos.CLOSE_MODAL"
+            (click)="cerrarModalAutomatico()">
+            ×
+          </button>
+
+        </div>
+
+        <div class="formulario">
+
+          <label class="formulario__campo formulario__campo--ancho">
+            <span>{{ textos.SELECT_CAREER_TOTAL }}</span>
+            <select
+              [disabled]="cargandoCarreras || cargandoAutomatico"
+              [(ngModel)]="carreraTotalSeleccionada">
+
+              @for (carrera of carrerasTotales; track carrera) {
+                <option [value]="carrera">{{ carrera }}</option>
+              }
+
+            </select>
+          </label>
+
+          @if (cargandoCarreras) {
+            <p class="panel-filtros__error">{{ textos.LOADING_CAREERS }}</p>
+          } @else if (carrerasTotales.length === 0) {
+            <p class="panel-filtros__error">{{ textos.NO_CAREERS }}</p>
+          }
+
+          @if (errorAutomatico) {
+            <p class="panel-filtros__error" role="alert">{{ errorAutomatico }}</p>
+          }
+
+        </div>
+
+        <div class="modal-footer">
+
+          <button
+            type="button"
+            class="btn-cancelar"
+            (click)="cerrarModalAutomatico()">
+            {{ textos.CANCEL }}
+          </button>
+
+          <button
+            type="button"
+            class="btn-agregar"
+            [disabled]="cargandoCarreras || cargandoAutomatico || !carreraTotalSeleccionada"
+            (click)="cargarMateriasAutomaticas()">
+            {{ cargandoAutomatico ? (textos.AUTO_LOADING ?? 'Cargando...') : (textos.AUTO_LOAD ?? 'Cargar materias') }}
           </button>
 
         </div>

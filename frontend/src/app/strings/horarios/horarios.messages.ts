@@ -86,6 +86,18 @@ export const HORARIOS_MESSAGES = {
   NO_SOLUTIONS: 'No se encontraron soluciones con los filtros seleccionados.',
   GENERATE_ERROR: 'No se pudo generar horarios. Intenta nuevamente.',
 
+  AUTO_LOAD_SUBJECTS: 'Carga automática de materias',
+  AUTO_LOAD_TITLE: 'Carga automática de materias',
+  AUTO_LOAD_DESCRIPTION:
+    'Selecciona la carrera para cargar las materias que puedes cursar y sus horarios.',
+  SELECT_CAREER_TOTAL: 'Carrera',
+  LOADING_CAREERS: 'Cargando carreras...',
+  NO_CAREERS: 'No hay carreras disponibles.',
+  AUTO_LOAD: 'Cargar materias',
+  AUTO_LOADING: 'Cargando...',
+  AUTO_LOAD_ERROR: 'No se pudieron cargar las materias automáticamente.',
+  NO_STUDENT: 'Inicia sesión para cargar tus materias automáticamente.',
+
   DAYS: [
     'Lunes',
     'Martes',

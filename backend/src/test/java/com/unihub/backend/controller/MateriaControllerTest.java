@@ -1,6 +1,7 @@
 package com.unihub.backend.controller;
 
 import com.unihub.backend.dto.materia.MateriaResponse;
+import com.unihub.backend.service.MateriaCursableService;
 import com.unihub.backend.service.MateriaService;
 
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,9 @@ class MateriaControllerTest {
 
     @MockitoBean
     private MateriaService materiaService;
+
+    @MockitoBean
+    private MateriaCursableService materiaCursableService;
 
         private static int numeroPrueba;
 

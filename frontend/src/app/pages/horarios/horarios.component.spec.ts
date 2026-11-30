@@ -10,6 +10,7 @@ import { HorariosComponent } from './horarios.component';
 import { HORARIOS_MESSAGES } from '../../strings/horarios/horarios.messages';
 import { HORARIOS_MESSAGES as HORARIOS_MESSAGES_EN } from '../../strings/horarios/horarios-ingles.messages';
 import { LanguageService } from '../../services/language.service';
+import { AuthService } from '../../services/auth.service';
 import {
   HorarioMateriaRequest,
   HorarioNormalizacionResponse
@@ -313,6 +314,17 @@ describe('HorariosComponent', () => {
     peticion.flush({ sessionId: 'sesion-1', materias: [] });
   });
 
+  it('sends the sessionId when reloading subjects', () => {
+    component.materiasCrudas.push(crearCruda());
+    component.sessionId = 'sesion-1';
+
+    component.enviarMaterias();
+
+    const peticion = expectObtenerDatos(http);
+    expect(peticion.request.params.get('sessionId')).toBe('sesion-1');
+    peticion.flush({ sessionId: 'sesion-1', materias: [] });
+  });
+
   it('builds the left panel from the obtenerDatos response', () => {
     component.materiasCrudas.push(
       crearCruda(),
@@ -371,6 +383,82 @@ describe('HorariosComponent', () => {
   /* =========================
      OFERTAS Y CALENDARIO
      ========================= */
+
+  /* =========================
+     CARGA AUTOMÁTICA
+     ========================= */
+
+  it('shows the automatic loading button', () => {
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain(HORARIOS_MESSAGES.AUTO_LOAD_SUBJECTS);
+  });
+
+  it('loads subjects automatically by career and student and keeps the session', () => {
+    vi.spyOn(TestBed.inject(AuthService), 'obtenerUsuario').mockReturnValue(
+      { id: 7 } as ReturnType<AuthService['obtenerUsuario']>
+    );
+
+    component.abrirModalAutomatico();
+
+    const carreras = http.expectOne(
+      request => request.url.includes('/materias/carreras-totales')
+    );
+    carreras.flush(['Ingeniería de Sistemas']);
+
+    expect(component.carreraTotalSeleccionada).toBe('Ingeniería de Sistemas');
+
+    component.sessionId = 'sesion-previa';
+    component.cargarMateriasAutomaticas();
+
+    const automaticas = http.expectOne(
+      request => request.url.includes('/horarios/materias-automaticas')
+    );
+    expect(automaticas.request.method).toBe('GET');
+    expect(automaticas.request.params.get('carreraTotal'))
+      .toBe('Ingeniería de Sistemas');
+    expect(automaticas.request.params.get('idEstudiante')).toBe('7');
+    automaticas.flush([crearCruda({
+      siglaMateria: 'INF-305',
+      nombreMateria: 'Bases de Datos'
+    })]);
+
+    const datos = expectObtenerDatos(http);
+    expect(datos.request.params.get('sessionId')).toBe('sesion-previa');
+    datos.flush({
+      sessionId: 'sesion-previa',
+      materias: [{
+        idMateria: 1,
+        NombreMateria: 'Bases de Datos',
+        Ofertas: []
+      }]
+    });
+
+    expect(component.sessionId).toBe('sesion-previa');
+    expect(component.materiasCrudas.length).toBe(1);
+    expect(component.materias.map(materia => materia.codigo)).toEqual(['INF-305']);
+    expect(component.modalAutomaticoAbierto).toBe(false);
+  });
+
+  it('does not add duplicated subjects on repeated automatic loads', () => {
+    vi.spyOn(TestBed.inject(AuthService), 'obtenerUsuario').mockReturnValue(
+      { id: 7 } as ReturnType<AuthService['obtenerUsuario']>
+    );
+
+    component.materiasCrudas.push(crearCruda());
+
+    component.abrirModalAutomatico();
+    http.expectOne(
+      request => request.url.includes('/materias/carreras-totales')
+    ).flush(['Sistemas']);
+
+    component.cargarMateriasAutomaticas();
+    http.expectOne(
+      request => request.url.includes('/horarios/materias-automaticas')
+    ).flush([crearCruda()]);
+    expectObtenerDatos(http).flush({ sessionId: 'sesion-1', materias: [] });
+
+    expect(component.materiasCrudas.length).toBe(1);
+  });
 
   function cargarPanel(): void {
     component.materiasCrudas.push(

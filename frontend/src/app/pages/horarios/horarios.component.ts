@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { timeout } from 'rxjs';
 import { MateriaHorario, OpcionHorario } from '../../data/horarios.data';
 import { LanguageService } from '../../services/language.service';
+import { AuthService } from '../../services/auth.service';
 import { HorariosService } from '../../services/horarios.service';
 import {
   HorarioFiltroRequest,
@@ -44,6 +45,7 @@ export class HorariosComponent {
 
   private readonly languageService = inject(LanguageService);
   private readonly horariosService = inject(HorariosService);
+  private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
@@ -146,6 +148,13 @@ export class HorariosComponent {
   generandoHorarios = false;
   errorGeneracion = '';
 
+  modalAutomaticoAbierto = false;
+  carrerasTotales: string[] = [];
+  carreraTotalSeleccionada = '';
+  cargandoCarreras = false;
+  cargandoAutomatico = false;
+  errorAutomatico = '';
+
 
   constructor() {
     this.render();
@@ -172,12 +181,103 @@ export class HorariosComponent {
 
     const orden = this.ordenMaterias(solicitud);
 
-    this.horariosService.obtenerDatos(solicitud).pipe(
+    this.horariosService.obtenerDatos(
+      solicitud,
+      this.sessionId || undefined
+    ).pipe(
       timeout(HorariosComponent.TIEMPO_ESPERA),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
       next: respuesta => this.aplicarRespuesta(respuesta, orden),
       error: () => this.changeDetector.markForCheck()
+    });
+  }
+
+  /* =========================
+     CARGA AUTOMÁTICA DE MATERIAS
+     ========================= */
+
+  abrirModalAutomatico(): void {
+    this.modalAutomaticoAbierto = true;
+    this.errorAutomatico = '';
+    this.cargandoCarreras = true;
+    this.carrerasTotales = [];
+    this.carreraTotalSeleccionada = '';
+
+    this.horariosService.obtenerCarrerasTotales().pipe(
+      timeout(HorariosComponent.TIEMPO_ESPERA),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: carreras => {
+        this.cargandoCarreras = false;
+        this.carrerasTotales = carreras ?? [];
+        this.carreraTotalSeleccionada = this.carrerasTotales[0] ?? '';
+        this.changeDetector.markForCheck();
+      },
+      error: () => {
+        this.cargandoCarreras = false;
+        this.errorAutomatico = this.textos.AUTO_LOAD_ERROR ?? '';
+        this.changeDetector.markForCheck();
+      }
+    });
+  }
+
+  cerrarModalAutomatico(): void {
+    this.modalAutomaticoAbierto = false;
+  }
+
+  cargarMateriasAutomaticas(): void {
+    if (this.cargandoAutomatico || !this.carreraTotalSeleccionada) {
+      return;
+    }
+
+    const idEstudiante = this.authService.obtenerUsuario()?.id;
+    if (!idEstudiante) {
+      this.errorAutomatico = this.textos.NO_STUDENT ?? '';
+      this.changeDetector.markForCheck();
+      return;
+    }
+
+    this.cargandoAutomatico = true;
+    this.errorAutomatico = '';
+
+    this.horariosService.cargarMateriasAutomaticas(
+      this.carreraTotalSeleccionada,
+      idEstudiante,
+      this.sessionId || undefined
+    ).pipe(
+      timeout(HorariosComponent.TIEMPO_ESPERA),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: resultado => {
+        this.cargandoAutomatico = false;
+
+        for (const cruda of resultado.materiasCrudas ?? []) {
+          if (!this.esDuplicada(
+            cruda.siglaMateria,
+            this.docenteDeMateria(cruda),
+            cruda.paralelo
+          )) {
+            this.materiasCrudas.push(cruda);
+          }
+        }
+
+        this.aplicarRespuesta(
+          resultado.normalizacion,
+          this.ordenMaterias(this.materiasCrudas)
+        );
+
+        this.soluciones = [];
+        this.solucionSeleccionadaIndex = 0;
+        this.errorGeneracion = '';
+        this.modalAutomaticoAbierto = false;
+        this.changeDetector.markForCheck();
+      },
+      error: () => {
+        this.cargandoAutomatico = false;
+        this.errorAutomatico = this.textos.AUTO_LOAD_ERROR ?? '';
+        this.changeDetector.markForCheck();
+      }
     });
   }
 
@@ -548,11 +648,9 @@ export class HorariosComponent {
             this.solucionSeleccionadaIndex = 0;
             this.materiasSeleccionadas = [];
             this.paginaActual = 1;
-            this.sessionId = '';
             this.errorGeneracion = this.textos.NO_SOLUTIONS ?? '';
             this.render();
             this.changeDetector.markForCheck();
-            this.refrescarSesionTrasGeneracionVacia();
             return;
           }
 
@@ -575,20 +673,10 @@ export class HorariosComponent {
           this.solucionSeleccionadaIndex = 0;
           this.materiasSeleccionadas = [];
           this.errorGeneracion = this.textos.GENERATE_ERROR ?? '';
-          this.sessionId = '';
           this.render();
           this.changeDetector.markForCheck();
-          this.refrescarSesionTrasGeneracionVacia();
         }
       });
-  }
-
-  private refrescarSesionTrasGeneracionVacia(): void {
-    if (this.materiasCrudas.length === 0) {
-      return;
-    }
-
-    this.cargarDatos();
   }
 
   seleccionarSolucion(indice: number): void {

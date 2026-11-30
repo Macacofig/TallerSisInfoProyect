@@ -86,6 +86,18 @@ export const HORARIOS_MESSAGES = {
   NO_SOLUTIONS: 'No solutions found with the selected filters.',
   GENERATE_ERROR: 'Could not generate schedules. Please try again.',
 
+  AUTO_LOAD_SUBJECTS: 'Automatic subject loading',
+  AUTO_LOAD_TITLE: 'Automatic subject loading',
+  AUTO_LOAD_DESCRIPTION:
+    'Select the career to load the subjects you can take and their schedules.',
+  SELECT_CAREER_TOTAL: 'Career',
+  LOADING_CAREERS: 'Loading careers...',
+  NO_CAREERS: 'No careers available.',
+  AUTO_LOAD: 'Load subjects',
+  AUTO_LOADING: 'Loading...',
+  AUTO_LOAD_ERROR: 'Could not load subjects automatically.',
+  NO_STUDENT: 'Sign in to load your subjects automatically.',
+
   DAYS: [
     'Monday',
     'Tuesday',

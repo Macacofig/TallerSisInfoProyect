@@ -217,6 +217,16 @@ public final class Constants {
 	// Que necesita: nombre, carrera y semestre (todos opcionales)
 	// Que devuelve: Lista de MateriaResponse filtrada
 
+	// Obtener las carreras totales declaradas en las materias
+	public static final String CARRERAS_TOTALES_URL = BASE + "/carreras-totales";
+	// Que necesita: nada
+	// Que devuelve: Lista de nombres de carrera_total sin repetir
+
+	// Filtrar materias por carrera_total (el id del estudiante se valida)
+	public static final String POR_CARRERA_TOTAL_URL = BASE + "/por-carrera-total";
+	// Que necesita: carreraTotal e idEstudiante como parámetros de consulta
+	// Que devuelve: Lista de MateriaResponse de esa carrera_total
+
 	}
 
 	// HORARIOS
@@ -238,6 +248,32 @@ public final class Constants {
 	// Que necesita: body HorarioGeneracionRequest
 	// Que devuelve: Lista de HorarioResponse2 con los horarios generados
 
+	// Obtener horarios crudos de las materias que el estudiante puede cursar
+	public static final String MATERIAS_AUTOMATICAS_URL = BASE + "/materias-automaticas";
+	// Que necesita: carreraTotal e idEstudiante como parámetros de consulta
+	// Que devuelve: Lista de HorarioMateriaRequest lista para obtenerDatos
+
+
+	}
+
+	// HORARIOS MATERIA
+	public static final class HorariosMateria {
+
+	private HorariosMateria() {
+	}
+
+	// Base = HORARIOS MATERIA
+	public static final String BASE = "/api/horarios-materia";
+
+	// Cargar el horario crudo de una materia
+	public static final String CREAR_URL = BASE;
+	// Que necesita: body HorariosMateriaCargaRequest
+	// Que devuelve: HorariosMateriaResponse guardado
+
+	// Listar los horarios crudos almacenados
+	public static final String LISTAR_URL = BASE;
+	// Que necesita: nada
+	// Que devuelve: Lista de HorariosMateriaResponse
 
 	}
 

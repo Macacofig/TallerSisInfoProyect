@@ -18,11 +18,13 @@ export const APP_CONFIG = {
     ENDPOINTS: {
       MATERIAS: '/materias',
       CARRERAS: '/materias/carreras',
+      CARRERAS_TOTALES: '/materias/carreras-totales',
       CALIFICACION_MATERIA: '/calificacion-materia',
       CALIFICACION_MATERIA_PROMEDIOS: '/calificacion-materia/promedios/materias',
       HORARIOS: '/horarios',
       HORARIOS_OBTENER_DATOS: '/horarios/obtenerDatos',
       HORARIOS_GENERAR: '/horarios/generarhorarios',
+      HORARIOS_MATERIAS_AUTOMATICAS: '/horarios/materias-automaticas',
       DOCENTES: '/docentes',
       MATERIALES: '/material',
       CALIFICACION_DOCENTE: '/calificacion-docente',

@@ -5,14 +5,19 @@ import com.unihub.backend.dto.horario.HorarioMateriaRequest;
 import com.unihub.backend.dto.horario.HorarioNormalizacionResponse;
 import com.unihub.backend.dto.horario.HorarioResponse2;
 import com.unihub.backend.service.HorarioService;
+import com.unihub.backend.service.HorariosMateriaService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 import static com.unihub.backend.common.Constants.Horario.GENERAR_URL;
+import static com.unihub.backend.common.Constants.Horario.MATERIAS_AUTOMATICAS_URL;
 import static com.unihub.backend.common.Constants.Horario.OBTENER_DATOS_URL;
 
 @RestController
@@ -20,18 +25,38 @@ import static com.unihub.backend.common.Constants.Horario.OBTENER_DATOS_URL;
 public class HorarioController {
 
     private final HorarioService horarioService;
+    private final HorariosMateriaService horariosMateriaService;
 
-    public HorarioController(HorarioService horarioService) {
+    public HorarioController(
+            HorarioService horarioService,
+            HorariosMateriaService horariosMateriaService
+    ) {
         this.horarioService = horarioService;
+        this.horariosMateriaService = horariosMateriaService;
     }
 
     @PostMapping(OBTENER_DATOS_URL)
-    public ResponseEntity<HorarioNormalizacionResponse> obtenerDatos(@RequestBody List<HorarioMateriaRequest> materiasCrudas) {
-        return ResponseEntity.ok(horarioService.normalizarEntradaCruda(materiasCrudas));
+    public ResponseEntity<HorarioNormalizacionResponse> obtenerDatos(
+            @RequestBody List<HorarioMateriaRequest> materiasCrudas,
+            @RequestParam(required = false) String sessionId
+    ) {
+        return ResponseEntity.ok(
+                horarioService.normalizarEntradaCruda(materiasCrudas, sessionId));
     }
 
     @PostMapping(GENERAR_URL)
-    public ResponseEntity<List<HorarioResponse2>> generarhorarios(@RequestBody HorarioGeneracionRequest request) {
+    public ResponseEntity<List<HorarioResponse2>> generarhorarios(
+            @Valid @RequestBody HorarioGeneracionRequest request
+    ) {
         return ResponseEntity.ok(horarioService.generarDesdeSession(request));
+    }
+
+    @GetMapping(MATERIAS_AUTOMATICAS_URL)
+    public ResponseEntity<List<HorarioMateriaRequest>> materiasAutomaticas(
+            @RequestParam String carreraTotal,
+            @RequestParam Long idEstudiante
+    ) {
+        return ResponseEntity.ok(
+                horariosMateriaService.obtenerHorariosCrudos(carreraTotal, idEstudiante));
     }
 }
