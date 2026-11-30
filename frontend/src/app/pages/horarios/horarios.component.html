@@ -46,37 +46,20 @@
 
     <section class="materias-panel">
 
-      <div class="panel-heading">
-        <h2 class="panel-title">
-          {{ textos.SEMESTER_SUBJECTS }}
-        </h2>
-
-        <div class="materias-paginacion">
-          <button
-            type="button"
-            [attr.aria-label]="textos.PREVIOUS_SUBJECTS_PAGE"
-            [disabled]="paginaMaterias === 1"
-            (click)="anteriorMaterias()">
-            ‹
-          </button>
-
-          <span>
-            {{ paginaMaterias }} / {{ totalPaginasMaterias }}
-          </span>
-
-          <button
-            type="button"
-            [attr.aria-label]="textos.NEXT_SUBJECTS_PAGE"
-            [disabled]="paginaMaterias >= totalPaginasMaterias"
-            (click)="siguienteMaterias()">
-            ›
-          </button>
-        </div>
-      </div>
-
       <div class="panel-filtros">
-
-        <h3 class="panel-filtros__titulo">{{ textos.FILTERS }}</h3>
+        <div class="panel-filtros__encabezado">
+          <div>
+            <h2 class="panel-title">{{ textos.SEMESTER_SUBJECTS }}</h2>
+            <!-- <h3 class="panel-filtros__titulo">{{ textos.FILTERS }}</h3> -->
+          </div>
+          <div class="materias-paginacion" [attr.aria-label]="textos.SEMESTER_SUBJECTS">
+            <button type="button" [attr.aria-label]="textos.PREVIOUS_SUBJECTS_PAGE"
+              [disabled]="paginaMaterias === 1" (click)="anteriorMaterias()">‹</button>
+            <span>{{ paginaMaterias }} / {{ totalPaginasMaterias }}</span>
+            <button type="button" [attr.aria-label]="textos.NEXT_SUBJECTS_PAGE"
+              [disabled]="paginaMaterias >= totalPaginasMaterias" (click)="siguienteMaterias()">›</button>
+          </div>
+        </div>
 
         <div class="panel-filtros__cantidad">
           <span class="panel-filtros__label">{{ textos.COUNT_SUBJECTS }}</span>
