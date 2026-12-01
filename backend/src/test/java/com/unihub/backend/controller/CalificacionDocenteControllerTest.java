@@ -55,8 +55,23 @@ class CalificacionDocenteControllerTest {
         @DisplayName("Crear una calificacion de docente asociada obligatoriamente a una materia")
     void deberiaCrearCalificacionIncluyendoMateria() throws Exception {
         when(calificacionService.crear(any())).thenReturn(
-                new CalificacionDocenteResponse(1L, 1L, 10L, 25L, 8, 7, 9, "año-I"));
+                new CalificacionDocenteResponse(1L, 1L, 10L, 25L, 8, 7, 9, "2026-I"));
 
+        mockMvc.perform(post("/api/calificacion-docente")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"idDocente":1,"idMateria":10,"idEstudiante":25,
+                                 "claridadExplicaciones":8,"metodologia":7,
+                                 "relacionClasesEvaluaciones":9,"gestion":"2026-I"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.idMateria").value(10));
+        mostrarResultado("Crear una calificacion de docente asociada obligatoriamente a una materia");
+    }
+
+    @Test
+        @DisplayName("Rechazar una gestion con formato invalido")
+    void deberiaRechazarGestionConFormatoInvalido() throws Exception {
         mockMvc.perform(post("/api/calificacion-docente")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -64,9 +79,8 @@ class CalificacionDocenteControllerTest {
                                  "claridadExplicaciones":8,"metodologia":7,
                                  "relacionClasesEvaluaciones":9,"gestion":"año-I"}
                                 """))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.idMateria").value(10));
-        mostrarResultado("Crear una calificacion de docente asociada obligatoriamente a una materia");
+                .andExpect(status().isBadRequest());
+        mostrarResultado("Rechazar una gestion con formato invalido");
     }
 
     @Test
@@ -76,7 +90,7 @@ class CalificacionDocenteControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"idDocente":1,"idEstudiante":25,"claridadExplicaciones":8,
-                                 "metodologia":7,"relacionClasesEvaluaciones":9,"gestion":"año-I"}
+                                 "metodologia":7,"relacionClasesEvaluaciones":9,"gestion":"2026-I"}
                                 """))
                 .andExpect(status().isBadRequest());
         mostrarResultado("Rechazar la creacion de una calificacion sin idMateria");
@@ -96,7 +110,7 @@ class CalificacionDocenteControllerTest {
                                                                                                                                         "claridadExplicaciones": 8,
                                                                                                                                         "metodologia": 7,
                                                                                                                                         "relacionClasesEvaluaciones": 9,
-                                                                                                                                        "gestion": "año-I"
+                                                                                                                                        "gestion": "2026-I"
                                                                                                                                 }
                                                                                                                                 """))
                                                                 .andExpect(status().isBadRequest())
@@ -120,7 +134,7 @@ class CalificacionDocenteControllerTest {
                                                                                                                                         "claridadExplicaciones": 8,
                                                                                                                                         "metodologia": 7,
                                                                                                                                         "relacionClasesEvaluaciones": 9,
-                                                                                                                                        "gestion": "año-I"
+                                                                                                                                        "gestion": "2026-I"
                                                                                                                                 }
                                                                                                                                 """))
                                                                 .andExpect(status().isConflict())
@@ -150,9 +164,9 @@ class CalificacionDocenteControllerTest {
         @DisplayName("Consultar, actualizar y eliminar la calificacion de un estudiante en una materia")
     void deberiaConsultarActualizarYEliminarCalificacionPorMateria() throws Exception {
         when(calificacionService.obtenerPorEstudiante(25L, 1L, 10L)).thenReturn(Optional.of(
-                new CalificacionDocenteResponse(4L, 1L, 10L, 25L, 8, 7, 9, "año-I")));
+                new CalificacionDocenteResponse(4L, 1L, 10L, 25L, 8, 7, 9, "2026-I")));
         when(calificacionService.actualizar(eq(25L), eq(1L), eq(10L), any())).thenReturn(Optional.of(
-                new CalificacionDocenteResponse(4L, 1L, 10L, 25L, 10, 8, 9, "año-II")));
+                new CalificacionDocenteResponse(4L, 1L, 10L, 25L, 10, 8, 9, "2026-II")));
         when(calificacionService.eliminar(25L, 1L, 10L)).thenReturn(true);
 
         mockMvc.perform(get("/api/calificacion-docente/estudiante/25/docente/1/materia/10"))
@@ -162,9 +176,9 @@ class CalificacionDocenteControllerTest {
                         .content("""
                                 {"idDocente":1,"idMateria":10,"idEstudiante":25,
                                 "claridadExplicaciones":10,"metodologia":8,
-                                "relacionClasesEvaluaciones":9,"gestion":"año-II"}
+                                "relacionClasesEvaluaciones":9,"gestion":"2026-II"}
                                 """))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.gestion").value("año-II"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.gestion").value("2026-II"));
         mockMvc.perform(delete("/api/calificacion-docente/estudiante/25/docente/1/materia/10"))
                 .andExpect(status().isNoContent());
         mostrarResultado("Consultar, actualizar y eliminar la calificacion de un estudiante en una materia");
@@ -173,19 +187,19 @@ class CalificacionDocenteControllerTest {
     @Test
         @DisplayName("Filtrar promedios y gestiones por materia")
     void deberiaFiltrarPromediosYGestionesPorMateria() throws Exception {
-        when(calificacionService.obtenerPromediosPorMateriaYGestion(10L, "año-I")).thenReturn(List.of(
-                new CalificacionDocentePromedioResponse(1L, "año-I", "año-I", 7.0, 6.5, 8.5, 10L, "Ana Docente")));
-        when(calificacionService.obtenerGestiones(10L)).thenReturn(List.of("año-I", "año-II"));
-        when(calificacionService.obtenerPromediosPorMateriaYRango(10L, "año-I", "año-II")).thenReturn(List.of(
-                new CalificacionDocentePromedioResponse(1L, "año-I", "año-II", 7.25, 6.75, 8.25, 10L, "Ana Docente")));
+        when(calificacionService.obtenerPromediosPorMateriaYGestion(10L, "2026-I")).thenReturn(List.of(
+                new CalificacionDocentePromedioResponse(1L, "2026-I", "2026-I", 7.0, 6.5, 8.5, 10L, "Ana Docente")));
+        when(calificacionService.obtenerGestiones(10L)).thenReturn(List.of("2026-I", "2026-II"));
+        when(calificacionService.obtenerPromediosPorMateriaYRango(10L, "2026-I", "2026-II")).thenReturn(List.of(
+                new CalificacionDocentePromedioResponse(1L, "2026-I", "2026-II", 7.25, 6.75, 8.25, 10L, "Ana Docente")));
 
-        mockMvc.perform(get("/api/calificacion-docente/materia/10/periodo/año-I"))
+        mockMvc.perform(get("/api/calificacion-docente/materia/10/periodo/2026-I"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].idMateria").value(10));
         mockMvc.perform(get("/api/calificacion-docente/materia/10/gestiones"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[1]").value("año-II"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$[1]").value("2026-II"));
         mockMvc.perform(get("/api/calificacion-docente/materia/10/periodo/rango")
-                        .param("desde", "año-I").param("hasta", "año-II"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].gestionHasta").value("año-II"));
+                        .param("desde", "2026-I").param("hasta", "2026-II"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].gestionHasta").value("2026-II"));
                 mostrarResultado("Filtrar promedios y gestiones por materia");
         }
 

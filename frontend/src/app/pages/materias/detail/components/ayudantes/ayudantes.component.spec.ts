@@ -130,8 +130,9 @@ describe('AyudantesComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Lun 16:00-18:00 · Mié 16:00-18:00');
   });
 
-  it('shows that the rating is unavailable because the endpoint does not provide it', () => {
-    expect(fixture.nativeElement.textContent).toContain('Calificación no disponible');
+  it('no muestra una calificación porque el endpoint no la provee', () => {
+    expect(fixture.nativeElement.querySelector('.ayudante-calificacion')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Calificación no disponible');
   });
 
   describe('Solicitar contacto por WhatsApp', () => {
@@ -159,7 +160,7 @@ describe('AyudantesComponent', () => {
       await abrirContacto();
 
       expect(dialogo.showModal).not.toHaveBeenCalled();
-      expect(fixture.nativeElement.textContent).toContain('Inicia sesión para solicitar ayuda.');
+      expect(component.mensajeSolicitud).toBe('Inicia sesión para solicitar ayuda.');
       expect(ayudantesServiceMock.obtenerTelefonoEstudiante).not.toHaveBeenCalled();
       expect(pestana.location.replace).not.toHaveBeenCalled();
     });
@@ -645,8 +646,8 @@ describe('AyudantesComponent', () => {
       expect(abrirWhatsApp).toHaveBeenCalledOnce();
       (dialogo.querySelector('.contacto-cancelar') as HTMLButtonElement).click();
       await fixture.whenStable();
-      const enlaceFuera = fixture.nativeElement.querySelector('a.contacto-abrir') as HTMLAnchorElement;
-      expect(enlaceFuera.href).toBe(enlace.href);
+      expect(component.enlaceWhatsAppRegistrado).toBe(enlace.href);
+      expect(fixture.nativeElement.querySelector('a.contacto-abrir')).toBeNull();
       expect(ayudantesServiceMock.solicitarAyuda).toHaveBeenCalledOnce();
     });
 

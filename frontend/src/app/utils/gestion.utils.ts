@@ -1,4 +1,19 @@
-const PATRON_GESTION = /^(\d{4})-(1|2)$/;
+const PATRON_GESTION = /^(\d{4})-(1|2|I|II)$/;
+
+function normalizarSemestre(
+  semestre: string
+): 'I' | 'II' | null {
+
+  if (semestre === '1' || semestre === 'I') {
+    return 'I';
+  }
+
+  if (semestre === '2' || semestre === 'II') {
+    return 'II';
+  }
+
+  return null;
+}
 
 export function obtenerGestionActual(
   fecha: Date = new Date()
@@ -9,13 +24,18 @@ export function obtenerGestionActual(
 
   const semestre =
     fecha.getMonth() < 6
-      ? 1
-      : 2;
+      ? 'I'
+      : 'II';
 
   return `${anio}-${semestre}`;
 }
 
-export function formatearGestion(
+/**
+ * Normaliza una gestión al formato usado por el backend (AAAA-I / AAAA-II).
+ * Los valores históricos con semestre numérico (AAAA-1 / AAAA-2) también
+ * se convierten, de modo que la aplicación siempre envía un único formato.
+ */
+export function normalizarGestion(
   gestion: string
 ): string {
 
@@ -29,7 +49,19 @@ export function formatearGestion(
   const [, anio, semestre] =
     resultado;
 
-  return `${anio}-${semestre === '1' ? 'I' : 'II'}`;
+  const semestreNormalizado =
+    normalizarSemestre(semestre);
+
+  return semestreNormalizado
+    ? `${anio}-${semestreNormalizado}`
+    : gestion;
+}
+
+export function formatearGestion(
+  gestion: string
+): string {
+
+  return normalizarGestion(gestion);
 }
 
 export function obtenerIndiceGestion(
@@ -47,7 +79,9 @@ export function obtenerIndiceGestion(
     Number(resultado[1]);
 
   const semestre =
-    Number(resultado[2]);
+    normalizarSemestre(resultado[2]) === 'II'
+      ? 2
+      : 1;
 
   return (
     anio * 2 +
