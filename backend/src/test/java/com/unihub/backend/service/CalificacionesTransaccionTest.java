@@ -247,7 +247,7 @@ class CalificacionesTransaccionTest {
             materiaService.crear(new CalificacionMateriaRequest(
                     22L, estudianteId, 8, 7, 9, List.of("Lógica"), "Practico", "I-Año"));
         } else {
-            docenteService.crear(new CalificacionDocenteRequest(33L, 22L, estudianteId, 8, 7, 9, "año-I"));
+            docenteService.crear(new CalificacionDocenteRequest(33L, 22L, estudianteId, 8, 7, 9, "2026-I"));
         }
     }
 
