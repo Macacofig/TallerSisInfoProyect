@@ -10,6 +10,10 @@ import {
 } from '@angular/router';
 
 import {
+  Location
+} from '@angular/common';
+
+import {
   FormBuilder,
   FormGroup,
   ReactiveFormsModule,
@@ -48,6 +52,11 @@ import {
   normalizarGestion,
   obtenerGestionActual
 } from '../../../utils/gestion.utils';
+
+import {
+  codificarId,
+  decodificarId
+} from '../../../utils/url-id.utils';
 
 import {
   CalificacionGraficosComponent
@@ -171,6 +180,7 @@ export class MateriaDetalleComponent implements OnInit {
 
   constructor(
     private readonly route: ActivatedRoute,
+    private readonly location: Location,
     private readonly materiasService: MateriasService,
     private readonly calificacionesMateriaService:
       CalificacionesMateriaService,
@@ -769,17 +779,29 @@ export class MateriaDetalleComponent implements OnInit {
   private obtenerMateriaId():
     number | null {
 
-    const materiaId =
-      Number(
-        this.route
-          .snapshot
-          .paramMap
-          .get('materiaId')
-      );
+    const valor =
+      this.route
+        .snapshot
+        .paramMap
+        .get('materiaId');
 
-    return materiaId > 0
-      ? materiaId
-      : null;
+    const materiaId =
+      decodificarId(valor);
+
+    if (materiaId === null) {
+      return null;
+    }
+
+    const codificado =
+      codificarId(materiaId);
+
+    if (valor && valor !== codificado) {
+      this.location.replaceState(
+        `/materias/${codificado}`
+      );
+    }
+
+    return materiaId;
   }
 
   private cargarMateria(
