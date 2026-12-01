@@ -90,6 +90,15 @@ class JwtAuthenticationInterceptorTest {
     }
 
     @Test
+    void permiteConsultarTelefonoSinToken() throws Exception {
+        when(estudianteService.obtenerTelefono(12L)).thenReturn(
+                new com.unihub.backend.dto.estudiante.EstudianteTelefonoResponse("71234567"));
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/estudiantes/12/telefono"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void mantienePublicoElInicioDeSesion() throws Exception {
         when(estudianteService.iniciarSesion(any())).thenReturn(new EstudianteLoginResponse(
                 "token-generado", 3600,
