@@ -45,6 +45,7 @@ import {
   compararGestiones,
   esGestionFutura,
   formatearGestion,
+  normalizarGestion,
   obtenerGestionActual
 } from '../../../utils/gestion.utils';
 
@@ -226,7 +227,7 @@ export class MateriaDetalleComponent implements OnInit {
           '',
           [
             Validators.required,
-            Validators.pattern(/^\d+-(1|2)$/)
+            Validators.pattern(/^\d{4}-(1|2|I|II)$/)
           ]
         ]
 
@@ -525,7 +526,9 @@ export class MateriaDetalleComponent implements OnInit {
           valores.predominio as PredominioMateria,
 
         gestion:
-          valores.gestion
+          normalizarGestion(
+            valores.gestion
+          )
       };
 
     const esEdicion =
