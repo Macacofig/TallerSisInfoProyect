@@ -1175,26 +1175,6 @@
   text-align: center;
 }
 
-.panel-filtros__huecos {
-  min-height: 2.75rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  color: #0b2447;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.panel-filtros__huecos input {
-  width: 1rem;
-  height: 1rem;
-  margin: 0;
-  accent-color: #0b3c8c;
-  cursor: pointer;
-}
-
 .btn-generar {
   width: 100%;
 }
@@ -1422,10 +1402,6 @@ select:focus-visible {
   min-height: 2rem;
 }
 
-.panel-filtros__huecos {
-  min-height: 2rem;
-}
-
 .materia-horario__header {
   display: grid;
   grid-template-columns: 1.125rem minmax(0, 1fr) auto;
@@ -1544,7 +1520,7 @@ select:focus-visible {
 
 .panel-filtros {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   column-gap: 0.65rem;
   row-gap: 0.5rem;
@@ -1566,12 +1542,6 @@ select:focus-visible {
   width: 4rem;
   min-height: 1.9rem;
   padding-inline: 0.3rem;
-}
-
-.panel-filtros__huecos {
-  min-height: 1.9rem;
-  gap: 0.35rem;
-  white-space: nowrap;
 }
 
 @media (min-width: 64.001em) {
@@ -1606,12 +1576,79 @@ select:focus-visible {
   .panel-filtros__encabezado,
   .panel-filtros > .btn-generar,
   .panel-filtros > .panel-filtros__error,
-  .panel-filtros__cantidad,
-  .panel-filtros__huecos {
+  .panel-filtros__cantidad {
     grid-column: 1;
   }
+}
 
-  .panel-filtros__huecos {
-    white-space: normal;
+@media (min-width: 64.001em) {
+  .horarios-layout {
+    align-items: stretch;
+  }
+
+  .resultados {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .horario-grid {
+    position: relative;
+    min-height: 0;
+  }
+
+  .horario-grid__contenido {
+    position: absolute;
+    inset: 0;
+  }
+
+  .calendario__scroll {
+    height: 100%;
+    max-height: none;
+    overflow-y: auto;
+  }
+
+  .materias-panel {
+    position: sticky;
+    top: 1rem;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .materias-panel > .panel-filtros {
+    flex: 0 0 auto;
+  }
+}
+
+.panel-list.con-expandida {
+  max-height: 420px;
+  overflow-y: auto;
+  padding-right: 0.375rem;
+}
+
+.panel-list {
+  scrollbar-color: #c5d0df transparent;
+  scrollbar-width: thin;
+}
+
+.panel-list::-webkit-scrollbar {
+  width: 0.375rem;
+}
+
+.panel-list::-webkit-scrollbar-thumb {
+  background-color: #c5d0df;
+  border-radius: 999px;
+}
+
+@media (max-width: 48rem) {
+  .materias-panel {
+    position: static;
+  }
+
+  .panel-list.con-expandida {
+    max-height: 60vh;
+    overflow-y: auto;
   }
 }

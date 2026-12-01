@@ -75,7 +75,6 @@ export const HORARIOS_MESSAGES = {
   MINIMUM_SUBJECTS_WARNING:
     'You must have at least 4 selected subjects to create your schedule.',
   ACKNOWLEDGE: 'Understood',
-  NO_GAPS: 'Avoid gaps',
   REQUIRED_SUBJECT: 'Required',
   EXCLUDE_SUBJECT: 'Exclude',
   TEACHER_REQUIRED: 'Required',

@@ -75,7 +75,6 @@ export const HORARIOS_MESSAGES = {
   MINIMUM_SUBJECTS_WARNING:
     'Debes tener mínimo 4 materias seleccionadas para crear tu horario.',
   ACKNOWLEDGE: 'Entendido',
-  NO_GAPS: 'Evitar huecos',
   REQUIRED_SUBJECT: 'Obligatoria',
   EXCLUDE_SUBJECT: 'Excluir',
   TEACHER_REQUIRED: 'Obligatorio',

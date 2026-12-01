@@ -528,8 +528,12 @@ describe('HorariosComponent', () => {
     const toggle = tarjeta.querySelector(
       '.materia-horario__toggle'
     ) as HTMLButtonElement;
+    const lista = fixture.nativeElement.querySelector(
+      '.panel-list'
+    ) as HTMLElement;
 
     expect(tarjeta.querySelectorAll('.oferta').length).toBe(0);
+    expect(lista.classList.contains('con-expandida')).toBe(false);
 
     toggle.click();
     fixture.detectChanges();
@@ -537,6 +541,7 @@ describe('HorariosComponent', () => {
     const ofertas = tarjeta.querySelectorAll('.oferta');
     expect(ofertas.length).toBe(2);
     expect(component.estaExpandida(component.materias[0])).toBe(true);
+    expect(lista.classList.contains('con-expandida')).toBe(true);
 
     const texto = tarjeta.textContent ?? '';
     expect(texto).toContain('Ana Torres');
@@ -547,6 +552,20 @@ describe('HorariosComponent', () => {
 
     expect(tarjeta.querySelectorAll('.oferta').length).toBe(0);
     expect(component.estaExpandida(component.materias[0])).toBe(false);
+    expect(lista.classList.contains('con-expandida')).toBe(false);
+
+    const segundaTarjeta = fixture.nativeElement.querySelectorAll(
+      '.materia-horario'
+    )[1] as HTMLElement;
+    const segundoToggle = segundaTarjeta.querySelector(
+      '.materia-horario__toggle'
+    ) as HTMLButtonElement;
+
+    segundoToggle.click();
+    fixture.detectChanges();
+
+    expect(component.estaExpandida(component.materias[0])).toBe(false);
+    expect(component.estaExpandida(component.materias[1])).toBe(true);
   });
 
   it('detects a subject inside and outside its schedule', () => {
@@ -778,18 +797,11 @@ describe('HorariosComponent', () => {
     expect(component.modalMinimoMateriasAbierto).toBe(true);
   });
 
-  it('toggles the no-gaps filter from the panel', () => {
-    const casilla = fixture.nativeElement.querySelector(
-      '.panel-filtros__huecos input'
-    ) as HTMLInputElement;
-
-    expect(component.evitarHuecos).toBe(false);
-
-    casilla.click();
-    fixture.detectChanges();
-
-    expect(component.evitarHuecos).toBe(true);
-    expect(component.construirFiltros().evitarHuecos).toBe(true);
+  it('omits the no-gaps control while keeping its request value false', () => {
+    expect(
+      fixture.nativeElement.querySelector('.panel-filtros__huecos')
+    ).toBeNull();
+    expect(component.construirFiltros().evitarHuecos).toBe(false);
   });
 
   it('toggles the required and excluded chips of a subject', () => {

@@ -109,7 +109,7 @@ export class HorariosComponent {
 
   errorFormulario = '';
 
-  private readonly materiasExpandidas = new Set<string>();
+  private materiaExpandidaCodigo: string | null = null;
 
   materiasSeleccionadas: MateriaHorario[] = [];
 
@@ -143,7 +143,6 @@ export class HorariosComponent {
 
   cantidadMin = 4;
   cantidadMax = 6;
-  evitarHuecos = false;
 
   sessionId = '';
 
@@ -561,16 +560,35 @@ export class HorariosComponent {
      EXPANSIÓN DE OFERTAS
      ========================= */
 
-  estaExpandida(materia: MateriaHorario): boolean {
-    return this.materiasExpandidas.has(materia.codigo);
+  get hayMateriaExpandida(): boolean {
+    return this.materiaExpandidaCodigo !== null;
   }
 
-  alternarExpansion(materia: MateriaHorario): void {
-    if (this.materiasExpandidas.has(materia.codigo)) {
-      this.materiasExpandidas.delete(materia.codigo);
-    } else {
-      this.materiasExpandidas.add(materia.codigo);
+  estaExpandida(materia: MateriaHorario): boolean {
+    return this.materiaExpandidaCodigo === materia.codigo;
+  }
+
+  alternarExpansion(materia: MateriaHorario, evento: Event): void {
+    if (this.estaExpandida(materia)) {
+      this.materiaExpandidaCodigo = null;
+      return;
     }
+
+    this.materiaExpandidaCodigo = materia.codigo;
+
+    const boton = evento.currentTarget;
+    if (!(boton instanceof HTMLElement)) {
+      return;
+    }
+
+    const tarjeta = boton.closest('.materia-horario');
+    if (!tarjeta || typeof tarjeta.scrollIntoView !== 'function') {
+      return;
+    }
+
+    requestAnimationFrame(() =>
+      tarjeta.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    );
   }
 
   /* =========================
@@ -674,7 +692,7 @@ export class HorariosComponent {
       docentes: Object.fromEntries(
         [...docentes].map(([docente, materias]) => [docente, [...materias]])
       ),
-      evitarHuecos: this.evitarHuecos
+      evitarHuecos: false
     };
   }
 
