@@ -62,6 +62,9 @@ export class HorariosComponent {
 
   private static readonly TIEMPO_ESPERA = APP_CONFIG.TIMEOUTS.API_REQUEST;
 
+  readonly MIN_MATERIAS = 4;
+  readonly MAX_MATERIAS = 8;
+
   get textos() {
     return this.languageService.getMessages(HORARIOS_MESSAGES, HORARIOS_MESSAGES_EN);
   }
@@ -100,12 +103,13 @@ export class HorariosComponent {
   modalAgregarAbierto = false;
 
   modalDescargarAbierto = false;
+  modalMinimoMateriasAbierto = false;
 
   formulario: MateriaFormulario = this.crearFormularioVacio();
 
   errorFormulario = '';
 
-  private readonly materiasExpandidas = new Set<string>();
+  private materiaExpandidaCodigo: string | null = null;
 
   materiasSeleccionadas: MateriaHorario[] = [];
 
@@ -139,7 +143,6 @@ export class HorariosComponent {
 
   cantidadMin = 4;
   cantidadMax = 6;
-  evitarHuecos = false;
 
   sessionId = '';
 
@@ -415,7 +418,8 @@ export class HorariosComponent {
 
     this.materias.splice(0, this.materias.length, ...resultado);
     this.materiasSeleccionadas = this.materias.filter(
-      materia => materia.seleccionada
+      materia =>
+        materia.seleccionada && materia.estadoFiltro !== 'excluida'
     );
     this.paginaMaterias = Math.max(
       1,
@@ -460,6 +464,13 @@ export class HorariosComponent {
     return this.totalHorarios > 0;
   }
 
+  get cantidadMateriasSeleccionadas(): number {
+    return this.materias.filter(
+      materia =>
+        materia.seleccionada && materia.estadoFiltro !== 'excluida'
+    ).length;
+  }
+
   get esUltimaPagina(): boolean {
     return this.paginaActual >= this.totalHorarios;
   }
@@ -496,9 +507,21 @@ export class HorariosComponent {
      ========================= */
 
   seleccionarMateria(materia: MateriaHorario): void {
+    if (
+      materia.seleccionada &&
+      materia.estadoFiltro !== 'excluida' &&
+      this.cantidadMateriasSeleccionadas <= this.MIN_MATERIAS
+    ) {
+      this.abrirModalMinimoMaterias();
+      return;
+    }
+
     materia.seleccionada = !materia.seleccionada;
 
-    if (materia.seleccionada) {
+    if (
+      materia.seleccionada &&
+      materia.estadoFiltro !== 'excluida'
+    ) {
       const yaExiste = this.materiasSeleccionadas.some(
         m => m.codigo === materia.codigo
       );
@@ -537,16 +560,35 @@ export class HorariosComponent {
      EXPANSIÓN DE OFERTAS
      ========================= */
 
-  estaExpandida(materia: MateriaHorario): boolean {
-    return this.materiasExpandidas.has(materia.codigo);
+  get hayMateriaExpandida(): boolean {
+    return this.materiaExpandidaCodigo !== null;
   }
 
-  alternarExpansion(materia: MateriaHorario): void {
-    if (this.materiasExpandidas.has(materia.codigo)) {
-      this.materiasExpandidas.delete(materia.codigo);
-    } else {
-      this.materiasExpandidas.add(materia.codigo);
+  estaExpandida(materia: MateriaHorario): boolean {
+    return this.materiaExpandidaCodigo === materia.codigo;
+  }
+
+  alternarExpansion(materia: MateriaHorario, evento: Event): void {
+    if (this.estaExpandida(materia)) {
+      this.materiaExpandidaCodigo = null;
+      return;
     }
+
+    this.materiaExpandidaCodigo = materia.codigo;
+
+    const boton = evento.currentTarget;
+    if (!(boton instanceof HTMLElement)) {
+      return;
+    }
+
+    const tarjeta = boton.closest('.materia-horario');
+    if (!tarjeta || typeof tarjeta.scrollIntoView !== 'function') {
+      return;
+    }
+
+    requestAnimationFrame(() =>
+      tarjeta.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    );
   }
 
   /* =========================
@@ -556,11 +598,48 @@ export class HorariosComponent {
   alternarObligatoria(materia: MateriaHorario): void {
     materia.estadoFiltro =
       materia.estadoFiltro === 'obligatoria' ? 'normal' : 'obligatoria';
+
+    if (
+      materia.seleccionada &&
+      !this.materiasSeleccionadas.some(
+        m => m.codigo === materia.codigo
+      )
+    ) {
+      this.materiasSeleccionadas.push(materia);
+      this.render();
+    }
   }
 
   alternarExcluida(materia: MateriaHorario): void {
-    materia.estadoFiltro =
-      materia.estadoFiltro === 'excluida' ? 'normal' : 'excluida';
+    const excluir = materia.estadoFiltro !== 'excluida';
+
+    if (
+      excluir &&
+      materia.seleccionada &&
+      this.cantidadMateriasSeleccionadas <= this.MIN_MATERIAS
+    ) {
+      this.abrirModalMinimoMaterias();
+      return;
+    }
+
+    materia.estadoFiltro = excluir ? 'excluida' : 'normal';
+
+    if (materia.seleccionada && !excluir) {
+      const yaExiste = this.materiasSeleccionadas.some(
+        m => m.codigo === materia.codigo
+      );
+
+      if (!yaExiste) {
+        this.materiasSeleccionadas.push(materia);
+      }
+    } else {
+      this.materiasSeleccionadas =
+        this.materiasSeleccionadas.filter(
+          m => m.codigo !== materia.codigo
+        );
+    }
+
+    this.render();
   }
 
   alternarDocenteObligatorio(oferta: OpcionHorario): void {
@@ -568,8 +647,12 @@ export class HorariosComponent {
   }
 
   construirFiltros(): HorarioFiltroRequest {
-    const min = this.normalizarCantidad(this.cantidadMin, 1);
-    const max = Math.max(min, this.normalizarCantidad(this.cantidadMax, min));
+    const minimoNormalizado =
+      this.normalizarCantidad(this.cantidadMin);
+    const maximoNormalizado =
+      this.normalizarCantidad(this.cantidadMax);
+    const min = Math.min(minimoNormalizado, maximoNormalizado);
+    const max = Math.max(minimoNormalizado, maximoNormalizado);
 
     const materiasObligatorias: number[] = [];
     const materiasExcluidas: number[] = [];
@@ -609,12 +692,17 @@ export class HorariosComponent {
       docentes: Object.fromEntries(
         [...docentes].map(([docente, materias]) => [docente, [...materias]])
       ),
-      evitarHuecos: this.evitarHuecos
+      evitarHuecos: false
     };
   }
 
   generarHorarios(): void {
     if (this.generandoHorarios) {
+      return;
+    }
+
+    if (this.cantidadMateriasSeleccionadas < this.MIN_MATERIAS) {
+      this.abrirModalMinimoMaterias();
       return;
     }
 
@@ -819,14 +907,35 @@ export class HorariosComponent {
       .join(' · ');
   }
 
-  private normalizarCantidad(valor: number, minimo: number): number {
+  normalizarCantidadMinima(): void {
+    this.cantidadMin = this.normalizarCantidad(this.cantidadMin);
+    this.cantidadMax = this.normalizarCantidad(this.cantidadMax);
+
+    if (this.cantidadMin > this.cantidadMax) {
+      this.cantidadMax = this.cantidadMin;
+    }
+  }
+
+  normalizarCantidadMaxima(): void {
+    this.cantidadMin = this.normalizarCantidad(this.cantidadMin);
+    this.cantidadMax = this.normalizarCantidad(this.cantidadMax);
+
+    if (this.cantidadMax < this.cantidadMin) {
+      this.cantidadMin = this.cantidadMax;
+    }
+  }
+
+  private normalizarCantidad(valor: number): number {
     const numero = Math.trunc(Number(valor));
 
     if (!Number.isFinite(numero)) {
-      return minimo;
+      return this.MIN_MATERIAS;
     }
 
-    return Math.min(Math.max(numero, minimo), 99);
+    return Math.min(
+      Math.max(numero, this.MIN_MATERIAS),
+      this.MAX_MATERIAS
+    );
   }
 
   /* =========================
@@ -1154,6 +1263,15 @@ export class HorariosComponent {
   // Cerrar la vista previa del horario
   cerrarModalDescargar(): void {
     this.modalDescargarAbierto = false;
+  }
+
+  cerrarModalMinimoMaterias(): void {
+    this.modalMinimoMateriasAbierto = false;
+  }
+
+  private abrirModalMinimoMaterias(): void {
+    this.modalMinimoMateriasAbierto = true;
+    this.changeDetector.markForCheck();
   }
 
 

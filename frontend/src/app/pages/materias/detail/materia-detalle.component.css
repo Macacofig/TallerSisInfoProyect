@@ -315,6 +315,16 @@ button:disabled {
     flex-direction: column;
   }
 
+  .materia-detalle__encabezado {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+
+  .materia-detalle__datos {
+    justify-content: center;
+  }
+
   .materia-detalle__encabezado h1 {
     font-size: 1.875rem;
   }
