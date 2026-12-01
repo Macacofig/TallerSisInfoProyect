@@ -53,7 +53,7 @@ class CalificacionDocenteServiceTest {
         Materia materia = mock(Materia.class);
         when(materia.getId()).thenReturn(10L);
         Docente docente = new Docente("Ana Docente");
-        CalificacionDocenteRequest request = new CalificacionDocenteRequest(1L, 10L, 25L, 8, 7, 9, "año-I");
+        CalificacionDocenteRequest request = new CalificacionDocenteRequest(1L, 10L, 25L, 8, 7, 9, "2026-I");
         when(docenteRepository.findById(1L)).thenReturn(Optional.of(docente));
         when(materiaRepository.findById(10L)).thenReturn(Optional.of(materia));
         when(docenteMateriaRepository.existsByDocenteIdAndMateriaId(1L, 10L)).thenReturn(true);
@@ -71,7 +71,7 @@ class CalificacionDocenteServiceTest {
     @Test
     @DisplayName("Rechazar una calificacion cuando el docente no imparte la materia")
     void deberiaRechazarDocenteQueNoImparteLaMateria() {
-        CalificacionDocenteRequest request = new CalificacionDocenteRequest(1L, 10L, 25L, 8, 7, 9, "año-I");
+        CalificacionDocenteRequest request = new CalificacionDocenteRequest(1L, 10L, 25L, 8, 7, 9, "2026-I");
         when(docenteRepository.findById(1L)).thenReturn(Optional.of(new Docente("Ana Docente")));
         when(materiaRepository.findById(10L)).thenReturn(Optional.of(new Materia()));
         when(docenteMateriaRepository.existsByDocenteIdAndMateriaId(1L, 10L)).thenReturn(false);
@@ -83,7 +83,7 @@ class CalificacionDocenteServiceTest {
     @Test
     @DisplayName("Rechazar una calificacion duplicada con la excepcion manejada como WARN")
     void deberiaLanzarExcepcionDeCalificacionDuplicada() {
-        CalificacionDocenteRequest request = new CalificacionDocenteRequest(1L, 10L, 25L, 8, 7, 9, "año-I");
+        CalificacionDocenteRequest request = new CalificacionDocenteRequest(1L, 10L, 25L, 8, 7, 9, "2026-I");
         when(docenteRepository.findById(1L)).thenReturn(Optional.of(new Docente("Ana Docente")));
         when(materiaRepository.findById(10L)).thenReturn(Optional.of(new Materia()));
         when(docenteMateriaRepository.existsByDocenteIdAndMateriaId(1L, 10L)).thenReturn(true);

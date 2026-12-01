@@ -42,22 +42,25 @@ export const routes: Routes = [
   {
     path: 'home',
     component: HomeComponent,
-    canActivate: [materiasTreeGuard]
+    canActivate: [authGuard, materiasTreeGuard]
   },
 
   {
     path: 'materias',
-    component: MateriasComponent
+    component: MateriasComponent,
+    canActivate: [authGuard]
   },
 
   {
     path: 'horarios',
-    component: HorariosComponent
+    component: HorariosComponent,
+    canActivate: [authGuard]
   },
 
   {
     path: 'materias/:materiaId',
-    component: MateriaDetalleComponent
+    component: MateriaDetalleComponent,
+    canActivate: [authGuard]
   },
 
   {
@@ -93,6 +96,6 @@ export const routes: Routes = [
 
   {
     path: '**',
-    redirectTo: 'registro'
+    redirectTo: 'home'
   }
 ];

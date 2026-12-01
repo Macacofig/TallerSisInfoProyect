@@ -5,7 +5,6 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from './app.routes';
-import { Registro } from './pages/registro/registro';
 import { AuthService } from './services/auth.service';
 import { APP_CONFIG } from './config/app-config';
 import { MiActividadComponent } from './pages/mi-actividad/mi-actividad.component';
@@ -35,20 +34,40 @@ describe('Ruta de Mis materiales', () => {
   });
 });
 
+describe('Rutas protegidas', () => {
+  it.each(['home', 'materias', 'horarios', 'materias/:materiaId', 'perfil', 'mi-actividad', 'mis-materiales'])(
+    'exige autenticación en /%s',
+    (path) => {
+      const ruta = routes.find(route => route.path === path);
+
+      expect(ruta?.canActivate).toContain(authGuard);
+    }
+  );
+
+  it('mantiene públicas las pantallas de acceso', () => {
+    for (const path of ['', 'registro', 'login', 'recuperar-contrasena']) {
+      const ruta = routes.find(route => route.path === path);
+
+      expect(ruta?.canActivate).toBeUndefined();
+    }
+  });
+});
+
 describe('Rutas desconocidas', () => {
   beforeEach(() => {
+    localStorage.removeItem('usuario');
     TestBed.configureTestingModule({
       providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()]
     });
   });
 
   it.each(['/cursos', '/ruta-inexistente'])(
-    'redirige %s a una pantalla pública válida',
+    'redirige %s al login cuando no hay credenciales',
     async (url) => {
       const harness = await RouterTestingHarness.create(url);
 
-      expect(TestBed.inject(Router).url).toBe('/registro');
-      expect(harness.routeDebugElement?.componentInstance).toBeInstanceOf(Registro);
+      expect(TestBed.inject(Router).url).toBe('/login');
+      expect(harness.routeDebugElement?.componentInstance).toBeInstanceOf(Login);
     }
   );
 });
