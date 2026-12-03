@@ -7,6 +7,7 @@ import { APP_CONFIG } from '../../../config/app-config';
 import { DEMO_MATERIAS } from '../../../data/demo-materias';
 import { MESSAGES } from '../../../strings/materias/materias.messages';
 import { MESSAGES_EN } from '../../../strings/materias/materias-ingles.messages';
+import { codificarId } from '../../../utils/url-id.utils';
 import { LanguageService } from '../../../services/language.service';
 import { MateriasComponent } from './materias.component';
 
@@ -172,7 +173,7 @@ describe('HU-04: visualizar información de una materia', () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const botones: NodeListOf<HTMLButtonElement> = fixture.nativeElement.querySelectorAll('.materia-card .materia-button');
     botones[1].click();
-    expect(navegar).toHaveBeenCalledExactlyOnceWith(['/materias', 25]);
+    expect(navegar).toHaveBeenCalledExactlyOnceWith(['/materias', codificarId(25)]);
     expect(botones[1].hasAttribute('aria-haspopup')).toBe(false);
     expect(dialogo.showModal).not.toHaveBeenCalled();
     expect(fixture.componentInstance.materiaSeleccionada()).toBeNull();
@@ -185,7 +186,7 @@ describe('HU-04: visualizar información de una materia', () => {
     abrir();
     dialogo.querySelector<HTMLButtonElement>('.materia-button')!.click();
     expect(dialogo.close).toHaveBeenCalledOnce();
-    expect(navegar).toHaveBeenCalledExactlyOnceWith(['/materias', materia.id]);
+    expect(navegar).toHaveBeenCalledExactlyOnceWith(['/materias', codificarId(materia.id)]);
   });
 
   it.each([undefined, null, '', '   '])('informa cuando faltan textos (%s), sin usar la puntuación como recomendación', valor => {

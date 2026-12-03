@@ -9,6 +9,7 @@ import { APP_CONFIG } from '../../../config/app-config';
 import { MESSAGES } from '../../../strings/materias/materias.messages';
 import { MESSAGES_EN } from '../../../strings/materias/materias-ingles.messages';
 import { contieneTexto, normalizarTexto, presentarNombreMateriaPorCodigo } from '../../../utils/text.utils';
+import { codificarId } from '../../../utils/url-id.utils';
 import { CalificacionMateriaPromedioMateriaResponse } from '../../../models/calificacion-materia.model';
 import { DecimalPipe } from '@angular/common';
 import { DEMO_MATERIAS } from '../../../data/demo-materias';
@@ -284,7 +285,7 @@ export class MateriasComponent implements OnInit {
   }
 
   explorarMateria(materia: Materia): void {
-    void this.router.navigate(['/materias', materia.id]);
+    void this.router.navigate(['/materias', codificarId(materia.id)]);
   }
 
   cerrarDetalle(): void {

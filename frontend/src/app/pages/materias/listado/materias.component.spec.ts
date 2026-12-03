@@ -7,6 +7,7 @@ import { DEMO_MATERIAS } from '../../../data/demo-materias';
 import { LanguageService } from '../../../services/language.service';
 import { MESSAGES } from '../../../strings/materias/materias.messages';
 import { MESSAGES_EN } from '../../../strings/materias/materias-ingles.messages';
+import { codificarId } from '../../../utils/url-id.utils';
 import { MateriasComponent } from './materias.component';
 import { Router } from '@angular/router';
 
@@ -141,7 +142,7 @@ describe('HU-01: catálogo de materias', () => {
       vi.advanceTimersByTime(APP_CONFIG.TIMEOUTS.SEARCH_DEBOUNCE);
       responderBusqueda('Matemática');
       fixture.nativeElement.querySelector('.materia-card .materia-button').click();
-      expect(navegar).toHaveBeenCalledWith(['/materias', materias[1].id]);
+      expect(navegar).toHaveBeenCalledWith(['/materias', codificarId(materias[1].id)]);
       navegar.mockRestore();
     });
   });
