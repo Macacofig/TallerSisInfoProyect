@@ -19,6 +19,10 @@ import { HORARIOS_MESSAGES as HORARIOS_MESSAGES_EN } from '../../strings/horario
 import { MESSAGES } from '../../strings/materias/materias.messages';
 import { MESSAGES_EN } from '../../strings/materias/materias-ingles.messages';
 import { presentarNombreMateriaPorCodigo } from '../../utils/text.utils';
+import {
+  MAX_MATERIAS as MAX_MATERIAS_CONSTANT,
+  MIN_MATERIAS as MIN_MATERIAS_CONSTANT
+} from './horarios.constants';
 
 interface BloqueFormulario {
   dia: number;
@@ -62,8 +66,8 @@ export class HorariosComponent {
 
   private static readonly TIEMPO_ESPERA = APP_CONFIG.TIMEOUTS.API_REQUEST;
 
-  readonly MIN_MATERIAS = 4;
-  readonly MAX_MATERIAS = 8;
+  readonly MIN_MATERIAS = MIN_MATERIAS_CONSTANT;
+  readonly MAX_MATERIAS = MAX_MATERIAS_CONSTANT;
 
   get textos() {
     return this.languageService.getMessages(HORARIOS_MESSAGES, HORARIOS_MESSAGES_EN);
