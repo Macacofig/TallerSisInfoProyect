@@ -481,26 +481,6 @@ describe('HorariosComponent', () => {
     fixture.detectChanges();
   }
 
-  function agregarMateriasSeleccionadas(cantidad: number): void {
-    let indice = 1;
-
-    while (component.cantidadMateriasSeleccionadas < cantidad) {
-      const materia = {
-        ...component.materias[0],
-        codigo: `TEST-${indice}`,
-        nombre: `Materia de prueba ${indice}`,
-        idMateria: 100 + indice,
-        seleccionada: true,
-        estadoFiltro: 'normal' as const,
-        opciones: []
-      };
-
-      component.materias.push(materia);
-      component.materiasSeleccionadas.push(materia);
-      indice++;
-    }
-  }
-
   it('shows the schedule option that matches the current page', () => {
     cargarPanel();
 
@@ -528,12 +508,8 @@ describe('HorariosComponent', () => {
     const toggle = tarjeta.querySelector(
       '.materia-horario__toggle'
     ) as HTMLButtonElement;
-    const lista = fixture.nativeElement.querySelector(
-      '.panel-list'
-    ) as HTMLElement;
 
     expect(tarjeta.querySelectorAll('.oferta').length).toBe(0);
-    expect(lista.classList.contains('con-expandida')).toBe(false);
 
     toggle.click();
     fixture.detectChanges();
@@ -541,7 +517,6 @@ describe('HorariosComponent', () => {
     const ofertas = tarjeta.querySelectorAll('.oferta');
     expect(ofertas.length).toBe(2);
     expect(component.estaExpandida(component.materias[0])).toBe(true);
-    expect(lista.classList.contains('con-expandida')).toBe(true);
 
     const texto = tarjeta.textContent ?? '';
     expect(texto).toContain('Ana Torres');
@@ -552,20 +527,6 @@ describe('HorariosComponent', () => {
 
     expect(tarjeta.querySelectorAll('.oferta').length).toBe(0);
     expect(component.estaExpandida(component.materias[0])).toBe(false);
-    expect(lista.classList.contains('con-expandida')).toBe(false);
-
-    const segundaTarjeta = fixture.nativeElement.querySelectorAll(
-      '.materia-horario'
-    )[1] as HTMLElement;
-    const segundoToggle = segundaTarjeta.querySelector(
-      '.materia-horario__toggle'
-    ) as HTMLButtonElement;
-
-    segundoToggle.click();
-    fixture.detectChanges();
-
-    expect(component.estaExpandida(component.materias[0])).toBe(false);
-    expect(component.estaExpandida(component.materias[1])).toBe(true);
   });
 
   it('detects a subject inside and outside its schedule', () => {
@@ -582,21 +543,13 @@ describe('HorariosComponent', () => {
       .toBe(false);
   });
 
-  it('blocks deselection below four selected subjects', () => {
+  it('toggles subject selection in the calendar', () => {
     cargarPanel();
 
     const programacion = component.materias[0];
     component.seleccionarMateria(programacion);
 
-    expect(programacion.seleccionada).toBe(true);
-    expect(component.modalMinimoMateriasAbierto).toBe(true);
-
-    agregarMateriasSeleccionadas(5);
-    component.cerrarModalMinimoMaterias();
-    component.seleccionarMateria(programacion);
-
     expect(programacion.seleccionada).toBe(false);
-    expect(component.cantidadMateriasSeleccionadas).toBe(4);
     expect(
       component.materiasSeleccionadas.some(
         materia => materia.codigo === 'INF-101'
@@ -649,7 +602,6 @@ describe('HorariosComponent', () => {
 
   it('marks a subject as required or excluded keeping them exclusive', () => {
     cargarPanel();
-    agregarMateriasSeleccionadas(5);
 
     const programacion = component.materias[0];
 
@@ -667,7 +619,6 @@ describe('HorariosComponent', () => {
     component.alternarExcluida(programacion);
 
     expect(programacion.estadoFiltro).toBe('normal');
-    expect(component.cantidadMateriasSeleccionadas).toBe(5);
   });
 
   it('requires a subject and its teacher in the filters payload', () => {
@@ -689,7 +640,6 @@ describe('HorariosComponent', () => {
 
   it('ignores the teachers of an excluded subject', () => {
     cargarPanel();
-    agregarMateriasSeleccionadas(5);
 
     const estructuras = component.materias.find(
       materia => materia.codigo === 'INF-202'
@@ -711,103 +661,43 @@ describe('HorariosComponent', () => {
     component.cantidadMax = 1;
 
     expect(component.construirFiltros().cantidadMaterias).toEqual({
-      min: 4,
-      max: 4
+      min: 2,
+      max: 2
     });
 
     component.cantidadMin = 0;
     component.cantidadMax = Number('');
 
     expect(component.construirFiltros().cantidadMaterias).toEqual({
-      min: 4,
-      max: 4
+      min: 1,
+      max: 1
     });
 
     component.cantidadMin = 3;
     component.cantidadMax = 5;
 
     expect(component.construirFiltros().cantidadMaterias).toEqual({
-      min: 4,
+      min: 3,
       max: 5
     });
   });
 
-  it('clamps quantity inputs and corrects an inverted range on blur', () => {
-    const inputs = fixture.nativeElement.querySelectorAll(
-      '.panel-filtros__cantidad input'
-    ) as NodeListOf<HTMLInputElement>;
-    const [minimo, maximo] = Array.from(inputs);
+  it('toggles the no-gaps filter from the panel', () => {
+    const casilla = fixture.nativeElement.querySelector(
+      '.panel-filtros__huecos input'
+    ) as HTMLInputElement;
 
-    expect(minimo.getAttribute('min')).toBe('4');
-    expect(minimo.getAttribute('max')).toBe('8');
-    expect(maximo.getAttribute('min')).toBe('4');
-    expect(maximo.getAttribute('max')).toBe('8');
+    expect(component.evitarHuecos).toBe(false);
 
-    component.cantidadMin = 9;
-    minimo.dispatchEvent(new Event('blur'));
+    casilla.click();
     fixture.detectChanges();
 
-    expect(component.cantidadMin).toBe(8);
-    expect(component.cantidadMax).toBe(8);
-
-    component.cantidadMin = 2;
-    component.cantidadMax = 6;
-    minimo.dispatchEvent(new Event('blur'));
-    fixture.detectChanges();
-
-    expect(component.cantidadMin).toBe(4);
-    expect(component.cantidadMax).toBe(6);
-
-    component.cantidadMin = 6;
-    component.cantidadMax = 3;
-    maximo.dispatchEvent(new Event('blur'));
-    fixture.detectChanges();
-
-    expect(component.cantidadMin).toBe(4);
-    expect(component.cantidadMax).toBe(4);
-  });
-
-  it('requires four selected subjects before generating schedules', () => {
-    cargarPanel();
-
-    component.generarHorarios();
-    fixture.detectChanges();
-
-    expect(component.modalMinimoMateriasAbierto).toBe(true);
-    expect(
-      fixture.nativeElement.querySelectorAll('.modal--validacion button').length
-    ).toBe(1);
-    expect(
-      fixture.nativeElement.querySelector('.modal--validacion').textContent
-    ).toContain(
-      'Debes tener mínimo 4 materias seleccionadas para crear tu horario.'
-    );
-    expect(component.generandoHorarios).toBe(false);
-  });
-
-  it('blocks excluding a selected subject if fewer than four would remain', () => {
-    cargarPanel();
-    agregarMateriasSeleccionadas(4);
-
-    const materia = component.materias[0];
-    component.alternarExcluida(materia);
-
-    expect(materia.estadoFiltro).toBe('normal');
-    expect(component.cantidadMateriasSeleccionadas).toBe(4);
-    expect(component.modalMinimoMateriasAbierto).toBe(true);
-  });
-
-  it('omits the no-gaps control while keeping its request value false', () => {
-    expect(
-      fixture.nativeElement.querySelector('.panel-filtros__huecos')
-    ).toBeNull();
-    expect(component.construirFiltros().evitarHuecos).toBe(false);
+    expect(component.evitarHuecos).toBe(true);
+    expect(component.construirFiltros().evitarHuecos).toBe(true);
   });
 
   it('toggles the required and excluded chips of a subject', () => {
     cargarPanel();
-    agregarMateriasSeleccionadas(5);
-    fixture.detectChanges();
 
     const tarjeta = fixture.nativeElement.querySelector(
       '.materia-horario'

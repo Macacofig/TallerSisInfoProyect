@@ -67,11 +67,9 @@
           <input
             type="number"
             class="panel-filtros__numero"
-            [min]="MIN_MATERIAS"
-            [max]="MAX_MATERIAS"
+            min="1"
             [attr.aria-label]="textos.MIN_SUBJECTS"
             [(ngModel)]="cantidadMin"
-            (blur)="normalizarCantidadMinima()"
           >
 
           <span class="panel-filtros__separador" aria-hidden="true">–</span>
@@ -79,13 +77,16 @@
           <input
             type="number"
             class="panel-filtros__numero"
-            [min]="MIN_MATERIAS"
-            [max]="MAX_MATERIAS"
+            min="1"
             [attr.aria-label]="textos.MAX_SUBJECTS"
             [(ngModel)]="cantidadMax"
-            (blur)="normalizarCantidadMaxima()"
           >
         </div>
+
+        <label class="panel-filtros__huecos">
+          <input type="checkbox" [(ngModel)]="evitarHuecos">
+          <span>{{ textos.NO_GAPS }}</span>
+        </label>
 
         <button
           type="button"
@@ -101,7 +102,7 @@
 
       </div>
 
-      <div class="panel-list" [class.con-expandida]="hayMateriaExpandida">
+      <div class="panel-list">
 
         @for (materia of materiasPaginadas; track materia.codigo) {
           <article class="materia-horario">
@@ -153,7 +154,7 @@
                   class="materia-horario__toggle"
                   [class.materia-horario__toggle--abierto]="estaExpandida(materia)"
                   [attr.aria-expanded]="estaExpandida(materia)"
-                  (click)="alternarExpansion(materia, $event)">
+                  (click)="alternarExpansion(materia)">
 
                   <span>
                     {{ estaExpandida(materia) ? textos.HIDE_OFFERS : textos.SHOW_OFFERS }}
@@ -224,7 +225,7 @@
       <!-- SELECTOR DE SOLUCIONES GENERADAS -->
       @if (soluciones.length > 0) {
 
-        <div class="resultados__barra">
+        <div class="resultados__barra resultados__barra--soluciones">
 
           <div class="resultados__info">
 
@@ -244,12 +245,12 @@
             </svg>
 
             <span>
-              {{ textos.OPTIONS_FOUND }} {{ soluciones.length }}
+              {{ textos.GENERATED_SOLUTIONS ?? 'Soluciones generadas' }}: {{ soluciones.length }}
             </span>
 
           </div>
 
-          <div class="resultados__paginacion">
+          <div class="resultados__solucion-selector">
 
             <button
               type="button"
@@ -259,7 +260,10 @@
             </button>
 
             <span>
-              {{ solucionSeleccionadaIndex + 1 }} / {{ soluciones.length }}
+              {{ (textos.SOLUTION ?? 'Solución') }} {{ solucionSeleccionadaIndex + 1 }} / {{ soluciones.length }}
+              @if (soluciones[solucionSeleccionadaIndex].puntuacion !== undefined) {
+                · {{ textos.SCORE ?? 'Puntuación' }}: {{ soluciones[solucionSeleccionadaIndex].puntuacion }}
+              }
             </span>
 
             <button
@@ -891,39 +895,6 @@
             (click)="cerrarModalDescargar()">
             <span aria-hidden="true">↓</span>
             {{ textos.CONFIRM }}
-          </button>
-
-        </div>
-
-      </section>
-
-    </div>
-
-  }
-
-  @if (modalMinimoMateriasAbierto) {
-
-    <div class="modal-overlay">
-
-      <section
-        class="modal modal--validacion"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-minimo-materias-mensaje">
-
-        <p
-          id="modal-minimo-materias-mensaje"
-          class="modal-validacion__mensaje">
-          {{ textos.MINIMUM_SUBJECTS_WARNING }}
-        </p>
-
-        <div class="modal-footer">
-
-          <button
-            type="button"
-            class="btn-agregar"
-            (click)="cerrarModalMinimoMaterias()">
-            {{ textos.ACKNOWLEDGE }}
           </button>
 
         </div>
