@@ -9,6 +9,8 @@
   gap: 1.125rem;
   min-width: 0;
   padding: clamp(1.125rem, 2.5vw, 2.25rem);
+  background-image: radial-gradient(rgb(16 47 89 / 5%) 0.5px, transparent 0.5px);
+  background-size: 0.75rem 0.75rem;
 }
 
 .admin-page__header {
@@ -71,9 +73,10 @@
 }
 
 .admin-tabs__button--active {
+  border: 0.125rem solid #2b76df;
   background: #ffffff;
   color: #102f59;
-  box-shadow: 0 0.0625rem 0.3125rem rgb(16 33 63 / 8%);
+  box-shadow: none;
   font-weight: 600;
 }
 
