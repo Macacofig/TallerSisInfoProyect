@@ -10,6 +10,7 @@ export type MateriaArea =
 export interface MateriaTree {
   sigla: string;
   nombre: string;
+  carrera?: string;
   creditos: number;
   area: MateriaArea;
   semestreReferencia: number;

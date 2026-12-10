@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { concatMap, forkJoin, from, switchMap, toArray } from 'rxjs';
 import { MateriaTree } from '../../data/materias-tree.data';
 import { AuthService } from '../../services/auth.service';
 import { LanguageService } from '../../services/language.service';
@@ -43,7 +44,8 @@ export class MateriasAprobadasComponent {
   private readonly materiasAprobadasGuardadas = signal<ReadonlySet<string>>(new Set());
   readonly materiasCursadas = signal<ReadonlySet<string>>(new Set());
   readonly guardando = signal(false);
-  private readonly errorGuardado = signal(false);
+  readonly errorGuardado = signal(false);
+  private readonly detalleErrorGuardado = signal<string | null>(null);
 
   readonly vista = computed<ResultadoMaterias>(() => {
     const clave = this.claveSesion();
@@ -76,7 +78,7 @@ export class MateriasAprobadasComponent {
       return this.mensajes.SAVE_SAVING;
     }
     if (this.errorGuardado()) {
-      return this.mensajes.SAVE_ERROR;
+      return this.detalleErrorGuardado() ?? this.mensajes.SAVE_ERROR;
     }
     return this.hayCambios() ? this.mensajes.SAVE_UNSAVED : this.mensajes.SAVE_SAVED;
   }
@@ -96,6 +98,7 @@ export class MateriasAprobadasComponent {
         this.materiasAprobadasGuardadas.set(new Set());
         this.guardando.set(false);
         this.errorGuardado.set(false);
+        this.detalleErrorGuardado.set(null);
 
         const usuario = this.usuario();
         if (!this.auth.tieneSesionValida() || !usuario) {
@@ -104,7 +107,7 @@ export class MateriasAprobadasComponent {
         }
 
         const consulta = forkJoin({
-          materias: this.materiasService.obtenerMaterias(usuario.carrera),
+          materias: this.materiasService.obtenerMaterias(),
           materiasAprobadas: this.materiasService.obtenerMateriasAprobadas(
             usuario.id,
             this.auth.obtenerHeadersAutenticacion()
@@ -120,7 +123,9 @@ export class MateriasAprobadasComponent {
             this.resultado.set({
               clave,
               estado: 'listo',
-              materias: respuesta.materias,
+              materias: respuesta.materias.filter(materia =>
+                this.normalizarTexto(materia.carrera ?? '') === this.normalizarTexto(usuario.carrera)
+              ),
               carrera: usuario.carrera
             });
           },
@@ -153,6 +158,7 @@ export class MateriasAprobadasComponent {
       return siguientes;
     });
     this.errorGuardado.set(false);
+    this.detalleErrorGuardado.set(null);
   }
 
   etiquetaAccionMateria(materia: MateriaTree, estaCursada: boolean): string {
@@ -169,28 +175,85 @@ export class MateriasAprobadasComponent {
     }
 
     const clave = this.claveSesion();
+    const guardadas = this.materiasAprobadasGuardadas();
+    const actuales = this.materiasCursadas();
+    const agregadas = Array.from(actuales).filter(codigo => !guardadas.has(codigo));
+    const quitadas = Array.from(guardadas).filter(codigo => !actuales.has(codigo));
+    const headers = this.auth.obtenerHeadersAutenticacion();
+    const acciones = [
+      ...(agregadas.length > 0
+        ? [() => this.materiasService.actualizarMateriasAprobadas(usuario.id, agregadas, headers)]
+        : []),
+      ...quitadas.map(codigo =>
+        () => this.materiasService.eliminarMateriaAprobada(usuario.id, codigo, headers)
+      )
+    ];
+
     this.guardando.set(true);
     this.errorGuardado.set(false);
-    this.materiasService.actualizarMateriasAprobadas(
-      usuario.id,
-      Array.from(this.materiasCursadas()),
-      this.auth.obtenerHeadersAutenticacion()
+    this.detalleErrorGuardado.set(null);
+
+    from(acciones).pipe(
+      concatMap(accion => accion()),
+      toArray(),
+      switchMap(() => this.materiasService.obtenerMateriasAprobadas(usuario.id, headers))
     ).subscribe({
-      next: materiasAprobadas => {
-        if (this.claveSesion() !== clave) {
-          return;
-        }
-        const aprobadas = new Set(materiasAprobadas);
-        this.materiasCursadas.set(aprobadas);
-        this.materiasAprobadasGuardadas.set(aprobadas);
-        this.guardando.set(false);
-      },
-      error: () => {
-        if (this.claveSesion() === clave) {
-          this.guardando.set(false);
-          this.errorGuardado.set(true);
-        }
+      next: materiasAprobadas => this.actualizarEstadoGuardado(clave, materiasAprobadas),
+      error: error => {
+        const detalle = this.mensajeError(error);
+        this.materiasService.obtenerMateriasAprobadas(usuario.id, headers).subscribe({
+          next: materiasAprobadas => {
+            this.actualizarEstadoGuardado(clave, materiasAprobadas);
+            if (this.claveSesion() === clave) {
+              this.errorGuardado.set(true);
+              this.detalleErrorGuardado.set(detalle);
+            }
+          },
+          error: errorLectura => {
+            if (this.claveSesion() === clave) {
+              this.guardando.set(false);
+              this.errorGuardado.set(true);
+              this.detalleErrorGuardado.set(this.mensajeError(errorLectura));
+            }
+          }
+        });
       }
     });
+  }
+
+  private normalizarTexto(texto: string): string {
+    return texto
+      .trim()
+      .toLocaleLowerCase('es')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ');
+  }
+
+  private actualizarEstadoGuardado(clave: string, codigos: string[]): void {
+    if (this.claveSesion() !== clave) {
+      return;
+    }
+    const guardadas = new Set(codigos);
+    this.materiasCursadas.set(guardadas);
+    this.materiasAprobadasGuardadas.set(guardadas);
+    this.guardando.set(false);
+  }
+
+  private mensajeError(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const cuerpo: unknown = error.error;
+      if (typeof cuerpo === 'string' && cuerpo.trim()) {
+        return cuerpo;
+      }
+      if (cuerpo !== null && typeof cuerpo === 'object') {
+        const detalle = (cuerpo as { message?: unknown; error?: unknown }).message
+          ?? (cuerpo as { error?: unknown }).error;
+        if (typeof detalle === 'string' && detalle.trim()) {
+          return detalle;
+        }
+      }
+    }
+    return this.mensajes.SAVE_ERROR;
   }
 }

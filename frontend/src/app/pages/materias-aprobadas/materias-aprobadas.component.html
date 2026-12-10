@@ -121,7 +121,9 @@
         </div>
 
         <footer class="materias-aprobadas__footer">
-          <p role="status" aria-live="polite">{{ mensajeEstadoGuardado }}</p>
+          <p [attr.role]="errorGuardado() ? 'alert' : 'status'" aria-live="polite">
+            {{ mensajeEstadoGuardado }}
+          </p>
           <button type="button" class="materias-aprobadas__save"
             [disabled]="!puedeGuardar()" (click)="guardarCambios()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"

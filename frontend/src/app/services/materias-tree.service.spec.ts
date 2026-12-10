@@ -56,6 +56,7 @@ describe('MateriasTreeService', () => {
     expect(response?.[0]).toEqual({
       sigla: 'MAT-123',
       nombre: 'Álgebra Lineal',
+      carrera: 'Ingeniería de Sistemas',
       creditos: 0,
       area: 'CIENCIAS_BASICAS',
       semestreReferencia: 1,
@@ -130,5 +131,25 @@ describe('MateriasTreeService', () => {
     request.flush({ materiasAprobadas: ['SIS-111'] });
 
     expect(approvedCodes).toEqual(['SIS-111']);
+  });
+
+  it('deletes one approved subject code for a student', () => {
+    let approvedCodes: string[] | undefined;
+    service.eliminarMateriaAprobada(
+      42,
+      'sis-111',
+      new HttpHeaders({ Authorization: 'Bearer test' })
+    ).subscribe((codes) => {
+      approvedCodes = codes;
+    });
+
+    const request = httpMock.expectOne(
+      `${APP_CONFIG.API.BASE_URL}/estudiantes/42/materias-aprobadas/SIS-111`
+    );
+    expect(request.request.method).toBe('DELETE');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer test');
+    request.flush({ materiasAprobadas: ['SIS-112'] });
+
+    expect(approvedCodes).toEqual(['SIS-112']);
   });
 });
