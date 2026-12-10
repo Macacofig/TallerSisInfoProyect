@@ -148,9 +148,97 @@ h2 {
 .materias-aprobadas__item:focus-visible,
 .materias-aprobadas__retry:focus-visible,
 .materias-aprobadas__save:focus-visible,
+.materias-aprobadas__clear-filters:focus-visible,
+.materias-aprobadas__page-button:focus-visible,
+.materias-aprobadas__filter input:focus-visible,
+.materias-aprobadas__filter select:focus-visible,
+.materias-aprobadas__filter-check input:focus-visible,
 .materias-aprobadas__notice a:focus-visible {
   outline: 0.1875rem solid #9b7213;
   outline-offset: 0.125rem;
+}
+
+.materias-aprobadas__filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-bottom: 0.0625rem solid #dfe8f1;
+  background: #fff;
+}
+
+.materias-aprobadas__filter {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+  color: #5d6f88;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.materias-aprobadas__filter input,
+.materias-aprobadas__filter select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.625rem;
+  border: 0.0625rem solid #c8d7e7;
+  border-radius: 0.375rem;
+  background: #fff;
+  color: #183454;
+  font: inherit;
+}
+
+.materias-aprobadas__filter-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  color: #183454;
+  font-size: 0.875rem;
+}
+
+.materias-aprobadas__filter-check input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: #c9a227;
+}
+
+.materias-aprobadas__clear-filters,
+.materias-aprobadas__page-button {
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 0.0625rem solid #c8d7e7;
+  border-radius: 0.375rem;
+  background: #fff;
+  color: #064b96;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.materias-aprobadas__clear-filters:hover:not(:disabled),
+.materias-aprobadas__page-button:hover:not(:disabled) {
+  border-color: #9eb8d3;
+  background: #f5f9fc;
+}
+
+.materias-aprobadas__clear-filters:disabled,
+.materias-aprobadas__page-button:disabled {
+  color: #7d8da0;
+  cursor: not-allowed;
+}
+
+.materias-aprobadas__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0 0.75rem 0.75rem;
+  color: #5d6f88;
+  font-size: 0.875rem;
 }
 
 .materias-aprobadas__item:disabled {
@@ -304,5 +392,9 @@ h2 {
 
   .materias-aprobadas__item {
     padding: 0.75rem;
+  }
+
+  .materias-aprobadas__filters {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

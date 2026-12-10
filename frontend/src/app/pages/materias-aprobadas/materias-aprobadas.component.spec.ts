@@ -34,7 +34,7 @@ describe('MateriasAprobadasComponent', () => {
 
   async function cargarMaterias(
     aprobadas: string[] = ['SIS-111'],
-    disponibles = materias,
+    disponibles: unknown[] = materias,
     materiasDisponibles: unknown[] = []
   ): Promise<void> {
     const consultaMaterias = http.expectOne(materiasUrl);
@@ -141,6 +141,60 @@ describe('MateriasAprobadasComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('.materias-aprobadas__item')).toHaveLength(0);
     expect((fixture.nativeElement.querySelector('.materias-aprobadas__save') as HTMLButtonElement).disabled)
       .toBe(true);
+  });
+
+  it('ordena, pagina y filtra las materias por nombre, semestre y disponibilidad', async () => {
+    const catalogo = [
+      { id: 1, codigo: 'SIS-101', nombre: 'Materia tres', carrera, semestre: 3, prerequisitos: [] },
+      { id: 2, codigo: 'SIS-102', nombre: 'Materia uno', carrera, semestre: 1, prerequisitos: [] },
+      { id: 3, codigo: 'SIS-103', nombre: 'Materia dos', carrera, semestre: 2, prerequisitos: [] },
+      { id: 4, codigo: 'SIS-104', nombre: 'Materia cuatro', carrera, semestre: 1, prerequisitos: [] },
+      { id: 5, codigo: 'SIS-105', nombre: 'Materia cinco', carrera, semestre: 2, prerequisitos: [] },
+      { id: 6, codigo: 'SIS-106', nombre: 'Materia seis', carrera, semestre: 3, prerequisitos: [] },
+      { id: 7, codigo: 'SIS-107', nombre: 'Materia siete', carrera, semestre: 1, prerequisitos: [] },
+      { id: 8, codigo: 'SIS-108', nombre: 'Materia ocho', carrera, semestre: 2, prerequisitos: ['SIS-102'] },
+      { id: 9, codigo: 'SIS-109', nombre: 'Álgebra Lineal', carrera, semestre: 3, prerequisitos: [] }
+    ];
+    await cargarMaterias([], catalogo);
+
+    const pantalla = fixture.nativeElement as HTMLElement;
+    const codigosVisibles = () =>
+      Array.from(pantalla.querySelectorAll('.materias-aprobadas__item'))
+        .map(boton => boton.getAttribute('data-codigo'));
+    expect(codigosVisibles()).toEqual([
+      'SIS-102', 'SIS-104', 'SIS-107', 'SIS-103', 'SIS-105', 'SIS-108', 'SIS-101'
+    ]);
+
+    const botonesPagina = pantalla.querySelectorAll('.materias-aprobadas__page-button');
+    (botonesPagina[1] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(codigosVisibles()).toEqual(['SIS-106', 'SIS-109']);
+    expect(pantalla.querySelector('.materias-aprobadas__pagination')?.textContent)
+      .toContain('Página 2 de 2');
+
+    const busqueda = pantalla.querySelector('input[type="search"]') as HTMLInputElement;
+    busqueda.value = 'ALGEBRA';
+    busqueda.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(codigosVisibles()).toEqual(['SIS-109']);
+    expect(pantalla.querySelector('.materias-aprobadas__pagination')?.textContent)
+      .toContain('Página 1 de 1');
+
+    (pantalla.querySelector('.materias-aprobadas__clear-filters') as HTMLButtonElement).click();
+    const semestre = pantalla.querySelector('select') as HTMLSelectElement;
+    semestre.value = '2';
+    semestre.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(codigosVisibles()).toEqual(['SIS-103', 'SIS-105', 'SIS-108']);
+
+    (pantalla.querySelector('.materias-aprobadas__filter-check input') as HTMLInputElement).click();
+    fixture.detectChanges();
+    expect(codigosVisibles()).toEqual(['SIS-103', 'SIS-105']);
+
+    busqueda.value = 'sin coincidencia';
+    busqueda.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(pantalla.textContent).toContain('No hay materias que coincidan con los filtros.');
   });
 
   it('muestra errores de carga y permite volver a consultar', async () => {

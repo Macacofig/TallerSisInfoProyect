@@ -49,11 +49,37 @@
               <h2 id="materias-pendientes-title">{{ mensajes.PENDING_TITLE }}</h2>
               <span class="materias-aprobadas__badge">{{ materiasPorCursar().length }}</span>
             </header>
+            <div class="materias-aprobadas__filters" role="group" [attr.aria-label]="mensajes.FILTERS_LABEL">
+              <label class="materias-aprobadas__filter">
+                <span>{{ mensajes.SEARCH_LABEL }}</span>
+                <input type="search" [value]="busqueda()" [placeholder]="mensajes.SEARCH_PLACEHOLDER"
+                  (input)="actualizarBusqueda($event)">
+              </label>
+              <label class="materias-aprobadas__filter">
+                <span>{{ mensajes.SEMESTER_FILTER }}</span>
+                <select [value]="semestreSeleccionado() ?? ''" (change)="actualizarSemestre($event)">
+                  <option value="">{{ mensajes.ALL_SEMESTERS }}</option>
+                  @for (semestre of semestresDisponibles(); track semestre) {
+                    <option [value]="semestre">{{ mensajes.SEMESTER }} {{ semestre }}</option>
+                  }
+                </select>
+              </label>
+              <label class="materias-aprobadas__filter-check">
+                <input type="checkbox" [checked]="soloDisponibles()" (change)="actualizarSoloDisponibles($event)">
+                <span>{{ mensajes.ONLY_AVAILABLE }}</span>
+              </label>
+              <button type="button" class="materias-aprobadas__clear-filters"
+                [disabled]="!hayFiltros()" (click)="limpiarFiltros()">
+                {{ mensajes.CLEAR_FILTERS }}
+              </button>
+            </div>
             @if (materiasPorCursar().length === 0) {
               <p class="materias-aprobadas__empty" role="status">{{ mensajes.EMPTY_PENDING }}</p>
+            } @else if (materiasPendientesFiltradas().length === 0) {
+              <p class="materias-aprobadas__empty" role="status">{{ mensajes.NO_FILTER_RESULTS }}</p>
             } @else {
               <ul class="materias-aprobadas__list">
-                @for (materia of materiasPorCursar(); track materia.sigla) {
+                @for (materia of materiasPagina(); track materia.sigla) {
                   <li>
                     <button type="button" class="materias-aprobadas__item"
                       [attr.data-codigo]="materia.sigla"
@@ -76,6 +102,19 @@
                   </li>
                 }
               </ul>
+              <nav class="materias-aprobadas__pagination" [attr.aria-label]="mensajes.PAGINATION_LABEL">
+                <button type="button" class="materias-aprobadas__page-button"
+                  [disabled]="paginaActual() <= 1" (click)="paginaAnterior()">
+                  {{ mensajes.PREVIOUS_PAGE }}
+                </button>
+                <span aria-live="polite">
+                  {{ mensajes.PAGE_LABEL }} {{ paginaActual() }} {{ mensajes.PAGE_OF }} {{ totalPaginas() }}
+                </span>
+                <button type="button" class="materias-aprobadas__page-button"
+                  [disabled]="paginaActual() >= totalPaginas()" (click)="paginaSiguiente()">
+                  {{ mensajes.NEXT_PAGE }}
+                </button>
+              </nav>
             }
           </section>
 

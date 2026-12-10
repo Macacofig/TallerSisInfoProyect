@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { concatMap, forkJoin, from, switchMap, toArray } from 'rxjs';
@@ -46,6 +46,11 @@ export class MateriasAprobadasComponent {
   readonly guardando = signal(false);
   readonly errorGuardado = signal(false);
   private readonly detalleErrorGuardado = signal<string | null>(null);
+  readonly busqueda = signal('');
+  readonly semestreSeleccionado = signal<number | null>(null);
+  readonly soloDisponibles = signal(false);
+  readonly pagina = signal(1);
+  private readonly tamanoPagina = 7;
 
   readonly vista = computed<ResultadoMaterias>(() => {
     const clave = this.claveSesion();
@@ -55,7 +60,34 @@ export class MateriasAprobadasComponent {
   });
   readonly cantidadCursada = computed(() => this.materiasCompletadas().length);
   readonly materiasPorCursar = computed(() =>
-    this.vista().materias.filter(materia => !this.materiasCursadas().has(materia.sigla))
+    this.vista().materias
+      .filter(materia => !this.materiasCursadas().has(materia.sigla))
+      .sort((a, b) => a.semestreReferencia - b.semestreReferencia || a.sigla.localeCompare(b.sigla, 'es'))
+  );
+  readonly semestresDisponibles = computed(() =>
+    Array.from(new Set(this.materiasPorCursar().map(materia => materia.semestreReferencia))).sort((a, b) => a - b)
+  );
+  readonly materiasPendientesFiltradas = computed(() => {
+    const consulta = this.normalizarTexto(this.busqueda());
+    const semestre = this.semestreSeleccionado();
+    return this.materiasPorCursar().filter(materia => {
+      const coincideTexto = !consulta
+        || this.normalizarTexto(`${materia.nombre} ${materia.sigla}`).includes(consulta);
+      const coincideSemestre = semestre === null || materia.semestreReferencia === semestre;
+      const disponibles = !this.soloDisponibles() || this.prerrequisitosPendientes(materia).length === 0;
+      return coincideTexto && coincideSemestre && disponibles;
+    });
+  });
+  readonly totalPaginas = computed(() =>
+    Math.max(1, Math.ceil(this.materiasPendientesFiltradas().length / this.tamanoPagina))
+  );
+  readonly paginaActual = computed(() => Math.min(this.pagina(), this.totalPaginas()));
+  readonly materiasPagina = computed(() => {
+    const inicio = (this.paginaActual() - 1) * this.tamanoPagina;
+    return this.materiasPendientesFiltradas().slice(inicio, inicio + this.tamanoPagina);
+  });
+  readonly hayFiltros = computed(() =>
+    this.busqueda().length > 0 || this.semestreSeleccionado() !== null || this.soloDisponibles()
   );
   readonly materiasCompletadas = computed(() =>
     this.vista().materias.filter(materia => this.materiasCursadas().has(materia.sigla))
@@ -96,6 +128,7 @@ export class MateriasAprobadasComponent {
         });
         this.materiasCursadas.set(new Set());
         this.materiasAprobadasGuardadas.set(new Set());
+        this.limpiarFiltros();
         this.guardando.set(false);
         this.errorGuardado.set(false);
         this.detalleErrorGuardado.set(null);
@@ -142,6 +175,58 @@ export class MateriasAprobadasComponent {
 
   reintentar(): void {
     this.reintentos.update(valor => valor + 1);
+  }
+
+  actualizarBusqueda(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) {
+      return;
+    }
+    this.busqueda.set(target.value);
+    this.pagina.set(1);
+  }
+
+  actualizarSemestre(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement)) {
+      return;
+    }
+    const semestre = target.value ? Number(target.value) : null;
+    this.semestreSeleccionado.set(semestre !== null && Number.isFinite(semestre) ? semestre : null);
+    this.pagina.set(1);
+  }
+
+  actualizarSoloDisponibles(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) {
+      return;
+    }
+    this.soloDisponibles.set(target.checked);
+    this.pagina.set(1);
+  }
+
+  limpiarFiltros(): void {
+    this.busqueda.set('');
+    this.semestreSeleccionado.set(null);
+    this.soloDisponibles.set(false);
+    this.pagina.set(1);
+  }
+
+  paginaAnterior(): void {
+    this.pagina.update(actual => Math.max(1, Math.min(actual, this.totalPaginas()) - 1));
+  }
+
+  paginaSiguiente(): void {
+    this.pagina.update(actual => Math.min(this.totalPaginas(), Math.min(actual, this.totalPaginas()) + 1));
+  }
+
+  private prerrequisitosPendientes(materia: MateriaTree): MateriaTree[] {
+    const cursadas = this.materiasCursadas();
+    return materia.prerrequisitos
+      .map(sigla => this.vista().materias.find(item => item.sigla === sigla))
+      .filter((requisito): requisito is MateriaTree =>
+        requisito !== undefined && !cursadas.has(requisito.sigla)
+      );
   }
 
   cambiarEstadoMateria(materia: MateriaTree): void {
