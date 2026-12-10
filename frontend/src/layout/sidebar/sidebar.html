@@ -168,6 +168,20 @@
       ariaCurrentWhenActive="page" class="sidebar__item">
       <span class="sidebar__label">{{ SIDEBAR_MESSAGES.MENU_MATERIALES }}</span>
     </a>
+    <a routerLink="/materias-aprobadas" routerLinkActive="sidebar__item--active"
+      #materiasAprobadasLink="routerLinkActive"
+      [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }"
+      ariaCurrentWhenActive="page" class="sidebar__item">
+      <span class="sidebar__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round" focusable="false">
+          <path d="M4 5.5C4 4.67 4.67 4 5.5 4H20v15H5.5A1.5 1.5 0 0 1 4 17.5z" />
+          <path d="M4 17.5A1.5 1.5 0 0 1 5.5 16H20M8 8h8M8 11h5" />
+          <path d="m15 13 1.5 1.5L20 11" />
+        </svg>
+      </span>
+      <span class="sidebar__label">{{ SIDEBAR_MESSAGES.MENU_MATERIAS_APROBADAS }}</span>
+    </a>
     @if (authService.tieneRolAdministrador()) {
       <a routerLink="/administracion" routerLinkActive="sidebar__item--active" class="sidebar__item">
         <span class="sidebar__label">{{ SIDEBAR_MESSAGES.MENU_ADMIN }}</span>
@@ -176,7 +190,7 @@
   </nav>
 
 
-  @if (!miActividadLink.isActive && !misMaterialesLink.isActive) {
+  @if (!miActividadLink.isActive && !misMaterialesLink.isActive && !materiasAprobadasLink.isActive) {
   <footer class="sidebar__footer">
     <p>
       {{ SIDEBAR_MESSAGES.DEMO_NOTICE }}
