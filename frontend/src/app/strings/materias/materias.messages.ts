@@ -173,9 +173,6 @@ export const MESSAGES = {
   MATERIA_DETAIL_SECTION_MATERIAL:
     'Material',
 
-  MATERIA_DETAIL_SECTION_EVALUATIONS:
-    'Evaluaciones',
-
   MATERIA_DETAIL_SECTION_ASSISTANTS:
     'Ayudantes',
 
