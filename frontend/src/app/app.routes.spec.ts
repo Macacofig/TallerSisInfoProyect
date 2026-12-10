@@ -13,6 +13,7 @@ import { AdminComponent } from './pages/admin/admin.component';
 import { adminGuard } from './guards/admin.guard';
 import { authGuard } from './guards/auth.guard';
 import { MisMateriales } from './pages/mis-materiales/mis-materiales';
+import { MateriasAprobadasComponent } from './pages/materias-aprobadas/materias-aprobadas.component';
 
 describe('Rutas de Administración', () => {
   it('protege la página general y conserva la ruta anterior como redirección', () => {
@@ -34,8 +35,17 @@ describe('Ruta de Mis materiales', () => {
   });
 });
 
+describe('Ruta de Mis materias', () => {
+  it('registra la pantalla protegida por autenticación', () => {
+    const ruta = routes.find(route => route.path === 'materias-aprobadas');
+
+    expect(ruta?.component).toBe(MateriasAprobadasComponent);
+    expect(ruta?.canActivate).toContain(authGuard);
+  });
+});
+
 describe('Rutas protegidas', () => {
-  it.each(['home', 'materias', 'horarios', 'materias/:materiaId', 'perfil', 'mi-actividad', 'mis-materiales'])(
+  it.each(['home', 'materias', 'horarios', 'materias/:materiaId', 'perfil', 'mi-actividad', 'mis-materiales', 'materias-aprobadas'])(
     'exige autenticación en /%s',
     (path) => {
       const ruta = routes.find(route => route.path === path);
