@@ -176,4 +176,27 @@
       }
     }
   </section>
+
+  @if (avisoPrerrequisitos(); as aviso) {
+    <div class="materias-aprobadas__modal-overlay" (click)="cerrarAvisoPrerrequisitos()">
+      <section class="materias-aprobadas__modal" role="dialog" aria-modal="true"
+        aria-labelledby="materias-prerrequisitos-title" (click)="$event.stopPropagation()">
+        <h2 id="materias-prerrequisitos-title">
+          {{ aviso.tipo === 'faltan' ? mensajes.MISSING_PREREQUISITES_TITLE : mensajes.DEPENDENT_SUBJECTS_TITLE }}
+        </h2>
+        <p>
+          {{ aviso.tipo === 'faltan' ? mensajes.MISSING_PREREQUISITES_TEXT : mensajes.DEPENDENT_SUBJECTS_TEXT }}
+        </p>
+        <ul>
+          @for (materia of aviso.materias; track materia.sigla) {
+            <li>{{ materia.sigla }} — {{ materia.nombre }}</li>
+          }
+        </ul>
+        <button type="button" class="materias-aprobadas__modal-button"
+          (click)="cerrarAvisoPrerrequisitos()">
+          {{ mensajes.PREREQUISITES_ACKNOWLEDGE }}
+        </button>
+      </section>
+    </div>
+  }
 </main>

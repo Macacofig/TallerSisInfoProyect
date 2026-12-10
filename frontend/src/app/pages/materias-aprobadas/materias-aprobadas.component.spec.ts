@@ -197,6 +197,61 @@ describe('MateriasAprobadasComponent', () => {
     expect(pantalla.textContent).toContain('No hay materias que coincidan con los filtros.');
   });
 
+  it('bloquea materias con prerrequisitos pendientes y considera cambios sin guardar', async () => {
+    const catalogo = [
+      { id: 1, codigo: 'SIS-111', nombre: 'Fundamentos', carrera, semestre: 1, prerequisitos: [] },
+      { id: 2, codigo: 'SIS-112', nombre: 'Programación', carrera, semestre: 2, prerequisitos: ['SIS-111'] },
+      { id: 3, codigo: 'SIS-113', nombre: 'Programación avanzada', carrera, semestre: 3, prerequisitos: ['SIS-112'] }
+    ];
+    await cargarMaterias([], catalogo);
+
+    const pantalla = fixture.nativeElement as HTMLElement;
+    (pantalla.querySelector('.materias-aprobadas__item[data-codigo="SIS-112"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(pantalla.querySelector('[role="dialog"]')?.textContent)
+      .toContain('SIS-111 — Fundamentos');
+    language.setLanguage('en');
+    fixture.detectChanges();
+    expect(pantalla.querySelector('[role="dialog"] h2')?.textContent)
+      .toContain('You cannot mark this subject yet');
+    language.setLanguage('es');
+    fixture.detectChanges();
+    expect(pantalla.querySelector('.materias-aprobadas__item[data-codigo="SIS-112"]'))
+      .not.toBeNull();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(pantalla.querySelector('[role="dialog"]')).toBeNull();
+
+    (pantalla.querySelector('.materias-aprobadas__item[data-codigo="SIS-111"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (pantalla.querySelector('.materias-aprobadas__item[data-codigo="SIS-112"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(pantalla.querySelector('.materias-aprobadas__item[data-codigo="SIS-112"]')?.getAttribute('aria-pressed'))
+      .toBe('true');
+  });
+
+  it('impide devolver una materia con dependientes cursadas, incluso si no están guardadas', async () => {
+    const catalogo = [
+      { id: 1, codigo: 'SIS-111', nombre: 'Fundamentos', carrera, semestre: 1, prerequisitos: [] },
+      { id: 2, codigo: 'SIS-112', nombre: 'Programación', carrera, semestre: 2, prerequisitos: ['SIS-111'] }
+    ];
+    await cargarMaterias(['SIS-111'], catalogo);
+
+    const pantalla = fixture.nativeElement as HTMLElement;
+    (pantalla.querySelector('.materias-aprobadas__item[data-codigo="SIS-112"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (pantalla.querySelector('.materias-aprobadas__item[data-codigo="SIS-111"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(pantalla.querySelector('[role="dialog"]')?.textContent)
+      .toContain('SIS-112 — Programación');
+    expect(pantalla.querySelector('.materias-aprobadas__item[data-codigo="SIS-111"]')?.getAttribute('aria-pressed'))
+      .toBe('true');
+    (pantalla.querySelector('.materias-aprobadas__modal-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(pantalla.querySelector('[role="dialog"]')).toBeNull();
+  });
+
   it('muestra errores de carga y permite volver a consultar', async () => {
     const consultaMaterias = http.expectOne(materiasUrl);
     const consultaAprobadas = http.expectOne(aprobadasUrl);
@@ -245,5 +300,8 @@ describe('MateriasAprobadasComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('1 of 2 subjects in');
     expect(fixture.nativeElement.textContent).toContain(materias[0].nombre);
     expect(fixture.nativeElement.textContent).toContain(materias[1].nombre);
+    expect(fixture.nativeElement.textContent).toContain('Search');
+    expect(fixture.nativeElement.textContent).toContain('Clear filters');
+    expect(fixture.nativeElement.textContent).toContain('Available only');
   });
 });

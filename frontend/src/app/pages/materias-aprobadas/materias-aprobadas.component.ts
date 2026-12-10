@@ -17,6 +17,11 @@ interface ResultadoMaterias {
   carrera: string;
 }
 
+interface AvisoPrerrequisitos {
+  tipo: 'faltan' | 'dependen';
+  materias: Array<Pick<MateriaTree, 'sigla' | 'nombre'>>;
+}
+
 @Component({
   selector: 'app-materias-aprobadas',
   standalone: true,
@@ -46,6 +51,7 @@ export class MateriasAprobadasComponent {
   readonly guardando = signal(false);
   readonly errorGuardado = signal(false);
   private readonly detalleErrorGuardado = signal<string | null>(null);
+  readonly avisoPrerrequisitos = signal<AvisoPrerrequisitos | null>(null);
   readonly busqueda = signal('');
   readonly semestreSeleccionado = signal<number | null>(null);
   readonly soloDisponibles = signal(false);
@@ -129,6 +135,7 @@ export class MateriasAprobadasComponent {
         this.materiasCursadas.set(new Set());
         this.materiasAprobadasGuardadas.set(new Set());
         this.limpiarFiltros();
+        this.avisoPrerrequisitos.set(null);
         this.guardando.set(false);
         this.errorGuardado.set(false);
         this.detalleErrorGuardado.set(null);
@@ -233,6 +240,28 @@ export class MateriasAprobadasComponent {
     if (this.vista().estado !== 'listo' || this.guardando()) {
       return;
     }
+    const actuales = this.materiasCursadas();
+    if (actuales.has(materia.sigla)) {
+      const dependientes = this.vista().materias.filter(candidata =>
+        actuales.has(candidata.sigla) && candidata.prerrequisitos.includes(materia.sigla)
+      );
+      if (dependientes.length > 0) {
+        this.avisoPrerrequisitos.set({
+          tipo: 'dependen',
+          materias: dependientes.map(({ sigla, nombre }) => ({ sigla, nombre }))
+        });
+        return;
+      }
+    } else {
+      const faltantes = this.prerrequisitosPendientes(materia);
+      if (faltantes.length > 0) {
+        this.avisoPrerrequisitos.set({
+          tipo: 'faltan',
+          materias: faltantes.map(({ sigla, nombre }) => ({ sigla, nombre }))
+        });
+        return;
+      }
+    }
     this.materiasCursadas.update(actuales => {
       const siguientes = new Set(actuales);
       if (siguientes.has(materia.sigla)) {
@@ -244,6 +273,17 @@ export class MateriasAprobadasComponent {
     });
     this.errorGuardado.set(false);
     this.detalleErrorGuardado.set(null);
+  }
+
+  cerrarAvisoPrerrequisitos(): void {
+    this.avisoPrerrequisitos.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapePrerrequisitos(): void {
+    if (this.avisoPrerrequisitos() !== null) {
+      this.cerrarAvisoPrerrequisitos();
+    }
   }
 
   etiquetaAccionMateria(materia: MateriaTree, estaCursada: boolean): string {
