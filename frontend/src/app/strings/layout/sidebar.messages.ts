@@ -11,5 +11,6 @@ export const SIDEBAR_MESSAGES = {
   MENU_HORARIOS: 'Horarios',
   MENU_ACTIVIDAD: 'Mi actividad',
   MENU_MATERIALES: 'Mis materiales',
+  MENU_MATERIAS_APROBADAS: 'Mis materias',
   DEMO_NOTICE: 'Datos de demostración. La información mostrada es ficticia.',
 } as const;
