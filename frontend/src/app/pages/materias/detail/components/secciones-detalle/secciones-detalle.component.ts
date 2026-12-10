@@ -20,6 +20,7 @@ export type SeccionDetalleMateria =
   | 'resumen'
   | 'docentes'
   | 'material'
+  | 'evaluaciones'
   | 'ayudantes';
 
 @Component({
@@ -56,6 +57,10 @@ export class SeccionesDetalleComponent {
       {
         id: 'material',
         etiqueta: this.mensajes.MATERIA_DETAIL_SECTION_MATERIAL
+      },
+      {
+        id: 'evaluaciones',
+        etiqueta: this.mensajes.MATERIA_DETAIL_SECTION_EVALUATIONS
       },
       {
         id: 'ayudantes',
