@@ -71,13 +71,12 @@ h1 {
 .materias-aprobadas__panels {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
+  align-items: start;
   gap: 1.25rem;
 }
 
 .materias-aprobadas__panel {
   min-width: 0;
-  min-height: 20rem;
   overflow: hidden;
   border: 0.0625rem solid #d3e1f2;
   border-radius: 0.625rem;
@@ -89,14 +88,14 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 3.75rem;
-  padding: 0.75rem 1rem;
+  min-height: 3.25rem;
+  padding: 0.6rem 0.85rem;
   border-bottom: 0.0625rem solid #dfe8f1;
 }
 
 h2 {
   margin: 0;
-  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  font-size: clamp(1rem, 1.8vw, 1.2rem);
   line-height: 1.3;
 }
 
@@ -116,9 +115,9 @@ h2 {
 
 .materias-aprobadas__list {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.35rem;
   margin: 0;
-  padding: 0.75rem;
+  padding: 0.6rem;
   list-style: none;
 }
 
@@ -128,8 +127,8 @@ h2 {
   justify-content: space-between;
   gap: 0.75rem;
   width: 100%;
-  min-height: 4.25rem;
-  padding: 0.75rem 1rem;
+  min-height: 3.25rem;
+  padding: 0.55rem 0.8rem;
   border: 0.0625rem solid #d3e1f2;
   border-radius: 0.5rem;
   background: transparent;
@@ -143,6 +142,17 @@ h2 {
 .materias-aprobadas__item:hover:not(:disabled) {
   border-color: #9eb8d3;
   background: #fff;
+}
+
+.materias-aprobadas__item--blocked {
+  border-color: #c8d4e0;
+  background: #edf2f7;
+  color: #64758a;
+}
+
+.materias-aprobadas__item--blocked:hover:not(:disabled) {
+  border-color: #c8d4e0;
+  background: #edf2f7;
 }
 
 .materias-aprobadas__item:focus-visible,
@@ -160,11 +170,23 @@ h2 {
 
 .materias-aprobadas__filters {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 0.75rem;
-  padding: 0.75rem;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
   border-bottom: 0.0625rem solid #dfe8f1;
   background: #fff;
+}
+
+.materias-aprobadas__filter-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
+.materias-aprobadas__filter-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .materias-aprobadas__filter {
@@ -193,7 +215,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 2.5rem;
+  min-height: 1.75rem;
   color: #183454;
   font-size: 0.875rem;
 }
@@ -216,6 +238,17 @@ h2 {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+.materias-aprobadas__clear-filters {
+  min-height: 0;
+  padding: 0.2rem 0;
+  border: 0;
+  background: transparent;
+  color: #064b96;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15rem;
 }
 
 .materias-aprobadas__clear-filters:hover:not(:disabled),
@@ -307,7 +340,7 @@ h2 {
 .materias-aprobadas__item-copy {
   display: grid;
   min-width: 0;
-  gap: 0.25rem;
+  gap: 0.15rem;
 }
 
 .materias-aprobadas__name {
@@ -317,8 +350,25 @@ h2 {
 
 .materias-aprobadas__meta {
   color: #5d6f88;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   line-height: 1.4;
+}
+
+.materias-aprobadas__requirements {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  color: #806211;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.materias-aprobadas__requirements svg {
+  flex: 0 0 0.9rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-top: 0.05rem;
 }
 
 .materias-aprobadas__action {
@@ -453,7 +503,13 @@ h2 {
     padding: 0.75rem;
   }
 
-  .materias-aprobadas__filters {
+  .materias-aprobadas__filter-fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .materias-aprobadas__filter-options {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.25rem;
   }
 }

@@ -50,28 +50,33 @@
               <span class="materias-aprobadas__badge">{{ materiasPorCursar().length }}</span>
             </header>
             <div class="materias-aprobadas__filters" role="group" [attr.aria-label]="mensajes.FILTERS_LABEL">
-              <label class="materias-aprobadas__filter">
-                <span>{{ mensajes.SEARCH_LABEL }}</span>
-                <input type="search" [value]="busqueda()" [placeholder]="mensajes.SEARCH_PLACEHOLDER"
-                  (input)="actualizarBusqueda($event)">
-              </label>
-              <label class="materias-aprobadas__filter">
-                <span>{{ mensajes.SEMESTER_FILTER }}</span>
-                <select [value]="semestreSeleccionado() ?? ''" (change)="actualizarSemestre($event)">
-                  <option value="">{{ mensajes.ALL_SEMESTERS }}</option>
-                  @for (semestre of semestresDisponibles(); track semestre) {
-                    <option [value]="semestre">{{ mensajes.SEMESTER }} {{ semestre }}</option>
-                  }
-                </select>
-              </label>
-              <label class="materias-aprobadas__filter-check">
-                <input type="checkbox" [checked]="soloDisponibles()" (change)="actualizarSoloDisponibles($event)">
-                <span>{{ mensajes.ONLY_AVAILABLE }}</span>
-              </label>
-              <button type="button" class="materias-aprobadas__clear-filters"
-                [disabled]="!hayFiltros()" (click)="limpiarFiltros()">
-                {{ mensajes.CLEAR_FILTERS }}
-              </button>
+              <div class="materias-aprobadas__filter-fields">
+                <label class="materias-aprobadas__filter">
+                  <span>{{ mensajes.SEARCH_LABEL }}</span>
+                  <input type="search" [value]="busqueda()" [placeholder]="mensajes.SEARCH_PLACEHOLDER"
+                    (input)="actualizarBusqueda($event)">
+                </label>
+                <label class="materias-aprobadas__filter">
+                  <span>{{ mensajes.SEMESTER_FILTER }}</span>
+                  <select [value]="semestreSeleccionado() ?? ''" (change)="actualizarSemestre($event)">
+                    <option value="">{{ mensajes.ALL_SEMESTERS }}</option>
+                    @for (semestre of semestresDisponibles(); track semestre) {
+                      <option [value]="semestre">{{ mensajes.SEMESTER }} {{ semestre }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+              <div class="materias-aprobadas__filter-options">
+                <label class="materias-aprobadas__filter-check">
+                  <input type="checkbox" [checked]="soloDisponibles()" (change)="actualizarSoloDisponibles($event)">
+                  <span>{{ mensajes.ONLY_AVAILABLE }}</span>
+                </label>
+                @if (hayFiltros()) {
+                  <button type="button" class="materias-aprobadas__clear-filters" (click)="limpiarFiltros()">
+                    {{ mensajes.CLEAR_FILTERS }}
+                  </button>
+                }
+              </div>
             </div>
             @if (materiasPorCursar().length === 0) {
               <p class="materias-aprobadas__empty" role="status">{{ mensajes.EMPTY_PENDING }}</p>
@@ -82,6 +87,7 @@
                 @for (materia of materiasPagina(); track materia.sigla) {
                   <li>
                     <button type="button" class="materias-aprobadas__item"
+                      [class.materias-aprobadas__item--blocked]="prerrequisitosPendientes(materia).length > 0"
                       [attr.data-codigo]="materia.sigla"
                       [attr.aria-label]="etiquetaAccionMateria(materia, false)"
                       [attr.aria-pressed]="false"
@@ -92,6 +98,22 @@
                         <span class="materias-aprobadas__meta">
                           {{ materia.sigla }} · {{ mensajes.SEMESTER }} {{ materia.semestreReferencia }}
                         </span>
+                        @if (prerrequisitosPendientes(materia); as requisitos) {
+                          @if (requisitos.length > 0) {
+                            <span class="materias-aprobadas__requirements">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <rect x="5" y="10" width="14" height="11" rx="2" />
+                                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                              </svg>
+                              <span>{{ mensajes.REQUIRES_PREFIX }}
+                                @for (requisito of requisitos; track requisito.sigla; let ultimo = $last) {
+                                  {{ requisito.nombre }}@if (!ultimo) {, }
+                                }
+                              </span>
+                            </span>
+                          }
+                        }
                       </span>
                       <svg class="materias-aprobadas__action" viewBox="0 0 24 24" fill="none"
                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
@@ -182,10 +204,10 @@
       <section class="materias-aprobadas__modal" role="dialog" aria-modal="true"
         aria-labelledby="materias-prerrequisitos-title" (click)="$event.stopPropagation()">
         <h2 id="materias-prerrequisitos-title">
-          {{ aviso.tipo === 'faltan' ? mensajes.MISSING_PREREQUISITES_TITLE : mensajes.DEPENDENT_SUBJECTS_TITLE }}
+          {{ mensajes.MISSING_PREREQUISITES_TITLE }}
         </h2>
         <p>
-          {{ aviso.tipo === 'faltan' ? mensajes.MISSING_PREREQUISITES_TEXT : mensajes.DEPENDENT_SUBJECTS_TEXT }}
+          {{ mensajes.MISSING_PREREQUISITES_TEXT }}
         </p>
         <ul>
           @for (materia of aviso.materias; track materia.sigla) {

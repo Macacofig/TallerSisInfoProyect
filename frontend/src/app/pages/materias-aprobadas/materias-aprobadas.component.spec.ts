@@ -158,6 +158,7 @@ describe('MateriasAprobadasComponent', () => {
     await cargarMaterias([], catalogo);
 
     const pantalla = fixture.nativeElement as HTMLElement;
+    expect(pantalla.querySelector('.materias-aprobadas__clear-filters')).toBeNull();
     const codigosVisibles = () =>
       Array.from(pantalla.querySelectorAll('.materias-aprobadas__item'))
         .map(boton => boton.getAttribute('data-codigo'));
@@ -177,6 +178,7 @@ describe('MateriasAprobadasComponent', () => {
     busqueda.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(codigosVisibles()).toEqual(['SIS-109']);
+    expect(pantalla.querySelector('.materias-aprobadas__clear-filters')).not.toBeNull();
     expect(pantalla.querySelector('.materias-aprobadas__pagination')?.textContent)
       .toContain('Página 1 de 1');
 
@@ -208,6 +210,12 @@ describe('MateriasAprobadasComponent', () => {
     const pantalla = fixture.nativeElement as HTMLElement;
     (pantalla.querySelector('.materias-aprobadas__item[data-codigo="SIS-112"]') as HTMLButtonElement).click();
     fixture.detectChanges();
+    const bloqueada = pantalla.querySelector(
+      '.materias-aprobadas__item[data-codigo="SIS-112"]'
+    ) as HTMLButtonElement;
+    expect(bloqueada.classList.contains('materias-aprobadas__item--blocked')).toBe(true);
+    expect(bloqueada.textContent?.replace(/\s+/g, ' ')).toContain('Requiere: Fundamentos');
+    expect(bloqueada.querySelector('.materias-aprobadas__requirements svg')).not.toBeNull();
     expect(pantalla.querySelector('[role="dialog"]')?.textContent)
       .toContain('SIS-111 — Fundamentos');
     language.setLanguage('en');
@@ -230,7 +238,7 @@ describe('MateriasAprobadasComponent', () => {
       .toBe('true');
   });
 
-  it('impide devolver una materia con dependientes cursadas, incluso si no están guardadas', async () => {
+  it('permite devolver una materia aunque una dependiente esté cursada sin guardar', async () => {
     const catalogo = [
       { id: 1, codigo: 'SIS-111', nombre: 'Fundamentos', carrera, semestre: 1, prerequisitos: [] },
       { id: 2, codigo: 'SIS-112', nombre: 'Programación', carrera, semestre: 2, prerequisitos: ['SIS-111'] }
@@ -240,16 +248,20 @@ describe('MateriasAprobadasComponent', () => {
     const pantalla = fixture.nativeElement as HTMLElement;
     (pantalla.querySelector('.materias-aprobadas__item[data-codigo="SIS-112"]') as HTMLButtonElement).click();
     fixture.detectChanges();
-    (pantalla.querySelector('.materias-aprobadas__item[data-codigo="SIS-111"]') as HTMLButtonElement).click();
+    (
+      pantalla.querySelector(
+        'section[aria-labelledby="materias-cursadas-title"] .materias-aprobadas__item[data-codigo="SIS-111"]'
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
 
-    expect(pantalla.querySelector('[role="dialog"]')?.textContent)
-      .toContain('SIS-112 — Programación');
-    expect(pantalla.querySelector('.materias-aprobadas__item[data-codigo="SIS-111"]')?.getAttribute('aria-pressed'))
-      .toBe('true');
-    (pantalla.querySelector('.materias-aprobadas__modal-button') as HTMLButtonElement).click();
-    fixture.detectChanges();
     expect(pantalla.querySelector('[role="dialog"]')).toBeNull();
+    expect(pantalla.querySelector(
+      'section[aria-labelledby="materias-pendientes-title"] .materias-aprobadas__item[data-codigo="SIS-111"]'
+    )?.getAttribute('aria-pressed')).toBe('false');
+    expect(pantalla.querySelector(
+      'section[aria-labelledby="materias-cursadas-title"] .materias-aprobadas__item[data-codigo="SIS-112"]'
+    )?.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('muestra errores de carga y permite volver a consultar', async () => {
@@ -301,7 +313,11 @@ describe('MateriasAprobadasComponent', () => {
     expect(fixture.nativeElement.textContent).toContain(materias[0].nombre);
     expect(fixture.nativeElement.textContent).toContain(materias[1].nombre);
     expect(fixture.nativeElement.textContent).toContain('Search');
-    expect(fixture.nativeElement.textContent).toContain('Clear filters');
     expect(fixture.nativeElement.textContent).toContain('Available only');
+    const busqueda = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
+    busqueda.value = 'math';
+    busqueda.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Clear filters');
   });
 });

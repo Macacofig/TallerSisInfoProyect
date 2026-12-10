@@ -34,9 +34,8 @@ export const MATERIAS_APROBADAS_MESSAGES = {
   SAVE_SAVING: 'Guardando tus cambios…',
   SAVE_ERROR: 'No se pudieron guardar los cambios. Inténtalo de nuevo.',
   SAVE_BUTTON: 'Guardar cambios',
+  REQUIRES_PREFIX: 'Requiere:',
   MISSING_PREREQUISITES_TITLE: 'No puedes marcar esta materia todavía',
   MISSING_PREREQUISITES_TEXT: 'Primero debes cursar estas materias:',
-  DEPENDENT_SUBJECTS_TITLE: 'No puedes devolver esta materia todavía',
-  DEPENDENT_SUBJECTS_TEXT: 'Estas materias cursadas dependen de ella:',
   PREREQUISITES_ACKNOWLEDGE: 'Entendido',
 } as const;

@@ -34,9 +34,8 @@ export const MATERIAS_APROBADAS_MESSAGES_EN = {
   SAVE_SAVING: 'Saving your changes…',
   SAVE_ERROR: 'Your changes could not be saved. Please try again.',
   SAVE_BUTTON: 'Save changes',
+  REQUIRES_PREFIX: 'Requires:',
   MISSING_PREREQUISITES_TITLE: 'You cannot mark this subject yet',
   MISSING_PREREQUISITES_TEXT: 'You must complete these subjects first:',
-  DEPENDENT_SUBJECTS_TITLE: 'You cannot return this subject yet',
-  DEPENDENT_SUBJECTS_TEXT: 'These completed subjects depend on it:',
   PREREQUISITES_ACKNOWLEDGE: 'Got it',
 } as const;

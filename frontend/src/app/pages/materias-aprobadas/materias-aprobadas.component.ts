@@ -18,7 +18,6 @@ interface ResultadoMaterias {
 }
 
 interface AvisoPrerrequisitos {
-  tipo: 'faltan' | 'dependen';
   materias: Array<Pick<MateriaTree, 'sigla' | 'nombre'>>;
 }
 
@@ -227,7 +226,7 @@ export class MateriasAprobadasComponent {
     this.pagina.update(actual => Math.min(this.totalPaginas(), Math.min(actual, this.totalPaginas()) + 1));
   }
 
-  private prerrequisitosPendientes(materia: MateriaTree): MateriaTree[] {
+  prerrequisitosPendientes(materia: MateriaTree): MateriaTree[] {
     const cursadas = this.materiasCursadas();
     return materia.prerrequisitos
       .map(sigla => this.vista().materias.find(item => item.sigla === sigla))
@@ -241,22 +240,10 @@ export class MateriasAprobadasComponent {
       return;
     }
     const actuales = this.materiasCursadas();
-    if (actuales.has(materia.sigla)) {
-      const dependientes = this.vista().materias.filter(candidata =>
-        actuales.has(candidata.sigla) && candidata.prerrequisitos.includes(materia.sigla)
-      );
-      if (dependientes.length > 0) {
-        this.avisoPrerrequisitos.set({
-          tipo: 'dependen',
-          materias: dependientes.map(({ sigla, nombre }) => ({ sigla, nombre }))
-        });
-        return;
-      }
-    } else {
+    if (!actuales.has(materia.sigla)) {
       const faltantes = this.prerrequisitosPendientes(materia);
       if (faltantes.length > 0) {
         this.avisoPrerrequisitos.set({
-          tipo: 'faltan',
           materias: faltantes.map(({ sigla, nombre }) => ({ sigla, nombre }))
         });
         return;
