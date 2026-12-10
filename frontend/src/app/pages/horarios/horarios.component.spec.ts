@@ -5,8 +5,10 @@ import {
   provideHttpClientTesting,
   TestRequest
 } from '@angular/common/http/testing';
+import { vi } from 'vitest';
 
 import { HorariosComponent } from './horarios.component';
+import { MateriaHorario } from '../../data/horarios.data';
 import { HORARIOS_MESSAGES } from '../../strings/horarios/horarios.messages';
 import { HORARIOS_MESSAGES as HORARIOS_MESSAGES_EN } from '../../strings/horarios/horarios-ingles.messages';
 import { LanguageService } from '../../services/language.service';
@@ -82,6 +84,73 @@ function respuestaEjemplo(): HorarioNormalizacionResponse {
   };
 }
 
+function crearMateriaSeleccionada(
+  overrides: Partial<MateriaHorario> = {}
+): MateriaHorario {
+  return {
+    codigo: 'INF-101',
+    nombre: 'Programación I',
+    seleccionada: true,
+    idMateria: 1,
+    estadoFiltro: 'normal',
+    opciones: [{
+      idDocente: 1,
+      docente: 'Ana Torres',
+      paralelo: 1,
+      horario: 'Lunes 08:00-10:00',
+      obligatorio: false
+    }],
+    ...overrides
+  };
+}
+
+function leerPdf(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const lector = new FileReader();
+
+    lector.onload = () => {
+      const bytes = new Uint8Array(lector.result as ArrayBuffer);
+
+      resolve(new TextDecoder('latin1').decode(bytes));
+    };
+    lector.onerror = () => reject(lector.error);
+    lector.readAsArrayBuffer(blob);
+  });
+}
+
+function configurarDescarga() {
+  const blobs: Blob[] = [];
+  const crearUrl = vi.fn((archivo: Blob | MediaSource) => {
+    if (archivo instanceof Blob) {
+      blobs.push(archivo);
+    }
+
+    return 'blob:horario';
+  });
+  const revocarUrl = vi.fn((_url: string) => undefined);
+
+  class URLConBlob extends URL {
+    static override createObjectURL = crearUrl;
+    static override revokeObjectURL = revocarUrl;
+  }
+
+  vi.stubGlobal('URL', URLConBlob);
+
+  let nombreArchivo = '';
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
+    function (this: HTMLAnchorElement) {
+      nombreArchivo = this.download;
+    }
+  );
+
+  return {
+    blobs,
+    crearUrl,
+    revocarUrl,
+    obtenerNombreArchivo: () => nombreArchivo
+  };
+}
+
 describe('HorariosComponent', () => {
   let component: HorariosComponent;
   let fixture: ComponentFixture<HorariosComponent>;
@@ -101,7 +170,13 @@ describe('HorariosComponent', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    TestBed.inject(LanguageService).setLanguage('es');
+  });
 
   function llenarFormulario(
     overrides: {
@@ -460,6 +535,78 @@ describe('HorariosComponent', () => {
     expect(component.materiasCrudas.length).toBe(1);
   });
 
+  it('recovers the real sigla from the PascalCase automatic response', async () => {
+    vi.spyOn(TestBed.inject(AuthService), 'obtenerUsuario').mockReturnValue(
+      { id: 2 } as ReturnType<AuthService['obtenerUsuario']>
+    );
+
+    component.abrirModalAutomatico();
+    http.expectOne(
+      request => request.url.includes('/materias/carreras-totales')
+    ).flush(['Ingeniería en Sistemas']);
+
+    component.cargarMateriasAutomaticas();
+
+    const automaticas = http.expectOne(
+      request => request.url.includes('/horarios/materias-automaticas')
+    );
+    automaticas.flush([{
+      SiglaMateria1: 'FHC-140',
+      Paralelo1: 2,
+      NombreMateria1: 'Formación Humanística',
+      Horarios: [{
+        DocenteNombre1: 'Juan Pérez',
+        Dia: 1,
+        horas: '08:00 - 09:30'
+      }]
+    }]);
+
+    expectObtenerDatos(http).flush({
+      sessionId: 'sesion-1',
+      materias: [{
+        idMateria: 1,
+        NombreMateria: 'Formación Humanística',
+        Ofertas: [{
+          idDocente: 1,
+          Docente: 'Juan Pérez',
+          Paralelo: 2,
+          Horarios: [{ Dia: 'Lunes', Horas: '08:00 - 09:30' }]
+        }]
+      }]
+    });
+
+    expect(component.materiasCrudas).toEqual([{
+      siglaMateria: 'FHC-140',
+      paralelo: 2,
+      nombreMateria: 'Formación Humanística',
+      horarios: [{
+        docenteNombre: 'Juan Pérez',
+        dia: 1,
+        horas: '08:00 - 09:30'
+      }]
+    }]);
+    expect(component.materias[0].codigo).toBe('FHC-140');
+    expect(component.codigoMateriaVisible(component.materias[0])).toBe('FHC-140');
+
+    component.soluciones = [{
+      cantidadMaterias: 1,
+      puntuacion: 1,
+      horarios: [{
+        materia: 'Formación Humanística',
+        docente: 'Juan Pérez',
+        horarios: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '09:30' }]
+      }]
+    }];
+    component.seleccionarSolucion(0);
+
+    const control = configurarDescarga();
+    await component.descargarHorario();
+
+    const pdf = await leerPdf(control.blobs[0]);
+    expect(pdf).toContain('FHC-140');
+    expect(pdf).not.toContain('MAT-1');
+  });
+
   function cargarPanel(): void {
     component.materiasCrudas.push(
       crearCruda(),
@@ -809,5 +956,530 @@ describe('HorariosComponent', () => {
     expect(texto).toContain(HORARIOS_MESSAGES.SIGLA);
     expect(texto).toContain(HORARIOS_MESSAGES.TEACHER);
     expect(texto).toContain(HORARIOS_MESSAGES.SEND_SUBJECTS);
+  });
+
+  it('muestra el botón de descarga, un estado vacío correcto y el botón deshabilitado sin datos', () => {
+    component.mensajeDescarga = 'anterior';
+    component.errorDescarga = 'anterior';
+
+    const boton = fixture.nativeElement.querySelector(
+      '.header-actions .btn-descargar'
+    ) as HTMLButtonElement;
+
+    expect(boton).toBeTruthy();
+
+    boton.click();
+    fixture.detectChanges();
+
+    expect(component.modalDescargarAbierto).toBe(true);
+    expect(component.mensajeDescarga).toBe('');
+    expect(component.errorDescarga).toBe('');
+    expect(component.mostrarResumenOpcion).toBe(false);
+    expect(component.puedeDescargarHorario).toBe(false);
+
+    const modal = fixture.nativeElement.querySelector('.modal-descarga') as HTMLElement;
+    expect(modal).toBeTruthy();
+    expect(modal.textContent).toContain(HORARIOS_MESSAGES.DOWNLOAD_NO_OPTION);
+    expect(modal.textContent).not.toContain('Opción 1 de 0');
+
+    const botonDescarga = modal.querySelector(
+      '.modal-footer .btn-agregar'
+    ) as HTMLButtonElement;
+    expect(botonDescarga.disabled).toBe(true);
+  });
+
+  it('descarga un PDF válido con el contenido completo y limpia la URL', async () => {
+    const control = configurarDescarga();
+    component.materiasSeleccionadas = [crearMateriaSeleccionada()];
+    component.abrirModalDescargar();
+    fixture.detectChanges();
+
+    const botonDescarga = fixture.nativeElement.querySelector(
+      '.modal-footer .btn-agregar'
+    ) as HTMLButtonElement;
+    expect(botonDescarga.disabled).toBe(false);
+
+    await component.descargarHorario();
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(control.crearUrl).toHaveBeenCalledTimes(1);
+    expect(control.obtenerNombreArchivo())
+      .toMatch(/^horario-unihub-\d{4}-\d{2}-\d{2}\.pdf$/);
+    expect(control.blobs).toHaveLength(1);
+    expect(control.blobs[0].type).toBe('application/pdf');
+
+    const pdf = await leerPdf(control.blobs[0]);
+    expect(pdf.startsWith('%PDF-')).toBe(true);
+    expect(pdf).toContain('INF-101');
+    expect(pdf).toContain('Programaci');
+    expect(pdf).toContain('Ana Torres');
+    expect(pdf).toContain('Lunes');
+    expect(pdf).toContain('08:00');
+
+    expect(control.revocarUrl).toHaveBeenCalledWith('blob:horario');
+    expect(component.mensajeDescarga).toBe(HORARIOS_MESSAGES.DOWNLOAD_SUCCESS);
+    expect(component.errorDescarga).toBe('');
+    expect(component.descargandoHorario).toBe(false);
+    expect(fixture.nativeElement.querySelector(
+      '.horarios-descarga-status[role="status"]'
+    )?.textContent).toContain(HORARIOS_MESSAGES.DOWNLOAD_SUCCESS);
+  });
+
+  it('exporta la solución generada seleccionada y no otra', async () => {
+    const control = configurarDescarga();
+
+    component.soluciones = [
+      {
+        cantidadMaterias: 1,
+        puntuacion: 10,
+        horarios: [{
+          materia: 'INF-101 Programación I',
+          docente: 'Ana Torres',
+          horarios: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
+        }]
+      },
+      {
+        cantidadMaterias: 1,
+        puntuacion: 8,
+        horarios: [{
+          materia: 'INF-202 Estructuras de Datos',
+          docente: 'Luis Vega',
+          horarios: [{ dia: 'Martes', horaInicio: '14:00', horaFin: '16:00' }]
+        }]
+      }
+    ];
+
+    component.seleccionarSolucion(1);
+    await component.descargarHorario();
+
+    const pdf = await leerPdf(control.blobs[0]);
+
+    expect(pdf).toContain('INF-202');
+    expect(pdf).toContain('Estructuras de Datos');
+    expect(pdf).toContain('Luis Vega');
+    expect(pdf).toContain('Martes');
+    expect(pdf).toContain('14:00');
+    expect(pdf).not.toContain('Ana Torres');
+    expect(component.numeroOpcionActual).toBe(2);
+    expect(component.totalOpcionesActual).toBe(2);
+  });
+
+  it('exporta los códigos MAT auténticos sin tratarlos como placeholders', async () => {
+    const control = configurarDescarga();
+    const materias = [
+      ['mat-143', 'Probabilidad y Estadística II'],
+      ['mat-133', 'Cálculo II'],
+      ['mat-252', 'Investigación Operativa II y Laboratorio']
+    ].map(([codigo, nombre], indice) => crearMateriaSeleccionada({
+      codigo,
+      nombre,
+      idMateria: indice + 1,
+      opciones: [{
+        idDocente: indice + 1,
+        docente: `Docente ${indice + 1}`,
+        paralelo: 1,
+        horario: 'Lunes 08:00-10:00',
+        obligatorio: false
+      }]
+    }));
+
+    component.materiasSeleccionadas = materias;
+
+    expect(component.codigoMateriaVisible(materias[0])).toBe('mat-143');
+
+    await component.descargarHorario();
+
+    const pdf = await leerPdf(control.blobs[0]);
+
+    expect(pdf).toContain('mat-143');
+    expect(pdf).toContain('mat-133');
+    expect(pdf).toContain('mat-252');
+  });
+
+  it('no exporta identificadores sintéticos MAT generados por el frontend', async () => {
+    const control = configurarDescarga();
+
+    component.materiasCrudas = [{
+      siglaMateria: 'INF-101',
+      paralelo: 1,
+      nombreMateria: 'Programación I',
+      horarios: []
+    }];
+    component.enviarMaterias();
+
+    expectObtenerDatos(http).flush({
+      sessionId: 'sesion-1',
+      materias: [{
+        idMateria: 99,
+        NombreMateria: 'Materia sin sigla',
+        Ofertas: [{
+          idDocente: 1,
+          Docente: 'Ana Torres',
+          Paralelo: 1,
+          Horarios: [{ Dia: 'Lunes', Horas: '08:00 - 10:00' }]
+        }]
+      }]
+    });
+
+    const sintetica = component.materias.find(
+      materia => materia.idMateria === 99
+    );
+
+    expect(sintetica?.codigo).toBe('MAT-99');
+    expect(sintetica?.codigoEsPlaceholder).toBe(true);
+    expect(component.codigoMateriaVisible(sintetica!)).toBe('—');
+
+    await component.descargarHorario();
+
+    const pdf = await leerPdf(control.blobs[0]);
+
+    expect(pdf).toContain('Materia sin sigla');
+    expect(pdf).not.toContain('MAT-99');
+  });
+
+  it('usa el código correcto de cada materia en la opción activa', async () => {
+    const control = configurarDescarga();
+
+    component.soluciones = [
+      {
+        cantidadMaterias: 2,
+        puntuacion: 2,
+        horarios: [
+          {
+            materia: 'MAT-143 Probabilidad y Estadística II',
+            docente: 'Docente Probabilidad',
+            horarios: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
+          },
+          {
+            materia: 'MAT-133 Cálculo II',
+            docente: 'Docente Cálculo',
+            horarios: [{ dia: 'Martes', horaInicio: '10:00', horaFin: '12:00' }]
+          }
+        ]
+      },
+      {
+        cantidadMaterias: 1,
+        puntuacion: 1,
+        horarios: [{
+          materia: 'MAT-252 Investigación Operativa II y Laboratorio',
+          docente: 'Docente Investigación',
+          horarios: [{ dia: 'Miércoles', horaInicio: '14:00', horaFin: '16:00' }]
+        }]
+      }
+    ];
+
+    component.seleccionarSolucion(0);
+    await component.descargarHorario();
+
+    const pdf = await leerPdf(control.blobs[0]);
+
+    expect(pdf).toContain('MAT-143');
+    expect(pdf).toContain('MAT-133');
+    expect(pdf).not.toContain('MAT-252');
+    expect(component.numeroOpcionActual).toBe(1);
+    expect(component.totalOpcionesActual).toBe(2);
+  });
+
+  it('exporta exactamente los bloques de la opción generada seleccionada aunque se solapen', async () => {
+    const control = configurarDescarga();
+
+    component.soluciones = [
+      {
+        cantidadMaterias: 4,
+        puntuacion: 4,
+        horarios: [
+          {
+            materia: 'ZZT-140 FHC1',
+            docente: 'Docente FHC',
+            horarios: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '09:30' }]
+          },
+          {
+            materia: 'ZZT-113 Pruebas de Software',
+            docente: 'Docente Pruebas',
+            horarios: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '09:30' }]
+          },
+          {
+            materia: 'ZZT-207 Epistemologia',
+            docente: 'Docente Epistemologia',
+            horarios: [{ dia: 'Lunes', horaInicio: '10:00', horaFin: '11:30' }]
+          },
+          {
+            materia: 'ZZT-143 Probabilidad y Estadistica II',
+            docente: 'Docente Probabilidad',
+            horarios: [{ dia: 'Lunes', horaInicio: '10:00', horaFin: '11:30' }]
+          }
+        ]
+      },
+      {
+        cantidadMaterias: 1,
+        puntuacion: 1,
+        horarios: [{
+          materia: 'Otra opcion',
+          docente: 'Otro docente',
+          horarios: [{ dia: 'Martes', horaInicio: '12:00', horaFin: '13:00' }]
+        }]
+      }
+    ];
+
+    component.seleccionarSolucion(0);
+    fixture.detectChanges();
+
+    const bloquesCalendario = fixture.nativeElement.querySelectorAll(
+      '.materia-calendario'
+    );
+    expect(bloquesCalendario.length).toBe(4);
+
+    await component.descargarHorario();
+
+    const pdf = await leerPdf(control.blobs[0]);
+
+    for (const codigo of ['ZZT-140', 'ZZT-113', 'ZZT-207', 'ZZT-143']) {
+      expect(pdf.split(codigo).length - 1).toBe(1);
+    }
+
+    expect(pdf).toContain('Fhc1');
+    expect(pdf).toContain('Pruebas de Software');
+    expect(pdf).toContain('Epistemologia');
+    expect(pdf).toContain('Probabilidad y Estadistica II');
+
+    expect(pdf).not.toContain('Otra opcion');
+    expect(pdf).not.toContain('12:00');
+    expect(component.numeroOpcionActual).toBe(1);
+    expect(component.totalOpcionesActual).toBe(2);
+  });
+
+  it('invalida las soluciones generadas cuando las materias se vuelven a normalizar', () => {
+    component.soluciones = [
+      {
+        cantidadMaterias: 1,
+        puntuacion: 10,
+        horarios: [{
+          materia: 'INF-101 Programacion I',
+          docente: 'Ana Torres',
+          horarios: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
+        }]
+      },
+      {
+        cantidadMaterias: 1,
+        puntuacion: 8,
+        horarios: [{
+          materia: 'INF-202 Estructuras de Datos',
+          docente: 'Luis Vega',
+          horarios: [{ dia: 'Martes', horaInicio: '14:00', horaFin: '16:00' }]
+        }]
+      }
+    ];
+    component.seleccionarSolucion(0);
+
+    expect(component.numeroOpcionActual).toBe(1);
+    expect(component.totalOpcionesActual).toBe(2);
+
+    component.materiasCrudas.push(crearCruda());
+    component.enviarMaterias();
+
+    expectObtenerDatos(http).flush({
+      sessionId: 'sesion-1',
+      materias: [{
+        idMateria: 1,
+        NombreMateria: 'Programación I',
+        Ofertas: []
+      }]
+    });
+
+    expect(component.soluciones).toEqual([]);
+    expect(component.solucionSeleccionadaIndex).toBe(0);
+    expect(component.numeroOpcionActual).toBe(component.paginaActual);
+    expect(component.totalOpcionesActual).toBe(component.totalHorarios);
+    expect(component.materiasSeleccionadas.map(materia => materia.codigo))
+      .toEqual(['INF-101']);
+  });
+
+  it('invalida las soluciones generadas al cambiar la selección de materias', () => {
+    const materia = crearMateriaSeleccionada();
+    component.materias.push(materia);
+    component.soluciones = [
+      {
+        cantidadMaterias: 1,
+        puntuacion: 10,
+        horarios: [{
+          materia: 'INF-101 Programacion I',
+          docente: 'Ana Torres',
+          horarios: [{ dia: 'Lunes', horaInicio: '08:00', horaFin: '10:00' }]
+        }]
+      },
+      {
+        cantidadMaterias: 1,
+        puntuacion: 8,
+        horarios: [{
+          materia: 'INF-202 Estructuras de Datos',
+          docente: 'Luis Vega',
+          horarios: [{ dia: 'Martes', horaInicio: '14:00', horaFin: '16:00' }]
+        }]
+      }
+    ];
+    component.seleccionarSolucion(0);
+
+    expect(component.totalOpcionesActual).toBe(2);
+
+    component.seleccionarMateria(materia);
+
+    expect(component.soluciones).toEqual([]);
+    expect(component.solucionSeleccionadaIndex).toBe(0);
+    expect(component.materiasSeleccionadas).toEqual([]);
+    expect(component.totalOpcionesActual).toBe(component.totalHorarios);
+    expect(materia.seleccionada).toBe(false);
+  });
+
+  it('exporta la opción activa de un horario no generado y avisa materias sin bloque', async () => {
+    const control = configurarDescarga();
+    cargarPanel();
+
+    component.siguiente();
+    await component.descargarHorario();
+
+    const pdf = await leerPdf(control.blobs[0]);
+
+    expect(pdf).toContain('Pedro Salas');
+    expect(pdf).toContain('Martes');
+    expect(pdf).toContain('14:00');
+    expect(pdf).not.toContain('Ana Torres');
+    expect(pdf).toContain('Materias sin bloque');
+    expect(component.mensajeDescarga).toBe(HORARIOS_MESSAGES.DOWNLOAD_PARTIAL);
+  });
+
+  it('no descarga si no hay materias seleccionadas', async () => {
+    const control = configurarDescarga();
+    component.materiasSeleccionadas = [];
+
+    await component.descargarHorario();
+
+    expect(control.crearUrl).not.toHaveBeenCalled();
+    expect(component.errorDescarga).toBe(HORARIOS_MESSAGES.DOWNLOAD_EMPTY);
+    expect(component.mensajeDescarga).toBe('');
+    expect(component.puedeDescargarHorario).toBe(false);
+  });
+
+  it('no descarga si la materia activa no tiene bloques válidos', async () => {
+    const control = configurarDescarga();
+    component.materiasSeleccionadas = [
+      crearMateriaSeleccionada({
+        opciones: [{
+          idDocente: 1,
+          docente: 'Ana Torres',
+          paralelo: 1,
+          horario: '',
+          obligatorio: false
+        }]
+      })
+    ];
+
+    await component.descargarHorario();
+
+    expect(control.crearUrl).not.toHaveBeenCalled();
+    expect(component.errorDescarga).toBe(HORARIOS_MESSAGES.DOWNLOAD_EMPTY);
+    expect(component.puedeDescargarHorario).toBe(false);
+  });
+
+  it('recupera la sigla y el paralelo reales desde las materias crudas', async () => {
+    const control = configurarDescarga();
+    const materia = crearMateriaSeleccionada({
+      codigo: 'Programación I',
+      nombre: 'Programación I',
+      idMateria: 0,
+      opciones: [{
+        idDocente: 1,
+        docente: 'Ana Torres',
+        paralelo: 0,
+        horario: 'Lunes 08:00-10:00',
+        obligatorio: false
+      }]
+    });
+
+    component.materiasCrudas = [{
+      siglaMateria: 'INF-101',
+      paralelo: 1,
+      nombreMateria: 'Programación I',
+      horarios: [{
+        docenteNombre: 'Ana Torres',
+        dia: 1,
+        horas: '08:00 - 10:00'
+      }]
+    }];
+    component.materiasSeleccionadas = [materia];
+
+    expect(component.codigoMateriaVisible(materia)).toBe('INF-101');
+
+    await component.descargarHorario();
+
+    const pdf = await leerPdf(control.blobs[0]);
+    expect(pdf).toContain('INF-101');
+    expect(pdf).not.toContain('MAT-1');
+  });
+
+  it('usa el marcador neutral y no inventa siglas cuando no hay datos', async () => {
+    const control = configurarDescarga();
+    const materia = crearMateriaSeleccionada({
+      codigo: 'Programación I',
+      nombre: 'Programación I',
+      idMateria: 0,
+      opciones: [{
+        idDocente: 1,
+        docente: '',
+        paralelo: 0,
+        horario: 'Lunes 08:00-10:00',
+        obligatorio: false
+      }]
+    });
+
+    component.materiasCrudas = [];
+    component.materiasSeleccionadas = [materia];
+
+    expect(component.codigoMateriaVisible(materia)).toBe('—');
+
+    await component.descargarHorario();
+
+    const pdf = await leerPdf(control.blobs[0]);
+    expect(pdf).toContain('dato no disponible');
+    expect(pdf).not.toContain('información no disponible');
+    expect(pdf).not.toContain('MAT-1');
+  });
+
+  it('muestra error y limpia el estado si falla la creación del archivo', async () => {
+    const control = configurarDescarga();
+    control.crearUrl.mockImplementationOnce(() => {
+      throw new Error('fallo de descarga');
+    });
+
+    component.materiasSeleccionadas = [crearMateriaSeleccionada()];
+    await component.descargarHorario();
+
+    expect(component.errorDescarga).toBe(HORARIOS_MESSAGES.DOWNLOAD_ERROR);
+    expect(component.mensajeDescarga).toBe('');
+    expect(component.descargandoHorario).toBe(false);
+  });
+
+  it('ignora clics repetidos mientras hay una descarga en curso', () => {
+    const control = configurarDescarga();
+    component.descargandoHorario = true;
+
+    component.descargarHorario();
+
+    expect(control.crearUrl).not.toHaveBeenCalled();
+  });
+
+  it('genera el PDF y los mensajes en inglés', async () => {
+    const control = configurarDescarga();
+    const languageService = TestBed.inject(LanguageService);
+    languageService.setLanguage('en');
+    component.materiasSeleccionadas = [crearMateriaSeleccionada()];
+
+    await component.descargarHorario();
+
+    const pdf = await leerPdf(control.blobs[0]);
+
+    expect(pdf).toContain('Academic schedule');
+    expect(pdf).toContain('Page');
+    expect(component.mensajeDescarga).toBe(HORARIOS_MESSAGES_EN.DOWNLOAD_SUCCESS);
   });
 });

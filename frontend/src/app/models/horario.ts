@@ -11,6 +11,30 @@ export interface HorarioMateriaRequest {
   horarios: HorarioBloqueRequest[];
 }
 
+export interface HorarioBloqueAutomaticoResponse {
+  DocenteNombre1?: string;
+  docenteNombre1?: string;
+  docenteNombre?: string;
+  Dia?: number;
+  dia?: number;
+  horas?: string;
+  Horas?: string;
+}
+
+export interface HorarioMateriaAutomaticaResponse {
+  SiglaMateria1?: string;
+  siglaMateria1?: string;
+  siglaMateria?: string;
+  Paralelo1?: number;
+  paralelo1?: number;
+  paralelo?: number;
+  NombreMateria1?: string;
+  nombreMateria1?: string;
+  nombreMateria?: string;
+  Horarios?: HorarioBloqueAutomaticoResponse[];
+  horarios?: HorarioBloqueAutomaticoResponse[];
+}
+
 export interface HorarioBloqueResponse {
   Dia: string; // nombre del día en español, p. ej. "Lunes"
   Horas: string; // "HH:mm - HH:mm"

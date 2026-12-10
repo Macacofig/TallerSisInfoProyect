@@ -10,6 +10,7 @@ export interface OpcionHorario {
 
 export interface MateriaHorario {
   codigo: string;
+  codigoEsPlaceholder?: boolean;
   nombre: string;
   seleccionada: boolean;
   idMateria: number;
