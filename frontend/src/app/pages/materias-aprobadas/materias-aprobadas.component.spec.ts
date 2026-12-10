@@ -97,7 +97,8 @@ describe('MateriasAprobadasComponent', () => {
     const solicitudGuardar = http.expectOne(aprobadasUrl);
     expect(solicitudGuardar.request.method).toBe('PUT');
     expect(solicitudGuardar.request.body).toEqual({ materias: ['SIS-111', 'MAT-102'] });
-    expect(solicitudGuardar.request.headers.get('Authorization')).toBe(`Bearer ${usuario().accessToken}`);
+    expect(solicitudGuardar.request.headers.get('Authorization'))
+      .toBe(auth.obtenerHeadersAutenticacion().get('Authorization'));
     solicitudGuardar.flush({ materiasAprobadas: ['SIS-111', 'MAT-102'] });
     await fixture.whenStable();
     fixture.detectChanges();
