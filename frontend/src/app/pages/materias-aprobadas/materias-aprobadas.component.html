@@ -1,0 +1,138 @@
+<main class="materias-aprobadas" aria-labelledby="materias-aprobadas-title">
+  <header class="materias-aprobadas__header">
+    <span class="materias-aprobadas__header-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+        stroke-linecap="round" stroke-linejoin="round" focusable="false">
+        <path d="M4 5.5C4 4.67 4.67 4 5.5 4H20v15H5.5A1.5 1.5 0 0 1 4 17.5z" />
+        <path d="M4 17.5A1.5 1.5 0 0 1 5.5 16H20M8 8h8M8 11h5" />
+        <path d="m15 13 1.5 1.5L20 11" />
+      </svg>
+    </span>
+    <div>
+      <h1 id="materias-aprobadas-title">{{ mensajes.PAGE_TITLE }}</h1>
+      <p>{{ mensajes.HELP_TEXT }}</p>
+    </div>
+  </header>
+
+  <section class="materias-aprobadas__content" [attr.aria-busy]="vista().estado === 'cargando'">
+    @switch (vista().estado) {
+      @case ('cargando') {
+        <p class="materias-aprobadas__notice" role="status">{{ mensajes.LOADING }}</p>
+      }
+      @case ('sesion') {
+        <p class="materias-aprobadas__notice" role="status">
+          {{ mensajes.SESSION_REQUIRED }}
+          <a routerLink="/login">{{ mensajes.GO_TO_LOGIN }}</a>
+        </p>
+      }
+      @case ('error') {
+        <div class="materias-aprobadas__notice">
+          <p role="alert">{{ mensajes.LOAD_ERROR }}</p>
+          <button type="button" class="materias-aprobadas__retry" (click)="reintentar()">
+            {{ mensajes.RETRY }}
+          </button>
+        </div>
+      }
+      @case ('listo') {
+        <p class="materias-aprobadas__count" role="status">
+          <strong>{{ cantidadCursada() }}</strong>
+          {{ mensajes.COUNT_CONNECTOR }}
+          <strong>{{ vista().materias.length }}</strong>
+          {{ mensajes.COUNT_SUBJECTS }}
+          {{ vista().carrera }}
+          {{ mensajes.COUNT_SUFFIX }}.
+        </p>
+
+        <div class="materias-aprobadas__panels">
+          <section class="materias-aprobadas__panel" aria-labelledby="materias-pendientes-title">
+            <header class="materias-aprobadas__panel-header">
+              <h2 id="materias-pendientes-title">{{ mensajes.PENDING_TITLE }}</h2>
+              <span class="materias-aprobadas__badge">{{ materiasPorCursar().length }}</span>
+            </header>
+            @if (materiasPorCursar().length === 0) {
+              <p class="materias-aprobadas__empty" role="status">{{ mensajes.EMPTY_PENDING }}</p>
+            } @else {
+              <ul class="materias-aprobadas__list">
+                @for (materia of materiasPorCursar(); track materia.sigla) {
+                  <li>
+                    <button type="button" class="materias-aprobadas__item"
+                      [attr.data-codigo]="materia.sigla"
+                      [attr.aria-label]="etiquetaAccionMateria(materia, false)"
+                      [attr.aria-pressed]="false"
+                      [disabled]="guardando()"
+                      (click)="cambiarEstadoMateria(materia)">
+                      <span class="materias-aprobadas__item-copy">
+                        <span class="materias-aprobadas__name">{{ materia.nombre }}</span>
+                        <span class="materias-aprobadas__meta">
+                          {{ materia.sigla }} · {{ mensajes.SEMESTER }} {{ materia.semestreReferencia }}
+                        </span>
+                      </span>
+                      <svg class="materias-aprobadas__action" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <section class="materias-aprobadas__panel" aria-labelledby="materias-cursadas-title">
+            <header class="materias-aprobadas__panel-header">
+              <h2 id="materias-cursadas-title">{{ mensajes.COMPLETED_TITLE }}</h2>
+              <span class="materias-aprobadas__badge">{{ materiasCompletadas().length }}</span>
+            </header>
+            @if (materiasCompletadas().length === 0) {
+              <p class="materias-aprobadas__empty" role="status">{{ mensajes.EMPTY_COMPLETED }}</p>
+            } @else {
+              <ul class="materias-aprobadas__list">
+                @for (materia of materiasCompletadas(); track materia.sigla) {
+                  <li>
+                    <button type="button" class="materias-aprobadas__item"
+                      [attr.data-codigo]="materia.sigla"
+                      [attr.aria-label]="etiquetaAccionMateria(materia, true)"
+                      [attr.aria-pressed]="true"
+                      [disabled]="guardando()"
+                      (click)="cambiarEstadoMateria(materia)">
+                      <span class="materias-aprobadas__item-copy">
+                        <span class="materias-aprobadas__name">{{ materia.nombre }}</span>
+                        <span class="materias-aprobadas__meta">
+                          {{ materia.sigla }} · {{ mensajes.SEMESTER }} {{ materia.semestreReferencia }}
+                        </span>
+                      </span>
+                      <span class="materias-aprobadas__actions" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                          stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                          <path d="m5 12 4 4L19 6" />
+                        </svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                          stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                          <path d="M9 14 4 9l5-5M4 9h10a5 5 0 0 1 0 10h-1" />
+                        </svg>
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        </div>
+
+        <footer class="materias-aprobadas__footer">
+          <p role="status" aria-live="polite">{{ mensajeEstadoGuardado }}</p>
+          <button type="button" class="materias-aprobadas__save"
+            [disabled]="!puedeGuardar()" (click)="guardarCambios()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M5 4h12l3 3v13H4V4z" />
+              <path d="M8 4v6h8V4M8 20v-6h8v6" />
+            </svg>
+            {{ mensajes.SAVE_BUTTON }}
+          </button>
+        </footer>
+      }
+    }
+  </section>
+</main>
