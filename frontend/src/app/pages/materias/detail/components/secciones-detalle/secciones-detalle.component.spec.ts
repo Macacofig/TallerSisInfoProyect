@@ -51,7 +51,7 @@ describe('SeccionesDetalleComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('muestra las cinco secciones disponibles', () => {
+  it('muestra las cuatro secciones disponibles sin evaluaciones', () => {
 
     const botones =
       fixture.nativeElement.querySelectorAll(
@@ -60,7 +60,9 @@ describe('SeccionesDetalleComponent', () => {
 
     expect(
       botones.length
-    ).toBe(5);
+    ).toBe(4);
+    expect(fixture.nativeElement.textContent)
+      .not.toContain('Evaluaciones');
   });
 
   it('marca como activa la seccion seleccionada', () => {
