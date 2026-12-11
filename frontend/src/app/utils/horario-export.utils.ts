@@ -204,6 +204,22 @@ function dibujarAnexoHorario(
     49
   );
 
+  const inicioTabla = dibujarNotasAnexo(
+    documento,
+    filasOrdenadas,
+    textos,
+    nota
+  );
+
+  dibujarTablaDetalle(documento, filasOrdenadas, textos, inicioTabla);
+}
+
+function dibujarNotasAnexo(
+  documento: jsPDF,
+  filasOrdenadas: readonly FilaHorarioExportacion[],
+  textos: TextosDocumentoHorario,
+  nota: string | undefined
+): number {
   const leyenda = filasOrdenadas.some(tieneDatosFaltantes)
     ? `${PLACEHOLDER} = ${textos.sinDato}`
     : '';
@@ -225,7 +241,7 @@ function dibujarAnexoHorario(
     inicioTabla += lineas.length * 4 + 3;
   }
 
-  dibujarTablaDetalle(documento, filasOrdenadas, textos, inicioTabla);
+  return inicioTabla;
 }
 
 function obtenerDiasCalendario(
@@ -274,6 +290,30 @@ function obtenerRangoHorario(
   return { inicioGeneral, finGeneral };
 }
 
+function obtenerEstilosTablaDetalle() {
+  return {
+    theme: 'grid' as const,
+    showHead: 'everyPage' as const,
+    styles: {
+      font: 'helvetica',
+      fontSize: 8,
+      cellPadding: 2.2,
+      overflow: 'linebreak' as const,
+      textColor: [30, 45, 70] as [number, number, number],
+      lineColor: [225, 232, 243] as [number, number, number],
+      lineWidth: 0.15
+    },
+    headStyles: {
+      fillColor: [11, 60, 140] as [number, number, number],
+      textColor: 255,
+      fontStyle: 'bold' as const
+    },
+    alternateRowStyles: {
+      fillColor: [248, 251, 255] as [number, number, number]
+    }
+  };
+}
+
 function dibujarTablaDetalle(
   documento: jsPDF,
   filasOrdenadas: readonly FilaHorarioExportacion[],
@@ -310,25 +350,7 @@ function dibujarTablaDetalle(
         ? String(fila.paralelo)
         : PLACEHOLDER
     ]),
-    theme: 'grid',
-    showHead: 'everyPage',
-    styles: {
-      font: 'helvetica',
-      fontSize: 8,
-      cellPadding: 2.2,
-      overflow: 'linebreak',
-      textColor: [30, 45, 70],
-      lineColor: [225, 232, 243],
-      lineWidth: 0.15
-    },
-    headStyles: {
-      fillColor: [11, 60, 140],
-      textColor: 255,
-      fontStyle: 'bold'
-    },
-    alternateRowStyles: {
-      fillColor: [248, 251, 255]
-    }
+    ...obtenerEstilosTablaDetalle()
   });
 }
 
