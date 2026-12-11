@@ -85,6 +85,22 @@ export function ordenarFilasHorario(
   });
 }
 
+function formatearFechaDocumento(
+  fecha: Date,
+  idioma: 'es' | 'en'
+): string {
+  return fecha.toLocaleString(
+    idioma === 'en' ? 'en-US' : 'es-ES',
+    {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    }
+  );
+}
+
 export function construirPdfHorario(
   filas: readonly FilaHorarioExportacion[],
   textos: TextosDocumentoHorario,
@@ -103,16 +119,7 @@ export function construirPdfHorario(
 
   const filasOrdenadas = ordenarFilasHorario(filas, dias);
   const bloques = obtenerBloquesValidos(filasOrdenadas);
-  const fechaTexto = fecha.toLocaleString(
-    idioma === 'en' ? 'en-US' : 'es-ES',
-    {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit'
-    }
-  );
+  const fechaTexto = formatearFechaDocumento(fecha, idioma);
 
   const diasCalendario = obtenerDiasCalendario(filasOrdenadas, dias);
 
