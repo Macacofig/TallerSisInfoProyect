@@ -143,6 +143,40 @@ describe('horario-export.utils', () => {
     expect(texto).toContain('Page');
   });
 
+  it('mantiene el calendario semanal en una sola pagina y el anexo separado', async () => {
+    const filas: FilaHorarioExportacion[] = [
+      FILA,
+      {
+        ...FILA,
+        codigo: 'MAT-202',
+        materia: 'Matematica II',
+        dia: 'Martes',
+        horaInicio: '14:00',
+        horaFin: '15:30'
+      }
+    ];
+
+    const pdf = construirPdfHorario(
+      filas,
+      TEXTOS,
+      'es',
+      new Date(2026, 11, 9),
+      1,
+      1,
+      DIAS
+    );
+
+    const { texto } = await leerPdf(pdf);
+
+    // El primer contenido de paginas es el calendario; el segundo, el anexo.
+    const paginas = Number(texto.match(/\/Count\s+(\d+)/)?.[1] ?? 0);
+
+    expect(paginas).toBe(2);
+    expect(texto).toContain('08:00');
+    expect(texto).toContain('15:30');
+    expect(texto).toContain('MAT-202');
+    expect(texto).toContain('Detalle completo del horario');
+  });
   it('genera varias páginas cuando el horario es extenso', async () => {
     const filas = Array.from({ length: 120 }, (_, indice) => ({
       ...FILA,

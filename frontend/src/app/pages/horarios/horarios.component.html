@@ -395,7 +395,7 @@
                   {{ textos.HOUR }}
                 </div>
 
-                @for (dia of dias; track dia) {
+                @for (dia of dias; track $index) {
                   <div class="calendario__dia">
                     {{ dia }}
                   </div>
@@ -423,7 +423,7 @@
 
                 <div class="calendario__dias">
 
-                  @for (dia of dias; track dia) {
+                  @for (dia of dias; track $index) {
 
                     <div class="calendario__columna">
 
@@ -846,11 +846,7 @@
             @if (materiasSeleccionadas.length > 0) {
               <p>
                 {{ materiasSeleccionadas.length }}
-                {{
-                  materiasSeleccionadas.length === 1
-                    ? textos.SELECTED_SUBJECT
-                    : textos.SELECTED_SUBJECTS
-                }}
+                {{ etiquetaMateriasSeleccionadas }}
               </p>
             }
           </div>

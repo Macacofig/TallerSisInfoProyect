@@ -496,6 +496,11 @@ export class HorariosComponent {
       : this.totalHorarios;
   }
 
+  get etiquetaMateriasSeleccionadas(): string {
+    return this.materiasSeleccionadas.length === 1
+      ? this.textos.SELECTED_SUBJECT
+      : this.textos.SELECTED_SUBJECTS;
+  }
   get mostrarResumenOpcion(): boolean {
     return this.totalOpcionesActual > 0 &&
       this.numeroOpcionActual > 0 &&
@@ -1265,7 +1270,11 @@ export class HorariosComponent {
       enlace.click();
       enlace.remove();
 
-      setTimeout(() => URL.revokeObjectURL(url), 0);
+      const urlDescarga = url;
+
+      setTimeout(() => {
+        URL.revokeObjectURL(urlDescarga);
+      }, 60_000);
 
       this.mensajeDescarga = materiasSinBloque.length > 0
         ? this.textos.DOWNLOAD_PARTIAL

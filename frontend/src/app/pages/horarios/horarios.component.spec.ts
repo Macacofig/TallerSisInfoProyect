@@ -958,6 +958,33 @@ describe('HorariosComponent', () => {
     expect(texto).toContain(HORARIOS_MESSAGES.SEND_SUBJECTS);
   });
 
+  it('muestra la etiqueta singular y plural en ambos idiomas', () => {
+    const languageService = TestBed.inject(LanguageService);
+
+    component.materiasSeleccionadas = [crearMateriaSeleccionada()];
+    languageService.setLanguage('es');
+
+    expect(component.etiquetaMateriasSeleccionadas)
+      .toBe(HORARIOS_MESSAGES.SELECTED_SUBJECT);
+
+    component.materiasSeleccionadas = [
+      crearMateriaSeleccionada(),
+      crearMateriaSeleccionada()
+    ];
+
+    expect(component.etiquetaMateriasSeleccionadas)
+      .toBe(HORARIOS_MESSAGES.SELECTED_SUBJECTS);
+
+    languageService.setLanguage('en');
+
+    expect(component.etiquetaMateriasSeleccionadas)
+      .toBe(HORARIOS_MESSAGES_EN.SELECTED_SUBJECTS);
+
+    component.materiasSeleccionadas = [crearMateriaSeleccionada()];
+
+    expect(component.etiquetaMateriasSeleccionadas)
+      .toBe(HORARIOS_MESSAGES_EN.SELECTED_SUBJECT);
+  });
   it('muestra el botón de descarga, un estado vacío correcto y el botón deshabilitado sin datos', () => {
     component.mensajeDescarga = 'anterior';
     component.errorDescarga = 'anterior';
@@ -990,6 +1017,7 @@ describe('HorariosComponent', () => {
 
   it('descarga un PDF válido con el contenido completo y limpia la URL', async () => {
     const control = configurarDescarga();
+    const programarLimpieza = vi.spyOn(globalThis, 'setTimeout');
     component.materiasSeleccionadas = [crearMateriaSeleccionada()];
     component.abrirModalDescargar();
     fixture.detectChanges();
@@ -1017,7 +1045,26 @@ describe('HorariosComponent', () => {
     expect(pdf).toContain('Lunes');
     expect(pdf).toContain('08:00');
 
-    expect(control.revocarUrl).toHaveBeenCalledWith('blob:horario');
+    expect(control.revocarUrl).not.toHaveBeenCalled();
+
+    const indiceLimpieza = programarLimpieza.mock.calls.findIndex(
+      llamada => llamada[1] === 60_000
+    );
+
+    expect(indiceLimpieza).toBeGreaterThanOrEqual(0);
+
+    const temporizador = programarLimpieza.mock.results[indiceLimpieza].value;
+    clearTimeout(temporizador as ReturnType<typeof setTimeout>);
+
+    const limpiarUrl = programarLimpieza.mock.calls[indiceLimpieza][0];
+
+    if (typeof limpiarUrl !== 'function') {
+      throw new Error('No se programó la limpieza de la URL');
+    }
+
+    limpiarUrl();
+
+    expect(control.revocarUrl).toHaveBeenCalledExactlyOnceWith('blob:horario');
     expect(component.mensajeDescarga).toBe(HORARIOS_MESSAGES.DOWNLOAD_SUCCESS);
     expect(component.errorDescarga).toBe('');
     expect(component.descargandoHorario).toBe(false);
@@ -1235,7 +1282,8 @@ describe('HorariosComponent', () => {
     const pdf = await leerPdf(control.blobs[0]);
 
     for (const codigo of ['ZZT-140', 'ZZT-113', 'ZZT-207', 'ZZT-143']) {
-      expect(pdf.split(codigo).length - 1).toBe(1);
+      // Una aparición en el calendario y otra en el anexo detallado.
+      expect(pdf.split(codigo).length - 1).toBe(2);
     }
 
     expect(pdf).toContain('Fhc1');
