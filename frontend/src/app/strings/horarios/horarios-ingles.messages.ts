@@ -9,6 +9,26 @@ export const HORARIOS_MESSAGES = {
     'Choose your subjects and their time options. We automatically discard combinations with scheduling conflicts.',
   ADD_SUBJECT: 'Add subject',
   DOWNLOAD_SCHEDULE: 'Download schedule',
+  DOWNLOAD_DOCUMENT_TITLE: 'Academic schedule',
+  DOWNLOAD_GENERATED_AT: 'Generated on',
+  DOWNLOAD_FILE: 'Download PDF',
+  DOWNLOADING: 'Generating PDF...',
+  DOWNLOAD_SUCCESS:
+    'The PDF was generated and the download started in the browser.',
+  DOWNLOAD_PARTIAL:
+    'The PDF was generated and the download started; some subjects have no block in the active option.',
+  DOWNLOAD_ERROR:
+    'Could not generate the PDF. Please try again.',
+  DOWNLOAD_EMPTY:
+    'There are no valid schedule blocks in the selected option.',
+  DOWNLOAD_NO_OPTION:
+    'There is no schedule option available to download.',
+  DOWNLOAD_PDF_HINT:
+    'A PDF with the active schedule option will be downloaded.',
+  DOWNLOAD_PAGE: 'Page',
+  DOWNLOAD_NO_DATA: 'data not available',
+  DOWNLOAD_OMITTED_SUBJECTS:
+    'Subjects without a block in the active option',
 
   SEMESTER_SUBJECTS: 'Semester Subjects',
   OPTION_LABEL: 'Option',

@@ -9,6 +9,26 @@ export const HORARIOS_MESSAGES = {
     'Elige tus materias y sus opciones horarias. Descartamos automáticamente las combinaciones con cruces.',
   ADD_SUBJECT: 'Agregar materia',
   DOWNLOAD_SCHEDULE: 'Descargar horario',
+  DOWNLOAD_DOCUMENT_TITLE: 'Horario académico',
+  DOWNLOAD_GENERATED_AT: 'Generado el',
+  DOWNLOAD_FILE: 'Descargar PDF',
+  DOWNLOADING: 'Generando PDF...',
+  DOWNLOAD_SUCCESS:
+    'El PDF se generó y la descarga se inició en el navegador.',
+  DOWNLOAD_PARTIAL:
+    'El PDF se generó y la descarga se inició; algunas materias no tienen bloque en la opción activa.',
+  DOWNLOAD_ERROR:
+    'No se pudo generar el PDF. Intenta nuevamente.',
+  DOWNLOAD_EMPTY:
+    'No hay bloques de horario válidos en la opción seleccionada.',
+  DOWNLOAD_NO_OPTION:
+    'No hay una opción de horario disponible para descargar.',
+  DOWNLOAD_PDF_HINT:
+    'Se descargará un archivo PDF con el horario de la opción activa.',
+  DOWNLOAD_PAGE: 'Página',
+  DOWNLOAD_NO_DATA: 'dato no disponible',
+  DOWNLOAD_OMITTED_SUBJECTS:
+    'Materias sin bloque en la opción activa',
 
   SEMESTER_SUBJECTS: 'Materias del semestre',
   OPTION_LABEL: 'Opción',
