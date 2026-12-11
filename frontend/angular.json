@@ -18,6 +18,10 @@
           "builder": "@ngx-env/builder:application",
           "options": {
             "browser": "src/main.ts",
+            "externalDependencies": [
+              "canvg",
+              "html2canvas"
+            ],
             "tsConfig": "tsconfig.app.json",
             "ngxEnv": {
               "prefix": "^(BACKEND_URL|LOCAL_BACKEND_URL)$"

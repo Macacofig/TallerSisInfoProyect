@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map, switchMap } from 'rxjs';
 import { APP_CONFIG } from '../config/app-config';
 import {
+  HorarioMateriaAutomaticaResponse,
   HorarioMateriaRequest,
   HorarioNormalizacionResponse,
   HorarioGeneracionRequest,
@@ -60,15 +61,44 @@ export class HorariosService {
       .set('carreraTotal', carreraTotal)
       .set('idEstudiante', String(idEstudiante));
 
-    return this.http.get<HorarioMateriaRequest[]>(
+    return this.http.get<HorarioMateriaAutomaticaResponse[]>(
       `${this.api.BASE_URL}${this.api.ENDPOINTS.HORARIOS_MATERIAS_AUTOMATICAS}`,
       { params }
     ).pipe(
+      map(materias => (materias ?? []).map(materia =>
+        this.normalizarMateriaAutomatica(materia)
+      )),
       switchMap(materiasCrudas =>
         this.obtenerDatos(materiasCrudas, sessionId).pipe(
           map(normalizacion => ({ materiasCrudas, normalizacion }))
         )
       )
     );
+  }
+
+  private normalizarMateriaAutomatica(
+    materia: HorarioMateriaAutomaticaResponse
+  ): HorarioMateriaRequest {
+    return {
+      siglaMateria: this.texto(
+        materia.SiglaMateria1 ?? materia.siglaMateria1 ?? materia.siglaMateria
+      ),
+      paralelo:
+        materia.Paralelo1 ?? materia.paralelo1 ?? materia.paralelo ?? 1,
+      nombreMateria: this.texto(
+        materia.NombreMateria1 ?? materia.nombreMateria1 ?? materia.nombreMateria
+      ),
+      horarios: (materia.Horarios ?? materia.horarios ?? []).map(bloque => ({
+        docenteNombre: this.texto(
+          bloque.DocenteNombre1 ?? bloque.docenteNombre1 ?? bloque.docenteNombre
+        ),
+        dia: bloque.Dia ?? bloque.dia ?? 1,
+        horas: this.texto(bloque.horas ?? bloque.Horas)
+      }))
+    };
+  }
+
+  private texto(valor: string | undefined): string {
+    return (valor ?? '').trim();
   }
 }
