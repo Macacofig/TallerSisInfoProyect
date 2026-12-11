@@ -92,7 +92,9 @@ export const HORARIOS_MESSAGES = {
   COUNT_SUBJECTS: 'Cantidad de materias',
   MIN_SUBJECTS: 'Cantidad mínima de materias',
   MAX_SUBJECTS: 'Cantidad máxima de materias',
-  NO_GAPS: 'Evitar huecos',
+  MINIMUM_SUBJECTS_WARNING:
+    'Debes tener mínimo 4 materias seleccionadas para crear tu horario.',
+  ACKNOWLEDGE: 'Entendido',
   REQUIRED_SUBJECT: 'Obligatoria',
   EXCLUDE_SUBJECT: 'Excluir',
   TEACHER_REQUIRED: 'Obligatorio',
