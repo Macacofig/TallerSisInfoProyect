@@ -2,20 +2,22 @@
   display: block;
   min-width: 0;
   color: #10213f;
+  font-family: Arial, Helvetica, sans-serif;
 }
 
 .solicitudes-admin {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
+  min-width: 0;
   padding: 0.5rem;
 }
 
 .solicitudes-admin__list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), max-content));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr));
   gap: 1rem;
   align-items: stretch;
-  justify-content: start;
   width: 100%;
   max-width: 72rem;
   margin-inline: auto;
@@ -25,44 +27,64 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 16.875rem;
+  min-height: 20.375rem;
   padding: 1.5rem;
-  background: #ffffff;
   border: 0.0625rem solid #d7e3f2;
   border-radius: 0.8125rem;
+  background: #ffffff;
   box-shadow: 0 0.125rem 0.1875rem rgb(16 33 63 / 8%);
 }
 
 .solicitud-card__content {
   flex: 1;
+  min-width: 0;
 }
 
 .solicitud-card__name {
   margin: 0 0 0.4375rem;
   color: #102f59;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 1.125rem;
+  font-size: 1.25rem;
   font-weight: 700;
-}
-
-.solicitud-card__subject {
-  margin: 0 0 1.25rem;
-  color: #667d9e;
-  font-size: 0.75rem;
-}
-
-.solicitud-card__grade,
-.solicitud-card__schedule,
-.solicitud-card__motivation {
-  margin: 0 0 0.875rem;
-  color: #5a7295;
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  white-space: pre-wrap;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
-.solicitud-card__grade strong {
+.solicitud-card__subject {
+  margin: 0 0 1.5rem;
+  color: #667d9e;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.solicitud-card__details {
+  display: grid;
+  gap: 0.875rem;
+  margin: 0;
+  color: #5a7295;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.solicitud-card__details > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.solicitud-card__details dt,
+.solicitud-card__details dd {
+  margin: 0;
+}
+
+.solicitud-card__details dd {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.solicitud-card__details strong {
   color: #102f59;
   font-weight: 600;
 }
@@ -71,19 +93,42 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4375rem;
+  margin-top: 1rem;
   padding: 0.25rem 0.6875rem;
   border: 0.0625rem solid #f7d677;
   border-radius: 0.4375rem;
   background: #fff7df;
   color: #785000;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.solicitud-card__status[data-estado='APROBADA'] {
+  border-color: #a8dec0;
+  background: #edf9f1;
+  color: #17613a;
+}
+
+.solicitud-card__status[data-estado='RECHAZADA'] {
+  border-color: #f1b4b0;
+  background: #fff1f0;
+  color: #a4261d;
 }
 
 .solicitud-card__status-dot {
   width: 0.6875rem;
   height: 0.6875rem;
+  flex: 0 0 auto;
   border-radius: 50%;
   background: linear-gradient(#ffd46a, #d79a1e);
+}
+
+.solicitud-card__status[data-estado='APROBADA'] .solicitud-card__status-dot {
+  background: #23834d;
+}
+
+.solicitud-card__status[data-estado='RECHAZADA'] .solicitud-card__status-dot {
+  background: #c43b32;
 }
 
 .solicitud-card__actions {
@@ -97,21 +142,28 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5625rem;
-  min-height: 2.0625rem;
+  gap: 0.5rem;
+  min-height: 2.25rem;
   padding: 0.4375rem 0.8125rem;
   border: 0.0625rem solid #d9e4f2;
   border-radius: 0.375rem;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   cursor: pointer;
   box-shadow: 0 0.0625rem 0.1875rem rgb(16 33 63 / 8%);
 }
 
+.solicitud-card__actions svg {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+}
+
 .solicitud-card__approve {
-  background: #0751b4;
   border-color: #0751b4;
-  color: white;
+  background: #0751b4;
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .solicitud-card__reject {
@@ -127,22 +179,23 @@
 .solicitudes-admin__notice {
   margin: 0;
   padding: 1.375rem;
-  background: #ffffff;
   border: 0.0625rem solid #dce5f0;
   border-radius: 0.75rem;
+  background: #ffffff;
+  color: #5a7295;
   text-align: center;
 }
 
 .solicitudes-admin__notice--error {
-  background: #fff7ed;
   border-color: #fed7aa;
+  background: #fff7ed;
   color: #8a3b12;
 }
 
 .solicitudes-admin__feedback {
   margin: 0;
   color: #344054;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .solicitudes-admin :focus-visible {
@@ -159,6 +212,7 @@
 
 @media (max-width: 25em) {
   .solicitud-card__actions button {
-    flex: 1;
+    flex: 1 1 100%;
+    min-height: 2.75rem;
   }
 }

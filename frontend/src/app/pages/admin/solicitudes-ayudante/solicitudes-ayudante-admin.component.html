@@ -18,53 +18,58 @@
       @for (solicitud of solicitudes; track solicitud.id) {
         <article class="solicitud-card">
           <div class="solicitud-card__content">
-
-            <h2 class="solicitud-card__name">
-              {{ solicitud.nombreEstudiante }}
-            </h2>
-
+            <h2 class="solicitud-card__name">{{ solicitud.nombreEstudiante }}</h2>
             <p class="solicitud-card__subject">
-              {{ solicitud.codigoMateria }} · {{ solicitud.nombreMateria }}
+              {{ solicitud.codigoMateria }}
+              <span aria-hidden="true">·</span>
+              {{ solicitud.nombreMateria }}
             </p>
 
-            <p class="solicitud-card__grade">
-              {{ mensajes.GRADE }}:
-              <strong>{{ solicitud.calificacion }}</strong>
-            </p>
+            <dl class="solicitud-card__details">
+              <div>
+                <dt>{{ mensajes.GRADE }}:</dt>
+                <dd><strong>{{ solicitud.calificacion }}</strong></dd>
+              </div>
+              <div>
+                <dt>{{ mensajes.SCHEDULES }}:</dt>
+                <dd>{{ solicitud.horarios }}</dd>
+              </div>
+              @if (solicitud.motivo?.trim()) {
+                <div>
+                  <dt>{{ mensajes.MOTIVATION }}:</dt>
+                  <dd class="solicitud-card__motivation">{{ solicitud.motivo }}</dd>
+                </div>
+              }
+            </dl>
 
-            <p class="solicitud-card__schedule">
-              {{ mensajes.SCHEDULES }}:
-              {{ solicitud.horarios }}
-            </p>
-
-            @if (solicitud.motivo?.trim()) {
-              <p class="solicitud-card__motivation">
-                <strong>{{ mensajes.MOTIVATION }}:</strong>
-                {{ solicitud.motivo }}
-              </p>
-            }
-
-            <span class="solicitud-card__status">
+            <span class="solicitud-card__status" [attr.data-estado]="solicitud.estado">
               <span class="solicitud-card__status-dot" aria-hidden="true"></span>
               {{ estadoTexto(solicitud.estado) }}
             </span>
-
           </div>
 
           <div class="solicitud-card__actions">
             <button type="button"
                     class="solicitud-card__approve"
-                    [disabled]="idEnProceso !== null || cargando || solicitud.estado !== 'PENDIENTE'"
+                    [attr.aria-label]="mensajes.APPROVE + ': ' + solicitud.nombreEstudiante"
+                    [disabled]="!puedeDecidir(solicitud)"
                     (click)="decidir(solicitud, 'aprobar')">
-              <span aria-hidden="true">✓</span>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m5 12 4.5 4.5L19 7" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
               {{ idEnProceso === solicitud.id ? mensajes.BUSY : mensajes.APPROVE }}
             </button>
 
             <button type="button"
                     class="solicitud-card__reject"
-                    [disabled]="idEnProceso !== null || cargando || solicitud.estado !== 'PENDIENTE'"
+                    [attr.aria-label]="mensajes.REJECT + ': ' + solicitud.nombreEstudiante"
+                    [disabled]="!puedeDecidir(solicitud)"
                     (click)="decidir(solicitud, 'rechazar')">
-              <span aria-hidden="true">×</span>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" />
+              </svg>
               {{ idEnProceso === solicitud.id ? mensajes.BUSY : mensajes.REJECT }}
             </button>
           </div>
