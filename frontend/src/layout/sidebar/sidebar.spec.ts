@@ -22,6 +22,7 @@ describe('Sidebar', () => {
         provideRouter([
           { path: 'mi-actividad', component: PaginaPrueba },
           { path: 'mis-materiales', component: PaginaPrueba },
+          { path: 'materias-aprobadas', component: PaginaPrueba },
           { path: 'materias', component: PaginaPrueba }
         ]),
         { provide: AuthService, useValue: { tieneRolAdministrador: () => false } }
@@ -96,5 +97,24 @@ describe('Sidebar', () => {
     TestBed.inject(LanguageService).setLanguage('en');
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('a[href="/mis-materiales"]')?.textContent).toContain('My materials');
+  });
+
+  it('navega a Mis materias, traduce su etiqueta y oculta el aviso demo', async () => {
+    const enlace = fixture.nativeElement.querySelector('a[href="/materias-aprobadas"]') as HTMLAnchorElement;
+    expect(enlace.textContent).toContain('Mis materias');
+    expect(enlace.querySelectorAll('.sidebar__icon svg path')).toHaveLength(3);
+    expect(enlace.querySelector('.sidebar__icon svg path')?.getAttribute('d'))
+      .toBe('M4 5.5C4 4.67 4.67 4 5.5 4H20v15H5.5A1.5 1.5 0 0 1 4 17.5z');
+    enlace.click();
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/materias-aprobadas');
+    expect(enlace.getAttribute('aria-current')).toBe('page');
+    expect(enlace.classList.contains('sidebar__item--active')).toBe(true);
+    expect(fixture.nativeElement.querySelector('.sidebar__footer')).toBeNull();
+
+    TestBed.inject(LanguageService).setLanguage('en');
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('a[href="/materias-aprobadas"]')?.textContent)
+      .toContain('My subjects');
   });
 });

@@ -82,6 +82,7 @@ export class MateriasTreeService {
       map((materias) => materias.map((materia) => ({
         sigla: normalizarCodigo(materia.codigo),
         nombre: capitalizarNombre(materia.nombre),
+        carrera: materia.carrera,
         creditos: materia.creditos ?? 0,
         area: areaDeApi(materia.area) ?? inferirArea(materia.codigo),
         semestreReferencia: materia.semestre,
@@ -108,6 +109,17 @@ export class MateriasTreeService {
       { materias: materiasAprobadas.map(normalizarCodigo) },
       { headers }
     ).pipe(
+      map((response) => (response.materiasAprobadas ?? []).map(normalizarCodigo))
+    );
+  }
+
+  eliminarMateriaAprobada(
+    estudianteId: number,
+    codigoMateria: string,
+    headers: HttpHeaders
+  ): Observable<string[]> {
+    const url = `${this.urlMateriasAprobadas(estudianteId)}/${encodeURIComponent(normalizarCodigo(codigoMateria))}`;
+    return this.http.delete<MateriasAprobadasApiResponse>(url, { headers }).pipe(
       map((response) => (response.materiasAprobadas ?? []).map(normalizarCodigo))
     );
   }
