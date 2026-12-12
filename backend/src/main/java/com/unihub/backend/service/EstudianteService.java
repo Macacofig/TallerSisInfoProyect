@@ -6,7 +6,6 @@ import com.unihub.backend.dto.estudiante.EstudianteLoginRequest;
 import com.unihub.backend.dto.estudiante.EstudianteLoginResponse;
 import com.unihub.backend.dto.estudiante.EstudianteMateriasAprobadasRequest;
 import com.unihub.backend.dto.estudiante.EstudianteMateriasAprobadasResponse;
-import com.unihub.backend.dto.estudiante.EstudianteRecuperarContrasenaRequest;
 import com.unihub.backend.dto.estudiante.EstudianteRequest;
 import com.unihub.backend.dto.estudiante.EstudianteResponse;
 import com.unihub.backend.dto.estudiante.EstudianteTelefonoResponse;
@@ -19,6 +18,10 @@ import com.unihub.backend.mapper.EstudianteMapper;
 import com.unihub.backend.repository.EstudianteRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.unihub.backend.dto.estudiante.SolicitarRecuperacionRequest;
+import com.unihub.backend.dto.estudiante.ConfirmarRecuperacionRequest;
+
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -31,14 +34,18 @@ public class EstudianteService {
     private final PasswordEncoder passwordEncoder;
     private final LoginAttemptRateLimiter loginAttemptRateLimiter;
     private final MateriaService materiaService;
+    private final PasswordRecoveryTokenService passwordRecoveryTokenService;
+    private final EmailService emailService;
 
     public EstudianteService(
-            EstudianteRepository estudianteRepository,
-            EstudianteMapper estudianteMapper,
-            JwtService jwtService,
-            PasswordEncoder passwordEncoder,
-            LoginAttemptRateLimiter loginAttemptRateLimiter,
-            MateriaService materiaService
+        EstudianteRepository estudianteRepository,
+        EstudianteMapper estudianteMapper,
+        JwtService jwtService,
+        PasswordEncoder passwordEncoder,
+        LoginAttemptRateLimiter loginAttemptRateLimiter,
+        MateriaService materiaService,
+        PasswordRecoveryTokenService passwordRecoveryTokenService,
+        EmailService emailService
     ) {
         this.estudianteRepository = estudianteRepository;
         this.estudianteMapper = estudianteMapper;
@@ -46,6 +53,8 @@ public class EstudianteService {
         this.passwordEncoder = passwordEncoder;
         this.loginAttemptRateLimiter = loginAttemptRateLimiter;
         this.materiaService = materiaService;
+        this.passwordRecoveryTokenService = passwordRecoveryTokenService;
+        this.emailService = emailService;
     }
 
     public EstudianteResponse registrar(EstudianteRequest request) {
@@ -182,19 +191,94 @@ public class EstudianteService {
         );
     }
 
-    public EstudianteResponse recuperarContrasena(EstudianteRecuperarContrasenaRequest request) {
+    @Transactional
+    public void solicitarRecuperacion(SolicitarRecuperacionRequest request) {
+
+        // Buscar y bloquear el estudiante.
+        var estudianteOptional = estudianteRepository
+                .findByCorreoElectronicoForUpdate(request.correoElectronico());
+
+        // No revelar si el correo está registrado.
+        if (estudianteOptional.isEmpty()) {
+            return;
+        }
+
+        Estudiante estudiante = estudianteOptional.get();
+
+        // Invalidar cualquier solicitud de recuperación anterior.
+        estudiante.incrementarPasswordRecoveryVersion();
+
+        estudianteRepository.saveAndFlush(estudiante);
+
+        // Generar JWT exclusivo para recuperación.
+        String token = passwordRecoveryTokenService.generarToken(
+                estudiante.getId(),
+                estudiante.getPasswordRecoveryVersion()
+        );
+
+        // Enviar enlace al correo del estudiante.
+        emailService.enviarCorreoRecuperacion(
+                estudiante.getCorreoElectronico(),
+                token
+        );
+
+        LogHelper.info(
+                EstudianteService.class,
+                "Solicitud de recuperación procesada"
+        );
+    }
+
+    @Transactional
+    public void confirmarRecuperacion(ConfirmarRecuperacionRequest request) {
+
+        // Verificar que ambas contraseñas coincidan.
         if (!request.nuevaContrasena().equals(request.confirmarNuevaContrasena())) {
             throw new BadRequestException("Las contraseñas no coinciden");
         }
 
-        Estudiante estudiante = estudianteRepository
-                .findByCorreoElectronicoIgnoreCase(request.correoElectronico())
-                .orElseThrow(() -> new ResourceNotFoundException("El correo electrónico no está registrado"));
+        // Validar firma, expiración y propósito del JWT.
+        var tokenOptional = passwordRecoveryTokenService.validarToken(
+                request.token()
+        );
 
-        estudiante.actualizarContrasena(passwordEncoder.encode(request.nuevaContrasena()));
-        EstudianteResponse response = estudianteMapper.toResponse(estudianteRepository.save(estudiante));
-        LogHelper.info(EstudianteService.class, "Contraseña recuperada correctamente");
-        return response;
+        if (tokenOptional.isEmpty()) {
+            throw new BadRequestException(
+                    "El enlace de recuperación es inválido o ha expirado"
+            );
+        }
+
+        var tokenData = tokenOptional.get();
+
+        // Buscar y bloquear al estudiante.
+        Estudiante estudiante = estudianteRepository
+                .findByIdForUpdate(tokenData.studentId())
+                .orElseThrow(() -> new BadRequestException(
+                        "El enlace de recuperación es inválido o ha expirado"
+                ));
+
+        // Comprobar que el token corresponda a la versión actual.
+        if (!tokenData.recoveryVersion().equals(
+                estudiante.getPasswordRecoveryVersion()
+        )) {
+            throw new BadRequestException(
+                    "El enlace de recuperación ya fue utilizado o ha sido invalidado"
+            );
+        }
+
+        // Actualizar contraseña utilizando BCrypt.
+        estudiante.actualizarContrasena(
+                passwordEncoder.encode(request.nuevaContrasena())
+        );
+
+        // Invalidar el token utilizado.
+        estudiante.incrementarPasswordRecoveryVersion();
+
+        estudianteRepository.save(estudiante);
+
+        LogHelper.info(
+                EstudianteService.class,
+                "Contraseña recuperada correctamente"
+        );
     }
 
 }
