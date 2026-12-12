@@ -1,13 +1,14 @@
 
 package com.unihub.backend.dto.estudiante;
 
+import com.unihub.backend.common.CorreoConstants;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
 public record SolicitarRecuperacionRequest(
 
-        @NotBlank(message = "El correo electrónico es obligatorio")
-        @Email(message = "El correo electrónico no es válido")
+        @NotBlank(message = CorreoConstants.CORREO_OBLIGATORIO)
+        @Email(message = CorreoConstants.CORREO_INVALIDO)
         String correoElectronico
 
 ) {

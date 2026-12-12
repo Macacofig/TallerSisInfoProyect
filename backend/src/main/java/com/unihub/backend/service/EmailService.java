@@ -1,6 +1,7 @@
 
 package com.unihub.backend.service;
 
+import com.unihub.backend.common.CorreoConstants;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -37,18 +38,9 @@ public class EmailService {
 
         mensaje.setFrom(from);
         mensaje.setTo(destinatario);
-        mensaje.setSubject("Recuperación de contraseña - UniHub");
+        mensaje.setSubject(CorreoConstants.RECUPERACION_ASUNTO);
 
-        mensaje.setText(
-                "Hola,\n\n" +
-                "Hemos recibido una solicitud para recuperar tu contraseña de UniHub.\n\n" +
-                "Para establecer una nueva contraseña, ingresa al siguiente enlace:\n\n" +
-                enlace + "\n\n" +
-                "Este enlace tiene una validez máxima de 5 minutos y solo puede utilizarse una vez.\n\n" +
-                "Si no solicitaste este cambio, puedes ignorar este correo.\n\n" +
-                "Saludos,\n" +
-                "Equipo UniHub"
-        );
+        mensaje.setText(String.format(CorreoConstants.RECUPERACION_TEXTO_FORMATO, enlace));
 
         mailSender.send(mensaje);
     }

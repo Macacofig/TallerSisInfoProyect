@@ -1,5 +1,6 @@
 package com.unihub.backend.service;
 
+import com.unihub.backend.common.CorreoConstants;
 import com.unihub.backend.common.LogHelper;
 import com.unihub.backend.dto.estudiante.EstudianteActualizacionRequest;
 import com.unihub.backend.dto.estudiante.EstudianteLoginRequest;
@@ -224,7 +225,7 @@ public class EstudianteService {
 
         LogHelper.info(
                 EstudianteService.class,
-                "Solicitud de recuperación procesada"
+                CorreoConstants.SOLICITUD_RECUPERACION_PROCESADA
         );
     }
 
@@ -233,7 +234,7 @@ public class EstudianteService {
 
         // Verificar que ambas contraseñas coincidan.
         if (!request.nuevaContrasena().equals(request.confirmarNuevaContrasena())) {
-            throw new BadRequestException("Las contraseñas no coinciden");
+            throw new BadRequestException(CorreoConstants.CONTRASENAS_NO_COINCIDEN);
         }
 
         // Validar firma, expiración y propósito del JWT.
@@ -243,7 +244,7 @@ public class EstudianteService {
 
         if (tokenOptional.isEmpty()) {
             throw new BadRequestException(
-                    "El enlace de recuperación es inválido o ha expirado"
+                    CorreoConstants.ENLACE_RECUPERACION_INVALIDO_O_EXPIRADO
             );
         }
 
@@ -253,7 +254,7 @@ public class EstudianteService {
         Estudiante estudiante = estudianteRepository
                 .findByIdForUpdate(tokenData.studentId())
                 .orElseThrow(() -> new BadRequestException(
-                        "El enlace de recuperación es inválido o ha expirado"
+                        CorreoConstants.ENLACE_RECUPERACION_INVALIDO_O_EXPIRADO
                 ));
 
         // Comprobar que el token corresponda a la versión actual.
@@ -261,7 +262,7 @@ public class EstudianteService {
                 estudiante.getPasswordRecoveryVersion()
         )) {
             throw new BadRequestException(
-                    "El enlace de recuperación ya fue utilizado o ha sido invalidado"
+                    CorreoConstants.ENLACE_RECUPERACION_INVALIDADO
             );
         }
 
@@ -277,7 +278,7 @@ public class EstudianteService {
 
         LogHelper.info(
                 EstudianteService.class,
-                "Contraseña recuperada correctamente"
+                CorreoConstants.CONTRASENA_RECUPERADA_CORRECTAMENTE
         );
     }
 

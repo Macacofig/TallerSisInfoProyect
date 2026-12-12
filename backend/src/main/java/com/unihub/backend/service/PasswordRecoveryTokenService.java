@@ -1,6 +1,7 @@
 
 package com.unihub.backend.service;
 
+import com.unihub.backend.common.CorreoConstants;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -31,13 +32,13 @@ public class PasswordRecoveryTokenService {
 
         if (keyBytes.length < 32) {
             throw new IllegalArgumentException(
-                    "PASSWORD_RECOVERY_JWT_SECRET debe tener al menos 32 bytes"
+                    CorreoConstants.SECRET_RECUPERACION_INVALIDO
             );
         }
 
         if (expirationSeconds <= 0 || expirationSeconds > 300) {
             throw new IllegalArgumentException(
-                    "La duración del token de recuperación debe ser de máximo 300 segundos"
+                    CorreoConstants.DURACION_TOKEN_RECUPERACION_INVALIDA
             );
         }
 
