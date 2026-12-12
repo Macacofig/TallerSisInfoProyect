@@ -5,7 +5,6 @@ import com.unihub.backend.dto.estudiante.EstudianteLoginResponse;
 import com.unihub.backend.dto.estudiante.EstudianteActualizacionRequest;
 import com.unihub.backend.dto.estudiante.EstudianteMateriasAprobadasRequest;
 import com.unihub.backend.dto.estudiante.EstudianteMateriasAprobadasResponse;
-import com.unihub.backend.dto.estudiante.EstudianteRecuperarContrasenaRequest;
 import com.unihub.backend.dto.estudiante.EstudianteRequest;
 import com.unihub.backend.dto.estudiante.EstudianteResponse;
 import com.unihub.backend.dto.estudiante.EstudianteTelefonoResponse;
@@ -41,6 +40,10 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import com.unihub.backend.dto.estudiante.SolicitarRecuperacionRequest;
+import com.unihub.backend.dto.estudiante.ConfirmarRecuperacionRequest;
+import com.unihub.backend.service.PasswordRecoveryTokenService;
+import com.unihub.backend.service.EmailService;
 
 @ExtendWith(MockitoExtension.class)
 @TestMethodOrder(OrderAnnotation.class)
@@ -51,6 +54,12 @@ class EstudianteServiceTest {
 
     @Mock
     private MateriaService materiaService;
+
+    @Mock
+    private PasswordRecoveryTokenService passwordRecoveryTokenService;
+
+    @Mock
+    private EmailService emailService;
 
     private EstudianteService estudianteService;
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
@@ -64,8 +73,11 @@ class EstudianteServiceTest {
                 new JwtService("test-secret-key-with-at-least-32-bytes", 3600),
                 passwordEncoder,
                 new LoginAttemptRateLimiter(),
-                materiaService
+                materiaService,
+                passwordRecoveryTokenService,
+                emailService
         );
+    
         numeroPrueba++;
     }
 
@@ -360,8 +372,9 @@ class EstudianteServiceTest {
                 .findByCorreoElectronicoIgnoreCase("bloqueado@ucb.edu.bo");
     }
 
-    @Test
-    void deberiaRecuperarContrasenaGuardandoElNuevoHash() {
+   @Test
+        void deberiaSolicitarRecuperacionYEnviarCorreo() {
+
         Estudiante estudiante = new Estudiante(
                 "Ana Pérez",
                 passwordEncoder.encode("ClaveAnterior1!"),
@@ -369,64 +382,126 @@ class EstudianteServiceTest {
                 "ana@ucb.edu.bo",
                 "Ingeniería"
         );
-        EstudianteRecuperarContrasenaRequest request = new EstudianteRecuperarContrasenaRequest(
-                "  ana@ucb.edu.bo  ",
-                "  NuevaClave1!  ",
-                "  NuevaClave1!  "
-        );
-        when(estudianteRepository.findByCorreoElectronicoIgnoreCase("ana@ucb.edu.bo"))
+
+        SolicitarRecuperacionRequest request =
+                new SolicitarRecuperacionRequest("ana@ucb.edu.bo");
+
+        when(estudianteRepository.findByCorreoElectronicoForUpdate("ana@ucb.edu.bo"))
                 .thenReturn(Optional.of(estudiante));
-        when(estudianteRepository.save(estudiante)).thenReturn(estudiante);
 
-        EstudianteResponse resultado = estudianteService.recuperarContrasena(request);
+        when(passwordRecoveryTokenService.generarToken(any(), any()))
+                .thenReturn("token-de-prueba");
 
-        assertEquals("ana@ucb.edu.bo", resultado.correoElectronico());
+        estudianteService.solicitarRecuperacion(request);
+
+        verify(estudianteRepository).saveAndFlush(estudiante);
+
+        verify(emailService).enviarCorreoRecuperacion(
+                "ana@ucb.edu.bo",
+                "token-de-prueba"
+        );
+        }
+        @Test
+        void deberiaIgnorarSolicitudCuandoElCorreoNoExiste() {
+
+        SolicitarRecuperacionRequest request =
+                new SolicitarRecuperacionRequest("noexiste@ucb.edu.bo");
+
+        when(estudianteRepository.findByCorreoElectronicoForUpdate("noexiste@ucb.edu.bo"))
+                .thenReturn(Optional.empty());
+
+        estudianteService.solicitarRecuperacion(request);
+
+        verify(emailService, never()).enviarCorreoRecuperacion(anyString(), anyString());
+
+        verify(estudianteRepository, never()).saveAndFlush(any(Estudiante.class));
+        }
+        @Test
+        void deberiaConfirmarRecuperacionGuardandoNuevoHash() {
+
+        Estudiante estudiante = new Estudiante(
+                "Ana Pérez",
+                passwordEncoder.encode("ClaveAnterior1!"),
+                "71234567",
+                "ana@ucb.edu.bo",
+                "Ingeniería"
+        );
+
+        ConfirmarRecuperacionRequest request =
+                new ConfirmarRecuperacionRequest(
+                        "token-valido",
+                        "NuevaClave1!",
+                        "NuevaClave1!"
+                );
+
+        when(passwordRecoveryTokenService.validarToken("token-valido"))
+                .thenReturn(Optional.of(
+                        new PasswordRecoveryTokenService.RecoveryTokenData(1L, 0L)
+                ));
+
+        when(estudianteRepository.findByIdForUpdate(1L))
+                .thenReturn(Optional.of(estudiante));
+
+        when(estudianteRepository.save(estudiante))
+                .thenReturn(estudiante);
+
+        estudianteService.confirmarRecuperacion(request);
+
         org.junit.jupiter.api.Assertions.assertTrue(
                 passwordEncoder.matches("NuevaClave1!", estudiante.getContrasena())
         );
+
         org.junit.jupiter.api.Assertions.assertFalse(
                 passwordEncoder.matches("ClaveAnterior1!", estudiante.getContrasena())
         );
-        verify(estudianteRepository).save(estudiante);
-        mostrarResultado("Recuperar contraseña guardando el nuevo valor hasheado");
-    }
 
-    @Test
-    void deberiaRechazarRecuperacionCuandoLasContrasenasNoCoinciden() {
-        EstudianteRecuperarContrasenaRequest request = new EstudianteRecuperarContrasenaRequest(
-                "ana@ucb.edu.bo",
-                "NuevaClave1!",
-                "OtraClave1!"
-        );
+        verify(estudianteRepository).save(estudiante);
+        }
+        @Test
+        void deberiaRechazarRecuperacionCuandoElTokenEsInvalido() {
+
+        ConfirmarRecuperacionRequest request =
+                new ConfirmarRecuperacionRequest(
+                        "token-invalido",
+                        "NuevaClave1!",
+                        "NuevaClave1!"
+                );
+
+        when(passwordRecoveryTokenService.validarToken("token-invalido"))
+                .thenReturn(Optional.empty());
 
         BadRequestException excepcion = assertThrows(
                 BadRequestException.class,
-                () -> estudianteService.recuperarContrasena(request)
+                () -> estudianteService.confirmarRecuperacion(request)
+        );
+
+        assertEquals(
+                "El enlace de recuperación es inválido o ha expirado",
+                excepcion.getMessage()
+        );
+
+        verify(estudianteRepository, never()).findByIdForUpdate(anyLong());
+        verify(estudianteRepository, never()).save(any(Estudiante.class));
+        }
+        @Test
+        void deberiaRechazarRecuperacionCuandoLasContrasenasNoCoinciden() {
+
+        ConfirmarRecuperacionRequest request =
+                new ConfirmarRecuperacionRequest(
+                        "token-valido",
+                        "NuevaClave1!",
+                        "OtraClave1!"
+                );
+
+        BadRequestException excepcion = assertThrows(
+                BadRequestException.class,
+                () -> estudianteService.confirmarRecuperacion(request)
         );
 
         assertEquals("Las contraseñas no coinciden", excepcion.getMessage());
-        verify(estudianteRepository, never()).findByCorreoElectronicoIgnoreCase(anyString());
+
+        verify(passwordRecoveryTokenService, never()).validarToken(anyString());
+
         verify(estudianteRepository, never()).save(any(Estudiante.class));
-        mostrarResultado("Rechazar recuperación cuando las contraseñas no coinciden");
-    }
-
-    @Test
-    void deberiaRechazarRecuperacionCuandoElCorreoNoEstaRegistrado() {
-        EstudianteRecuperarContrasenaRequest request = new EstudianteRecuperarContrasenaRequest(
-                "noexiste@ucb.edu.bo",
-                "NuevaClave1!",
-                "NuevaClave1!"
-        );
-        when(estudianteRepository.findByCorreoElectronicoIgnoreCase("noexiste@ucb.edu.bo"))
-                .thenReturn(Optional.empty());
-
-        ResourceNotFoundException excepcion = assertThrows(
-                ResourceNotFoundException.class,
-                () -> estudianteService.recuperarContrasena(request)
-        );
-
-        assertEquals("El correo electrónico no está registrado", excepcion.getMessage());
-        verify(estudianteRepository, never()).save(any(Estudiante.class));
-        mostrarResultado("Rechazar recuperación cuando el correo no está registrado");
-    }
+        }
 }
