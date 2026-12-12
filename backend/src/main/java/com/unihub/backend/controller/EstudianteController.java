@@ -9,12 +9,18 @@ import com.unihub.backend.dto.estudiante.EstudianteRecuperarContrasenaRequest;
 import com.unihub.backend.dto.estudiante.EstudianteRequest;
 import com.unihub.backend.dto.estudiante.EstudianteResponse;
 import com.unihub.backend.dto.estudiante.EstudianteTelefonoResponse;
+import com.unihub.backend.dto.estudiante.SolicitarRecuperacionRequest;
+import com.unihub.backend.dto.estudiante.ConfirmarRecuperacionRequest;
+
 import com.unihub.backend.service.EstudianteService;
 import com.unihub.backend.service.JwtService;
 import com.unihub.backend.config.JwtAuthenticationInterceptor;
+
 import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,13 +32,16 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
+
 import static com.unihub.backend.common.Constants.Estudiante.ACTUALIZAR_URL;
 import static com.unihub.backend.common.Constants.Estudiante.LOGIN_URL;
 import static com.unihub.backend.common.Constants.Estudiante.MATERIAS_APROBADAS_URL;
 import static com.unihub.backend.common.Constants.Estudiante.ELIMINAR_MATERIA_APROBADA_URL;
-import static com.unihub.backend.common.Constants.Estudiante.RECUPERAR_CONTRASENA_URL;
 import static com.unihub.backend.common.Constants.Estudiante.REGISTRAR_URL;
 import static com.unihub.backend.common.Constants.Estudiante.TELEFONO_URL;
+import static com.unihub.backend.common.Constants.Estudiante.SOLICITAR_RECUPERACION_URL;
+import static com.unihub.backend.common.Constants.Estudiante.CONFIRMAR_RECUPERACION_URL;
 
 @RestController
 @RequestMapping
@@ -99,11 +108,34 @@ public class EstudianteController {
         return ResponseEntity.ok(estudianteService.eliminarMateriaAprobada(id, materia));
     }
 
-    @PostMapping(RECUPERAR_CONTRASENA_URL)
-    public ResponseEntity<EstudianteResponse> recuperarContrasena(
-            @Valid @RequestBody EstudianteRecuperarContrasenaRequest request
+    // Solicitar recuperación de contraseña.
+    @PostMapping(SOLICITAR_RECUPERACION_URL)
+    public ResponseEntity<Map<String, String>> solicitarRecuperacion(
+            @Valid @RequestBody SolicitarRecuperacionRequest request
     ) {
-        return ResponseEntity.ok(estudianteService.recuperarContrasena(request));
+        estudianteService.solicitarRecuperacion(request);
+
+        return ResponseEntity.ok(
+                Map.of(
+                        "mensaje",
+                        "Si el correo está registrado, recibirás un enlace de recuperación."
+                )
+        );
+    }
+
+    // Confirmar recuperación de contraseña.
+    @PostMapping(CONFIRMAR_RECUPERACION_URL)
+    public ResponseEntity<Map<String, String>> confirmarRecuperacion(
+            @Valid @RequestBody ConfirmarRecuperacionRequest request
+    ) {
+        estudianteService.confirmarRecuperacion(request);
+
+        return ResponseEntity.ok(
+                Map.of(
+                        "mensaje",
+                        "La contraseña se ha actualizado correctamente."
+                )
+        );
     }
 
 }

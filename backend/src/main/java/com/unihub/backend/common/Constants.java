@@ -191,10 +191,11 @@ public final class Constants {
 	// Eliminar una materia aprobada de un estudiante
 	public static final String ELIMINAR_MATERIA_APROBADA_URL = MATERIAS_APROBADAS_URL + "/{materia}";
 
-	// Recuperar la contrasena de un estudiante
-	public static final String RECUPERAR_CONTRASENA_URL = BASE + "/recuperar-contrasena";
-	// Que necesita: body EstudianteRecuperarContrasenaRequest (correoElectronico, nuevaContrasena, confirmarNuevaContrasena)
-	// Que devuelve: EstudianteResponse con los datos del estudiante actualizado
+	// Solicitar recuperación de contraseña.
+	public static final String SOLICITAR_RECUPERACION_URL = BASE + "/recuperar-contrasena/solicitar";
+
+	// Confirmar recuperación de contraseña.
+	public static final String CONFIRMAR_RECUPERACION_URL = BASE + "/recuperar-contrasena/confirmar";
 
 	}
 
