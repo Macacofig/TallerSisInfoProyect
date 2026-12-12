@@ -57,7 +57,7 @@ export class SolicitudesAyudanteAdminComponent {
   }
 
   decidir(solicitud: SolicitudAyudanteResponse, decision: 'aprobar' | 'rechazar'): void {
-    if (this.idEnProceso !== null || this.cargando || solicitud.estado !== 'PENDIENTE') return;
+    if (!this.puedeDecidir(solicitud)) return;
 
     const confirmacion = decision === 'aprobar'
       ? this.mensajes.CONFIRM_APPROVE
@@ -88,6 +88,10 @@ export class SolicitudesAyudanteAdminComponent {
         },
         error: error => this.mensajeAccion = this.mensajeError(error, false),
       });
+  }
+
+  puedeDecidir(solicitud: SolicitudAyudanteResponse): boolean {
+    return this.idEnProceso === null && !this.cargando && solicitud.estado === 'PENDIENTE';
   }
 
   estadoTexto(estado: string): string {

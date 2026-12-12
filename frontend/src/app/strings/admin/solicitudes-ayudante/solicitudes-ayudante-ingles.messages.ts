@@ -12,7 +12,7 @@ export const SOLICITUDES_AYUDANTE_MESSAGES_EN = {
   APPROVED: 'Application approved.',
   REJECTED: 'Application rejected.',
   ACTION_ERROR: 'The application could not be updated.',
-  MOTIVATION: 'Description',
+  MOTIVATION: 'Motivation',
   GRADE: 'Grade obtained',
   SCHEDULES: 'Schedules',
   BUSY: 'Updating...',

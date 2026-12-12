@@ -167,11 +167,44 @@ describe('SolicitudesAyudanteAdminComponent', () => {
     languageService.setLanguage('en');
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Grade obtained');
+    expect(fixture.nativeElement.textContent).toContain('Motivation');
     expect(fixture.nativeElement.querySelector('.solicitud-card__approve')?.textContent).toContain('Approve');
     languageService.setLanguage('es');
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Nota obtenida');
+    expect(fixture.nativeElement.textContent).toContain('Motivación');
     expect(fixture.nativeElement.querySelector('.solicitud-card__approve')?.textContent).toContain('Aprobar');
+  });
+
+  it('presenta los estados y bloquea las acciones en solicitudes ya resueltas', () => {
+    fixture.destroy();
+    service.obtenerSolicitudesAyudantePendientes.mockReturnValue(of([
+      { ...solicitud, id: 18, estado: 'APROBADA' },
+      { ...solicitud, id: 19, estado: 'RECHAZADA' },
+    ]));
+    fixture = TestBed.createComponent(SolicitudesAyudanteAdminComponent);
+    fixture.detectChanges();
+
+    const tarjetas = fixture.nativeElement.querySelectorAll('.solicitud-card') as NodeListOf<HTMLElement>;
+    const aprobada = tarjetas[0].querySelector('.solicitud-card__status') as HTMLElement;
+    const rechazada = tarjetas[1].querySelector('.solicitud-card__status') as HTMLElement;
+
+    expect(aprobada.dataset['estado']).toBe('APROBADA');
+    expect(aprobada.textContent).toContain('Aprobada');
+    expect(rechazada.dataset['estado']).toBe('RECHAZADA');
+    expect(rechazada.textContent).toContain('Rechazada');
+    const botonesAprobada = tarjetas[0].querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
+    const botonesRechazada = tarjetas[1].querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
+    expect(Array.from(botonesAprobada).every(boton => boton.disabled)).toBe(true);
+    expect(Array.from(botonesRechazada).every(boton => boton.disabled)).toBe(true);
+  });
+
+  it('identifica el nombre del estudiante en las etiquetas accesibles de las acciones', () => {
+    const aprobar = fixture.nativeElement.querySelector('.solicitud-card__approve') as HTMLButtonElement;
+    const rechazar = fixture.nativeElement.querySelector('.solicitud-card__reject') as HTMLButtonElement;
+
+    expect(aprobar.getAttribute('aria-label')).toBe('Aprobar: Estudiante Uno');
+    expect(rechazar.getAttribute('aria-label')).toBe('Rechazar: Estudiante Uno');
   });
 
   it.each(['carga inicial', 'aprobación', 'rechazo', 'recarga posterior a decisión'])(
