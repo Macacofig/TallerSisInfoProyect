@@ -52,7 +52,7 @@
             <button type="button"
                     class="solicitud-card__approve"
                     [attr.aria-label]="mensajes.APPROVE + ': ' + solicitud.nombreEstudiante"
-                    [disabled]="idEnProceso !== null || cargando || solicitud.estado !== 'PENDIENTE'"
+                    [disabled]="!puedeDecidir(solicitud)"
                     (click)="decidir(solicitud, 'aprobar')">
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="m5 12 4.5 4.5L19 7" stroke="currentColor" stroke-width="2"
@@ -64,7 +64,7 @@
             <button type="button"
                     class="solicitud-card__reject"
                     [attr.aria-label]="mensajes.REJECT + ': ' + solicitud.nombreEstudiante"
-                    [disabled]="idEnProceso !== null || cargando || solicitud.estado !== 'PENDIENTE'"
+                    [disabled]="!puedeDecidir(solicitud)"
                     (click)="decidir(solicitud, 'rechazar')">
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2"
