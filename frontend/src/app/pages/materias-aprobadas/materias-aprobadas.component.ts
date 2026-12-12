@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { concatMap, forkJoin, from, switchMap, toArray } from 'rxjs';
 import { MateriaTree } from '../../data/materias-tree.data';
+import type { AvisoPrerrequisitos } from '../../models/aviso-prerrequisitos.model';
 import { AuthService } from '../../services/auth.service';
 import { LanguageService } from '../../services/language.service';
 import { MateriasTreeService } from '../../services/materias-tree.service';
@@ -15,10 +16,6 @@ interface ResultadoMaterias {
   estado: EstadoVista;
   materias: MateriaTree[];
   carrera: string;
-}
-
-interface AvisoPrerrequisitos {
-  materias: Array<Pick<MateriaTree, 'sigla' | 'nombre'>>;
 }
 
 @Component({
