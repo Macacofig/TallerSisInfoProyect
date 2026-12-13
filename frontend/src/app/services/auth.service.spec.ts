@@ -33,6 +33,42 @@ describe('AuthService', () => {
 
   afterEach(() => http.verify());
 
+  it.each(['solicitar', 'confirmar'] as const)('recovery %s uses the public JSON contract without session headers', paso => {
+    const solicitud = { correoElectronico: 'ana@ucb.edu.bo' };
+    const confirmacion = { token: 'test-only', nuevaContrasena: 'NuevaClave1!', confirmarNuevaContrasena: 'NuevaClave1!' };
+    const respuesta = { mensaje: 'OK' };
+    const next = vi.fn();
+    const observable = paso === 'solicitar'
+      ? service.solicitarRecuperacion(solicitud)
+      : service.confirmarRecuperacion(confirmacion);
+    observable.subscribe(next);
+    const request = http.expectOne(`${APP_CONFIG.API.BASE_URL}/estudiantes/recuperar-contrasena/${paso}`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(paso === 'solicitar' ? solicitud : confirmacion);
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    expect(request.request.headers.get('Content-Type')).toBe('application/json');
+    request.flush(respuesta);
+    expect(next).toHaveBeenCalledExactlyOnceWith(respuesta);
+  });
+
+  it.each(['solicitar', 'confirmar'] as const)('recovery %s times out without retrying automatically', async paso => {
+    vi.useFakeTimers();
+    try {
+      const error = vi.fn();
+      const observable = paso === 'solicitar'
+        ? service.solicitarRecuperacion({ correoElectronico: 'ana@ucb.edu.bo' })
+        : service.confirmarRecuperacion({ token: 'test-only', nuevaContrasena: 'NuevaClave1!', confirmarNuevaContrasena: 'NuevaClave1!' });
+      observable.subscribe({ error });
+      const request = http.expectOne(`${APP_CONFIG.API.BASE_URL}/estudiantes/recuperar-contrasena/${paso}`);
+      await vi.advanceTimersByTimeAsync(APP_CONFIG.TIMEOUTS.API_REQUEST);
+      expect(request.cancelled).toBe(true);
+      expect(error).toHaveBeenCalledExactlyOnceWith({ codigo: 'TIEMPO_AGOTADO', estado: 0 });
+      http.expectNone(() => true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('envia POST de login con credenciales y JSON', () => {
     const credenciales = {
       correoElectronico: 'ana@ucb.edu.bo',
