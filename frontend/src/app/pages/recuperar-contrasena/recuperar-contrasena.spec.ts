@@ -10,6 +10,7 @@ import { LanguageService } from '../../services/language.service';
 import { RECUPERAR_MESSAGES as M } from '../../strings/recuperar-contrasena/recuperar-contrasena.messages';
 import { RECUPERAR_MESSAGES_EN as EN } from '../../strings/recuperar-contrasena/recuperar-contrasena-ingles.messages';
 import { RecuperarContrasena } from './recuperar-contrasena';
+import { RECUPERACION_ICONS } from './recuperacion-icons.constants';
 
 describe('HU-56 Recuperar contraseña', () => {
   let fixture: ComponentFixture<RecuperarContrasena>;
@@ -52,6 +53,18 @@ describe('HU-56 Recuperar contraseña', () => {
   afterEach(() => {
     http.verify();
     localStorage.clear();
+  });
+
+  it('renders shared brand icons and updates the language button reactively', () => {
+    expect(Array.from(root.querySelectorAll('.login__feature path'), path => path.getAttribute('d')))
+      .toEqual([RECUPERACION_ICONS.MATERIAL_BOOK, RECUPERACION_ICONS.MATERIAL_SPINE, RECUPERACION_ICONS.PROFILE_CAP, RECUPERACION_ICONS.PROFILE_BASE]);
+    const toggle = root.querySelector<HTMLButtonElement>('.login__language-toggle')!;
+    expect(toggle.textContent?.trim()).toBe('EN');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.textContent?.trim()).toBe('ES');
+    expect(toggle.getAttribute('aria-label')).toBe('Change language');
+    expect(root.querySelector('h1')?.textContent).toBe(EN.TITLE);
   });
 
   it('renderiza título, solo correo y acciones', () => {

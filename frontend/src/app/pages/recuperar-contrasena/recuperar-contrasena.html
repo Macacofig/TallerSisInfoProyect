@@ -1,7 +1,7 @@
 <div class="login">
   @if (featureToggleService.cambioIdioma()) {
     <button type="button" class="login__language-toggle" (click)="languageService.toggleLanguage()"
-      [attr.aria-label]="BRAND.TOGGLE_LANGUAGE_LABEL">{{ languageService.isEnglish() ? 'ES' : 'EN' }}</button>
+      [attr.aria-label]="BRAND.TOGGLE_LANGUAGE_LABEL">{{ idiomaBoton }}</button>
   }
   <aside class="login__marca">
 
@@ -51,13 +51,13 @@
             aria-hidden="true"
           >
             <path
-              d="M12 6.5C10.5 5.3 8.3 4.7 5 4.7v12.6c3.3 0 5.5.6 7 1.8 1.5-1.2 3.7-1.8 7-1.8V4.7c-3.3 0-5.5.6-7 1.8Z"
+              [attr.d]="ICONS.MATERIAL_BOOK"
               stroke="currentColor"
               stroke-width="1.7"
               stroke-linejoin="round"
             />
             <path
-              d="M12 6.5v12.6"
+              [attr.d]="ICONS.MATERIAL_SPINE"
               stroke="currentColor"
               stroke-width="1.7"
             />
@@ -79,13 +79,13 @@
             aria-hidden="true"
           >
             <path
-              d="M12 4 2.5 9 12 14l9.5-5L12 4Z"
+              [attr.d]="ICONS.PROFILE_CAP"
               stroke="currentColor"
               stroke-width="1.7"
               stroke-linejoin="round"
             />
             <path
-              d="M6 11.5V16c1.2 1.6 3.4 2.5 6 2.5s4.8-.9 6-2.5v-4.5M21.5 9v6"
+              [attr.d]="ICONS.PROFILE_BASE"
               stroke="currentColor"
               stroke-width="1.7"
               stroke-linecap="round"
@@ -121,20 +121,21 @@
           @if (errorGeneral(); as error) {
             <p class="login__error-general" role="alert">{{ MESSAGES[error] }}</p>
           }
+          @let errorCorreo = mensajeError('correoElectronico');
           <div class="login__campo">
             <label class="login__label" for="recuperar-correo">{{ MESSAGES.EMAIL }}</label>
             <input class="login__input" id="recuperar-correo" type="email" formControlName="correoElectronico"
               autocomplete="email" placeholder="usuario@ucb.edu.bo" required
-              [class.login__input--error]="mensajeError('correoElectronico')"
-              [attr.aria-invalid]="!!mensajeError('correoElectronico')"
-              [attr.aria-describedby]="mensajeError('correoElectronico') ? 'recuperar-correo-error' : null" />
-            @if (mensajeError('correoElectronico'); as error) {
+              [class.login__input--error]="errorCorreo"
+              [attr.aria-invalid]="!!errorCorreo"
+              [attr.aria-describedby]="descripcionCorreo" />
+            @if (errorCorreo; as error) {
               <p id="recuperar-correo-error" class="login__error">{{ error }}</p>
             }
           </div>
           <button type="submit" class="login__boton" [disabled]="enviando()">
             @if (enviando()) { <span class="login__spinner" aria-hidden="true"></span> }
-            <span aria-live="polite">{{ enviando() ? MESSAGES.LOADING : MESSAGES.SUBMIT }}</span>
+            <span aria-live="polite">{{ textoBoton }}</span>
           </button>
         </form>
       }

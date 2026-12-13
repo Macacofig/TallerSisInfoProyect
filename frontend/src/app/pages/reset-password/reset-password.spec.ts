@@ -9,6 +9,7 @@ import { LanguageService } from '../../services/language.service';
 import { RECUPERAR_MESSAGES as M } from '../../strings/recuperar-contrasena/recuperar-contrasena.messages';
 import { RECUPERAR_MESSAGES_EN as EN } from '../../strings/recuperar-contrasena/recuperar-contrasena-ingles.messages';
 import { ResetPassword } from './reset-password';
+import { RECUPERACION_ICONS } from '../recuperar-contrasena/recuperacion-icons.constants';
 
 describe('HU-56 Restablecer contraseña', () => {
   let fixture: ComponentFixture<ResetPassword>;
@@ -54,6 +55,28 @@ describe('HU-56 Restablecer contraseña', () => {
   afterEach(() => {
     http.verify();
     localStorage.clear();
+  });
+
+  it('preserves SVG paths, localized toggle labels and per-field accessible descriptions', () => {
+    expect(Array.from(root.querySelectorAll('.login__feature path'), path => path.getAttribute('d')))
+      .toEqual([RECUPERACION_ICONS.MATERIAL_BOOK, RECUPERACION_ICONS.MATERIAL_SPINE, RECUPERACION_ICONS.PROFILE_CAP, RECUPERACION_ICONS.PROFILE_BASE]);
+    const toggle = root.querySelector<HTMLButtonElement>('.login__language-toggle')!;
+    expect(toggle.textContent?.trim()).toBe('EN');
+    toggle.click();
+    component.formulario.markAllAsTouched();
+    fixture.detectChanges();
+    expect(toggle.textContent?.trim()).toBe('ES');
+    expect(root.querySelector('#nuevaContrasena')?.getAttribute('aria-describedby')).toBe('password-hint nuevaContrasena-error');
+    expect(root.querySelector('#confirmarNuevaContrasena')?.getAttribute('aria-describedby')).toBe('confirmarNuevaContrasena-error');
+    const visibility = root.querySelector<HTMLButtonElement>('.login__mostrar-contrasena')!;
+    expect(visibility.getAttribute('aria-label')).toBe('Show password: ' + EN.PASSWORD);
+    expect(visibility.querySelector('path')?.getAttribute('d')).toBe(RECUPERACION_ICONS.PASSWORD_HIDDEN);
+    visibility.click();
+    fixture.detectChanges();
+    expect(visibility.querySelector('path')?.getAttribute('d')).toBe(RECUPERACION_ICONS.PASSWORD_VISIBLE);
+    expect(visibility.querySelector('circle')?.getAttribute('r')).toBe('3');
+    expect(visibility.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(visibility.getAttribute('aria-label')).toBe('Hide password: ' + EN.PASSWORD);
   });
 
   it('renderiza título, dos campos y acciones', () => {

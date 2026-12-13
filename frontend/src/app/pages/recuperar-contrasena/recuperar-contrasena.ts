@@ -11,6 +11,8 @@ import { LOGIN_MESSAGES } from '../../strings/login/login.messages';
 import { LOGIN_MESSAGES_EN } from '../../strings/login/login-ingles.messages';
 import { RECUPERAR_MESSAGES } from '../../strings/recuperar-contrasena/recuperar-contrasena.messages';
 import { RECUPERAR_MESSAGES_EN } from '../../strings/recuperar-contrasena/recuperar-contrasena-ingles.messages';
+import { mapearErrorRecuperacion } from '../../utils/recuperacion-error.utils';
+import { RECUPERACION_ICONS } from './recuperacion-icons.constants';
 
 type Campo = 'correoElectronico';
 type Mensaje = keyof typeof RECUPERAR_MESSAGES;
@@ -28,9 +30,18 @@ export class RecuperarContrasena {
   private readonly fb = inject(NonNullableFormBuilder);
   readonly languageService = inject(LanguageService);
   readonly featureToggleService = inject(FeatureToggleService);
+  readonly ICONS = RECUPERACION_ICONS;
   readonly enviando = signal(false);
   readonly exito = signal(false);
   readonly errorGeneral = signal<Mensaje | null>(null);
+  get idiomaBoton(): string {
+    return this.languageService.isEnglish() ? 'ES' : 'EN';
+  }
+
+  get textoBoton(): string {
+    return this.enviando() ? this.MESSAGES.LOADING : this.MESSAGES.SUBMIT;
+  }
+
   get MESSAGES() {
     return this.languageService.getMessages(RECUPERAR_MESSAGES, RECUPERAR_MESSAGES_EN);
   }
@@ -47,6 +58,10 @@ export class RecuperarContrasena {
     if (!control.touched) return null;
     if (control.hasError('required')) return this.MESSAGES.REQUIRED_EMAIL;
     return control.invalid ? this.MESSAGES.INVALID_EMAIL : null;
+  }
+
+  get descripcionCorreo(): string | null {
+    return this.mensajeError('correoElectronico') ? 'recuperar-correo-error' : null;
   }
 
   enviar(): void {
@@ -69,10 +84,12 @@ export class RecuperarContrasena {
         },
         error: (error: ErrorAuth) => {
           this.enviando.set(false);
-          this.errorGeneral.set(error.estado === 400 ? 'VALIDATION'
-            : error.codigo === 'SIN_CONEXION' ? 'CONNECTION'
-            : error.codigo === 'TIEMPO_AGOTADO' ? 'TIMEOUT' : 'SERVER');
+          this.errorGeneral.set(this.obtenerMensajeError(error));
         },
       });
+  }
+
+  private obtenerMensajeError(error: ErrorAuth): Mensaje {
+    return mapearErrorRecuperacion(error);
   }
 }
