@@ -11,6 +11,7 @@ import { RecuperarContrasena } from './pages/recuperar-contrasena/recuperar-cont
 import { Perfil } from './pages/perfil/perfil';
 import { MiActividadComponent } from './pages/mi-actividad/mi-actividad.component';
 import { MisMateriales } from './pages/mis-materiales/mis-materiales';
+import { MateriasAprobadasComponent } from './pages/materias-aprobadas/materias-aprobadas.component';
 import { HorariosComponent } from './pages/horarios/horarios.component';
 import { authGuard } from './guards/auth.guard';
 import { materiasTreeGuard } from './guards/materias-tree.guard';
@@ -91,6 +92,12 @@ export const routes: Routes = [
   {
     path: 'mis-materiales',
     component: MisMateriales,
+    canActivate: [authGuard]
+  },
+
+  {
+    path: 'materias-aprobadas',
+    component: MateriasAprobadasComponent,
     canActivate: [authGuard]
   },
 
