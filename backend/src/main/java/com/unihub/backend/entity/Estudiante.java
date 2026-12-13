@@ -45,6 +45,21 @@ public class Estudiante {
     @Column(name = "materias_aprobadas", nullable = false, columnDefinition = "text[]")
     private List<String> materiasAprobadas = new ArrayList<>();
 
+    @Column(nullable = false)
+    private Long passwordRecoveryVersion = 0L;
+
+    public Long getPasswordRecoveryVersion() {
+        return passwordRecoveryVersion;
+    }
+
+    public void incrementarPasswordRecoveryVersion() {
+        if (passwordRecoveryVersion == null) {
+            passwordRecoveryVersion = 0L;
+        }
+
+        passwordRecoveryVersion++;
+    }
+
     protected Estudiante() {
     }
 

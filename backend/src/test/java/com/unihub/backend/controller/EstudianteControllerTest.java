@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-
+import com.unihub.backend.dto.estudiante.SolicitarRecuperacionRequest;
 @WebMvcTest(EstudianteController.class)
 @TestPropertySource(properties = "app.security.jwt-middleware.enabled=false")
 class EstudianteControllerTest {
@@ -327,63 +327,77 @@ class EstudianteControllerTest {
     }
 
     @Test
-    void deberiaRecuperarContrasena() throws Exception {
-        when(estudianteService.recuperarContrasena(any())).thenReturn(new EstudianteResponse(
-                1L, "Ana Pérez", "71234567", "ana@ucb.edu.bo", "Ingeniería de Sistemas"
-        ));
+    void deberiaSolicitarRecuperacionDeContrasena() throws Exception {
 
-        mockMvc.perform(post("/api/estudiantes/recuperar-contrasena")
+        mockMvc.perform(post("/api/estudiantes/recuperar-contrasena/solicitar")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(cuerpoRecuperacion("ana@ucb.edu.bo", "NuevaClave1!", "NuevaClave1!")))
+                        .content("""
+                            {
+                                "correoElectronico": "ana@ucb.edu.bo"
+                            }
+                        """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.correoElectronico").value("ana@ucb.edu.bo"))
-                .andExpect(jsonPath("$.contrasena").doesNotExist());
+                .andExpect(jsonPath("$.mensaje")
+                        .value("Si el correo está registrado, recibirás un enlace de recuperación."));
 
-        verify(estudianteService).recuperarContrasena(any());
+        verify(estudianteService).solicitarRecuperacion(
+                any(SolicitarRecuperacionRequest.class)
+        );
+    }
+
+    @Test
+    void deberiaConfirmarRecuperacionDeContrasena() throws Exception {
+
+        mockMvc.perform(post("/api/estudiantes/recuperar-contrasena/confirmar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "token": "token-de-prueba",
+                                "nuevaContrasena": "NuevaClave1!",
+                                "confirmarNuevaContrasena": "NuevaClave1!"
+                            }
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensaje")
+                        .value("La contraseña se ha actualizado correctamente."));
+
+        verify(estudianteService).confirmarRecuperacion(any());
     }
 
     @Test
     void deberiaResponder400CuandoLasContrasenasNoCoinciden() throws Exception {
-        doThrow(new BadRequestException("Las contraseñas no coinciden"))
-                .when(estudianteService).recuperarContrasena(any());
 
-        mockMvc.perform(post("/api/estudiantes/recuperar-contrasena")
+        doThrow(new BadRequestException("Las contraseñas no coinciden"))
+                .when(estudianteService).confirmarRecuperacion(any());
+
+        mockMvc.perform(post("/api/estudiantes/recuperar-contrasena/confirmar")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(cuerpoRecuperacion("ana@ucb.edu.bo", "NuevaClave1!", "OtraClave1!")))
+                        .content("""
+                            {
+                                "token": "token-de-prueba",
+                                "nuevaContrasena": "NuevaClave1!",
+                                "confirmarNuevaContrasena": "OtraClave1!"
+                            }
+                        """))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string("Las contraseñas no coinciden"));
     }
 
     @Test
-    void deberiaResponder404CuandoElCorreoNoEstaRegistrado() throws Exception {
-        doThrow(new ResourceNotFoundException("El correo electrónico no está registrado"))
-                .when(estudianteService).recuperarContrasena(any());
-
-        mockMvc.perform(post("/api/estudiantes/recuperar-contrasena")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(cuerpoRecuperacion("noexiste@ucb.edu.bo", "NuevaClave1!", "NuevaClave1!")))
-                .andExpect(status().isNotFound())
-                .andExpect(content().string("El correo electrónico no está registrado"));
-    }
-
-    @Test
     void deberiaRechazarRecuperacionConContrasenaDebil() throws Exception {
-        mockMvc.perform(post("/api/estudiantes/recuperar-contrasena")
+
+        mockMvc.perform(post("/api/estudiantes/recuperar-contrasena/confirmar")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(cuerpoRecuperacion("ana@ucb.edu.bo", "debil", "debil")))
+                        .content("""
+                            {
+                                "token": "token-de-prueba",
+                                "nuevaContrasena": "debil",
+                                "confirmarNuevaContrasena": "debil"
+                            }
+                        """))
                 .andExpect(status().isBadRequest());
 
-        verify(estudianteService, never()).recuperarContrasena(any());
-    }
-
-    private String cuerpoRecuperacion(String correo, String nuevaContrasena, String confirmarContrasena) {
-        return """
-            {
-                "correoElectronico": "%s",
-                "nuevaContrasena": "%s",
-                "confirmarNuevaContrasena": "%s"
-            }
-        """.formatted(correo, nuevaContrasena, confirmarContrasena);
+        verify(estudianteService, never()).confirmarRecuperacion(any());
     }
 
     private String cuerpo(String contrasena) {
