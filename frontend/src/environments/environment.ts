@@ -15,10 +15,10 @@ function sinBarraFinal(valor: string): string {
 export const ENV = {
   /** Backend remoto, sin /api. */
   BACKEND_URL: sinBarraFinal(
-    import.meta.env.BACKEND_URL || BACKEND_URL_POR_DEFECTO
+    import.meta.env?.BACKEND_URL || BACKEND_URL_POR_DEFECTO
   ),
   /** Backend local que se comprueba al abrir el frontend desde localhost. */
   LOCAL_BACKEND_URL: sinBarraFinal(
-    import.meta.env.LOCAL_BACKEND_URL || LOCAL_BACKEND_URL_POR_DEFECTO
+    import.meta.env?.LOCAL_BACKEND_URL || LOCAL_BACKEND_URL_POR_DEFECTO
   ),
 };
