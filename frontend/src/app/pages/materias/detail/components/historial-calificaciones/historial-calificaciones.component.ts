@@ -1,5 +1,9 @@
-﻿import {
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription, timeout } from 'rxjs';
+import { APP_CONFIG } from '../../../../../config/app-config';
+import {
   ChangeDetectorRef,
+  DestroyRef,
   Component,
   Input,
   OnChanges,
@@ -50,6 +54,9 @@ type HistorialMessageKey = keyof typeof MESSAGES;
 })
 export class HistorialCalificacionesComponent
   implements OnChanges {
+
+  private readonly destroyRef = inject(DestroyRef);
+  private consulta?: Subscription;
 
   private readonly languageService = inject(LanguageService);
 
@@ -192,6 +199,7 @@ export class HistorialCalificacionesComponent
   }
 
   private cargarHistorial(): void {
+    this.consulta?.unsubscribe();
 
     this.cargando =
       true;
@@ -210,6 +218,7 @@ export class HistorialCalificacionesComponent
               gestion
             )
             .pipe(
+              timeout(APP_CONFIG.TIMEOUTS.API_REQUEST),
 
               map(
                 (
@@ -232,12 +241,16 @@ export class HistorialCalificacionesComponent
             )
       );
 
-    forkJoin(
+    this.consulta = forkJoin(
       consultas
     )
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
 
         next: (resultados) => {
+          if (resultados.every(resultado => resultado.promedios === null)) {
+            this.error = 'CALIFICATION_HISTORY_LOAD_ERROR';
+          }
 
           this.datos =
             resultados

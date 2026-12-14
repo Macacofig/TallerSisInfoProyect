@@ -1,3 +1,6 @@
+@if (routeLoading.loading() || routeLoading.failed()) {
+  <app-loading-state class="route-feedback" [failed]="routeLoading.failed()" [retryUrl]="routeLoading.retryUrl()" />
+}
 @if (mostrarLayout()) {
   <div class="app-shell">
     <app-sidebar></app-sidebar>

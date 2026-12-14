@@ -35,7 +35,15 @@
     @if (pestanaActiva === 'solicitudes-ayudantes') {
       <app-solicitudes-ayudante-admin />
     } @else if (pestanaActiva === 'material-pendiente') {
-      <app-material-pendiente />
+      @defer (when pestanaActiva === 'material-pendiente') {
+        <app-material-pendiente />
+      } @placeholder {
+        <app-loading-state />
+      } @loading (after 100ms; minimum 200ms) {
+        <app-loading-state />
+      } @error {
+        <app-loading-state [failed]="true" />
+      }
     } @else {
       <p class="admin-page__placeholder">{{ mensajes.PLACEHOLDERS.REPORTES }}</p>
     }
