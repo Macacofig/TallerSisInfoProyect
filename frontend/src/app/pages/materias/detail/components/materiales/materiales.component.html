@@ -81,6 +81,9 @@
         </article>
       }
     </div>
+    @if (hayMasMateriales()) {
+      <button type="button" (click)="mostrarMasMateriales()">{{ MESSAGES.MATERIAL_SHOW_MORE }}</button>
+    }
   }
 
   @if (mensajeAccion()) {

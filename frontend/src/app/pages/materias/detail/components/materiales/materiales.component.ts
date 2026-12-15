@@ -21,6 +21,8 @@ import { MESSAGES } from '../../../../../strings/materias/materias.messages';
 import { MESSAGES_EN } from '../../../../../strings/materias/materias-ingles.messages';
 import { AgregarMaterialModalComponent } from './agregar-material-modal/agregar-material-modal.component';
 
+import { MATERIAL_BATCH_SIZE } from '../../../../../config/progressive-rendering';
+
 export interface MaterialAcademico {
   id: string;
   linkMaterial: string;
@@ -70,7 +72,13 @@ export class MaterialesComponent implements OnInit {
   readonly docentes = computed(() => this.opciones('docente'));
   readonly semestres = computed(() => this.opciones('semestre'));
   readonly tipos = computed(() => this.opciones('tipo'));
-  readonly materialesVisibles = computed(() => this.materiales());
+  readonly cantidadVisible = signal(MATERIAL_BATCH_SIZE);
+  readonly materialesVisibles = computed(() => this.materiales().slice(0, this.cantidadVisible()));
+  readonly hayMasMateriales = computed(() => this.materialesVisibles().length < this.materiales().length);
+
+  mostrarMasMateriales(): void {
+    this.cantidadVisible.update((cantidad) => cantidad + MATERIAL_BATCH_SIZE);
+  }
 
   private readonly sincronizarDialogo = effect(() => {
     const dialogo = this.dialogoVistaPrevia()?.nativeElement;
@@ -101,6 +109,7 @@ export class MaterialesComponent implements OnInit {
             const materiales = respuesta
               .filter(material => material.estado === 'ACTIVO')
               .map(material => this.mapearMaterial(material));
+            this.cantidadVisible.set(MATERIAL_BATCH_SIZE);
             this.materiales.set(materiales);
             if (catalogoCompleto) this.catalogo.set(materiales);
           }),

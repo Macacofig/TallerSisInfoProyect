@@ -78,6 +78,25 @@ describe('MaterialesComponent', () => {
     fixture.detectChanges();
   };
 
+  it('paginates large received collections in the DOM without another request', () => {
+    const component = fixture.componentInstance;
+    const example = component.materiales()[0];
+    component.materiales.set(Array.from({ length: 30 }, (_, index) => ({ ...example, id: String(index), titulo: 'Material ' + index })));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.material-card')).toHaveLength(12);
+    const requests = api.obtenerMateriales.mock.calls.length;
+    const button = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+      .find(button => button.textContent?.includes(MESSAGES.MATERIAL_SHOW_MORE));
+    button?.click(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.material-card')).toHaveLength(24);
+    component.mostrarMasMateriales(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.material-card')).toHaveLength(30);
+    expect(component.hayMasMateriales()).toBe(false);
+    expect(api.obtenerMateriales.mock.calls.length).toBe(requests);
+    component.recargarMateriales(); fixture.detectChanges();
+    expect(component.cantidadVisible()).toBe(12);
+  });
+
   beforeEach(async () => {
     api.obtenerMateriales.mockClear();
     api.descargarMaterial.mockReset();
