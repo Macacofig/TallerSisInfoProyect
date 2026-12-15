@@ -108,6 +108,7 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
                         || "/api/estudiantes/login".equals(path)
                         || "/api/estudiantes/recuperar-contrasena/solicitar".equals(path)
                         || "/api/estudiantes/recuperar-contrasena/confirmar".equals(path)
+                        || "/api/resumen-materias/actualizar".equals(path)
                         || path.startsWith("/api/horarios/")
                         || "/api/horarios-materia".equals(path)
                         || "/api/material/subir".equals(path)
