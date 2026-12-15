@@ -2,9 +2,7 @@
          [attr.aria-label]="mensajes.SECTION_LABEL"
          [attr.aria-busy]="cargando || idEnProceso !== null">
   @if (cargando) {
-    <p class="solicitudes-admin__notice" role="status">
-      {{ mensajes.LOADING }}
-    </p>
+    <app-loading-state variant="cards" [count]="3" [label]="mensajes.LOADING" />
   } @else if (errorCarga) {
     <p class="solicitudes-admin__notice solicitudes-admin__notice--error" role="alert">
       {{ errorCarga }}

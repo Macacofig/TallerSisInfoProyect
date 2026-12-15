@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { LOADING_STATE_TEMPLATE, LOADING_STATE_STYLES } from '../../strings/loading-state';
 import { LanguageService } from '../../services/language.service';
 import { LOADING_MESSAGES, LOADING_MESSAGES_EN } from '../../strings/loading.messages';
@@ -9,6 +9,11 @@ import { LOADING_MESSAGES, LOADING_MESSAGES_EN } from '../../strings/loading.mes
   styles: LOADING_STATE_STYLES,
 })
 export class LoadingState {
+  readonly variant = input<'cards' | 'tree' | 'table' | 'chart' | 'lines'>('cards');
+  readonly count = input(3);
+  readonly label = input<string | null>(null);
+  readonly items = computed(() => Array.from({ length: this.count() }, (_, index) => index));
+  readonly columns = [0, 1, 2, 3, 4, 5];
   readonly failed = input(false);
   readonly retryUrl = input<string | null>(null);
   private readonly language = inject(LanguageService);

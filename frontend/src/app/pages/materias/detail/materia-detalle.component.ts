@@ -1,6 +1,7 @@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { timeout } from 'rxjs';
 import { APP_CONFIG } from '../../../config/app-config';
+import { MATERIAL_BATCH_SIZE } from '../../../config/progressive-rendering';
 import { LoadingState } from '../../../components/loading-state/loading-state';
 import {
   ChangeDetectorRef,
@@ -113,6 +114,7 @@ type MateriaDetailMessageKey = keyof typeof MESSAGES;
   styleUrl: './materia-detalle.component.css'
 })
 export class MateriaDetalleComponent implements OnInit {
+  readonly initialMaterialBatchSize = MATERIAL_BATCH_SIZE;
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly languageService = inject(LanguageService);

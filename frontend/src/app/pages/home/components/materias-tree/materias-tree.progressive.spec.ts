@@ -105,6 +105,19 @@ describe('Home tree progressive DOM', () => {
     fixture.destroy(); expect(response.observed).toBe(false);
   });
 
+  it('shows eight structural skeletons while the curriculum HTTP response is pending', () => {
+    const response = new Subject<MateriaTree[]>();
+    service.obtenerMaterias.mockReturnValueOnce(response);
+    component.seleccionarCarrera('Sistemas'); fixture.detectChanges();
+    const skeleton = fixture.nativeElement.querySelector('[data-skeleton="tree"]');
+    expect(skeleton.querySelectorAll('.skeleton-item')).toHaveLength(8);
+    expect(fixture.nativeElement.querySelector('.tree-feedback')).toBeNull();
+    expect(skeleton.closest('[role="status"]').getAttribute('aria-busy')).toBe('true');
+    response.next(subjects); response.complete(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-skeleton="tree"]')).toBeNull();
+    expect(cards()).toHaveLength(8); expect(pending()).toHaveLength(40);
+  });
+
   it('clears the former career immediately and cancels obsolete responses', () => {
     const old = new Subject<MateriaTree[]>(); const next = new Subject<MateriaTree[]>();
     service.obtenerMaterias.mockReturnValueOnce(old).mockReturnValueOnce(next);

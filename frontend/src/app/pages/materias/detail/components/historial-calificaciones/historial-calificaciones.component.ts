@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../../../components/loading-state/loading-state';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, timeout } from 'rxjs';
 import { APP_CONFIG } from '../../../../../config/app-config';
@@ -48,7 +49,7 @@ type HistorialMessageKey = keyof typeof MESSAGES;
 @Component({
   selector: 'app-historial-calificaciones',
   standalone: true,
-  imports: [],
+  imports: [LoadingState],
   templateUrl: './historial-calificaciones.component.html',
   styleUrl: './historial-calificaciones.component.css'
 })

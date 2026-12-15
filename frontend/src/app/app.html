@@ -1,5 +1,5 @@
 @if (routeLoading.loading() || routeLoading.failed()) {
-  <app-loading-state class="route-feedback" [failed]="routeLoading.failed()" [retryUrl]="routeLoading.retryUrl()" />
+  <app-loading-state variant="lines" [count]="2" class="route-feedback" [failed]="routeLoading.failed()" [retryUrl]="routeLoading.retryUrl()" />
 }
 @if (mostrarLayout()) {
   <div class="app-shell">

@@ -1,56 +1,90 @@
 export const LOADING_STATE_TEMPLATE = `
-    @if (failed()) {
-      <section role="alert">
-        <p>{{ messages.ERROR }}</p>
-        <button type="button" (click)="reload()">{{ messages.RELOAD }}</button>
-      </section>
-    } @else {
-      <section role="status" aria-live="polite" aria-busy="true">
-        <p>{{ messages.LOADING }}</p>
-        <div class="skeleton" aria-hidden="true"></div>
-        <div class="skeleton short" aria-hidden="true"></div>
-      </section>
-    }
-  `;
+  @if (failed()) {
+    <section role="alert">
+      <p>{{ messages.ERROR }}</p>
+      <button type="button" (click)="reload()">{{ messages.RELOAD }}</button>
+    </section>
+  } @else {
+    <section role="status" aria-live="polite" aria-busy="true">
+      <span class="visually-hidden">{{ label() ?? messages.LOADING }}</span>
+      <div [class]="'loading-skeleton loading-skeleton--' + variant()"
+           [attr.data-skeleton]="variant()" aria-hidden="true">
+        @for (item of items(); track item) {
+          <div class="skeleton-item">
+            @if (variant() === 'table') {
+              @for (column of columns; track column) {
+                <span class="skeleton"></span>
+              }
+            } @else if (variant() === 'chart') {
+              <span class="skeleton skeleton-heading"></span>
+              <div class="skeleton-chart">
+                @for (column of columns; track column) {
+                  <span class="skeleton skeleton-bar"></span>
+                }
+              </div>
+            } @else {
+              <span class="skeleton skeleton-heading"></span>
+              <span class="skeleton"></span>
+              @if (variant() === 'cards') {
+                <span class="skeleton short"></span>
+                <span class="skeleton skeleton-action"></span>
+              }
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+`;
 
 export const LOADING_STATE_STYLES = `
-    :host {
-      display: block;
-      min-width: 0;
-    }
-    section {
-      box-sizing: border-box;
-      min-height: 10rem;
-      padding: 1rem;
-      overflow-wrap: anywhere;
-    }
-    .skeleton {
-      height: 1.2rem;
-      margin: 1rem 0;
-      border-radius: 0.4rem;
-      background: #ddd5f0;
-      animation: pulse 1.5s ease-in-out infinite alternate;
-    }
-    .short {
-      width: 65%;
-    }
-    button {
-      font: inherit;
-      padding: 0.6rem 1rem;
-      cursor: pointer;
-    }
-    button:focus-visible {
-      outline: 3px solid #7353ba;
-      outline-offset: 3px;
-    }
-    @keyframes pulse {
-      to {
-        opacity: 0.45;
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .skeleton {
-        animation: none;
-      }
-    }
-  `;
+  :host { display: block; min-width: 0; }
+  section { box-sizing: border-box; overflow-wrap: anywhere; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  .loading-skeleton { display: grid; gap: 1rem; }
+  .loading-skeleton--cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 24rem));
+  }
+  .skeleton-item { min-width: 0; box-sizing: border-box; }
+  .loading-skeleton--cards .skeleton-item,
+  .loading-skeleton--tree .skeleton-item {
+    padding: 1rem; border: 1px solid #dbe5ef; border-radius: .6rem; background: #fff;
+  }
+  .loading-skeleton--cards .skeleton-item { min-height: 13rem; }
+  .loading-skeleton--tree {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    min-height: min(68vh, 48rem); padding: 1rem;
+    background: #f4f7fb; align-content: start; box-sizing: border-box;
+  }
+  .loading-skeleton--tree .skeleton-item { height: 86px; }
+  .loading-skeleton--table .skeleton-item {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1rem; padding: 1rem; border-bottom: 1px solid #dbe5ef;
+  }
+  .loading-skeleton--chart .skeleton-item { min-height: 280px; padding: 1rem; }
+  .loading-skeleton--lines .skeleton-item { min-height: 3.5rem; }
+  .skeleton {
+    display: block; height: .9rem; margin: .75rem 0; border-radius: .4rem;
+    background: #e2e8f0; animation: pulse 1.5s ease-in-out infinite alternate;
+  }
+  .skeleton-heading { width: 70%; height: 1.2rem; }
+  .short { width: 65%; }
+  .skeleton-action { width: 40%; height: 2.5rem; margin-top: 1.5rem; }
+  .skeleton-chart {
+    display: flex; align-items: end; gap: 6%; height: 200px;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  .skeleton-bar { flex: 1; height: 55%; margin: 0; }
+  .skeleton-bar:nth-child(even) { height: 80%; }
+  button { font: inherit; padding: .6rem 1rem; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #064bad; outline-offset: 3px; }
+  @keyframes pulse { to { opacity: .45; } }
+  @media (max-width: 48rem) {
+    .loading-skeleton--tree { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 16rem; }
+    .loading-skeleton--table .skeleton-item { gap: .5rem; padding: .75rem .25rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+`;

@@ -38,9 +38,9 @@
       @defer (when pestanaActiva === 'material-pendiente') {
         <app-material-pendiente />
       } @placeholder {
-        <app-loading-state />
-      } @loading (after 100ms; minimum 200ms) {
-        <app-loading-state />
+        <app-loading-state variant="table" />
+      } @loading {
+        <app-loading-state variant="table" />
       } @error {
         <app-loading-state [failed]="true" />
       }

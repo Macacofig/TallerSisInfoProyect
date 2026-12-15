@@ -80,6 +80,7 @@ describe('AdminComponent', () => {
     const [block] = await fixture.getDeferBlocks();
     await block.render(DeferBlockState.Placeholder);
     expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-skeleton="table"]')).not.toBeNull();
     await block.render(DeferBlockState.Loading);
     expect(fixture.nativeElement.querySelector('[aria-busy="true"]')).not.toBeNull();
     await block.render(DeferBlockState.Error);

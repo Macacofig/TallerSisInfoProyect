@@ -18,9 +18,7 @@
 
   @if (cargando) {
 
-    <p class="estado">
-      {{ mensajes.CALIFICATION_HISTORY_LOADING }}
-    </p>
+    <app-loading-state variant="chart" [count]="1" [label]="mensajes.CALIFICATION_HISTORY_LOADING" />
 
   } @else if (error) {
 

@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../../components/loading-state/loading-state';
 import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
@@ -70,7 +71,7 @@ const MOBILE_MAP_SCALE_MAX = 2.5;
 @Component({
   selector: 'app-materias-tree',
   standalone: true,
-  imports: [CommonModule, ViewportPendingDirective],
+  imports: [LoadingState, CommonModule, ViewportPendingDirective],
   templateUrl: './materias-tree.component.html',
   styleUrl: './materias-tree.component.css',
 })
@@ -83,6 +84,7 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   @ViewChild('treeViewport') private viewport?: ElementRef<HTMLDivElement>;
   private manualZoom = true;
   private materiasSubscription?: Subscription;
+  readonly initialBatchSize = INITIAL_SUBJECT_BATCH_SIZE;
   readonly presentedSubjects = signal<ReadonlySet<string>>(new Set());
   readonly progressiveActivated = signal(false);
 

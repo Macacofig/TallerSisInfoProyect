@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../../../components/loading-state/loading-state';
 import {
   Component,
   computed,
@@ -39,7 +40,7 @@ export interface MaterialAcademico {
   standalone: true,
   templateUrl: './materiales.component.html',
   styleUrl: './materiales.component.css',
-  imports: [AgregarMaterialModalComponent]
+  imports: [LoadingState, AgregarMaterialModalComponent]
 })
 export class MaterialesComponent implements OnInit {
   private readonly api = inject(ApiService);
@@ -72,6 +73,7 @@ export class MaterialesComponent implements OnInit {
   readonly docentes = computed(() => this.opciones('docente'));
   readonly semestres = computed(() => this.opciones('semestre'));
   readonly tipos = computed(() => this.opciones('tipo'));
+  readonly initialBatchSize = MATERIAL_BATCH_SIZE;
   readonly cantidadVisible = signal(MATERIAL_BATCH_SIZE);
   readonly materialesVisibles = computed(() => this.materiales().slice(0, this.cantidadVisible()));
   readonly hayMasMateriales = computed(() => this.materialesVisibles().length < this.materiales().length);

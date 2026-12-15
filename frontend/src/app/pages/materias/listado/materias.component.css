@@ -256,15 +256,6 @@ h1 { margin: 0 0 0.75rem; font-size: clamp(2rem, 4vw, 3rem); }
 .materias-page__message h2 { margin: 0 0 0.75rem; font-size: 1.4rem; }
 .materias-page__message p { color: #5d6f88; line-height: 1.6; }
 .materias-page__message .materia-button { width: auto; margin-top: 0.5rem; }
-.materias-page__spinner {
-  display: inline-block;
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 0.1875rem solid #dfebfa;
-  border-top-color: #064bad;
-  border-radius: 50%;
-  animation: girar 0.8s linear infinite;
-}
 
 .materias-pagination {
   display: flex;
@@ -292,8 +283,6 @@ h1 { margin: 0 0 0.75rem; font-size: clamp(2rem, 4vw, 3rem); }
 .materias-pagination button:disabled { cursor: not-allowed; opacity: 0.5; }
 .materias-pagination button:focus-visible { outline: 0.1875rem solid #e5ac20; outline-offset: 0.125rem; }
 .materias-pagination__status { flex-basis: 100%; color: #5d6f88; text-align: center; }
-@keyframes girar { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .materias-page__spinner { animation: none; } }
 
 .materia-detalle {
   width: min(32rem, calc(100% - 2rem));

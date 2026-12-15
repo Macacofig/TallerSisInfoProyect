@@ -2,9 +2,7 @@
 
   @if (cargando) {
 
-    <p>
-      {{ mensajes.MATERIA_DETAIL_LOADING }}
-    </p>
+    <app-loading-state variant="lines" [count]="2" [label]="mensajes.MATERIA_DETAIL_LOADING" />
 
   }
 
@@ -119,9 +117,7 @@
 
       @if (cargandoGestiones) {
 
-        <p class="estado-carga">
-          {{ mensajes.CALIFICATION_MANAGEMENTS_LOADING }}
-        </p>
+        <app-loading-state variant="lines" [count]="1" [label]="mensajes.CALIFICATION_MANAGEMENTS_LOADING" />
 
       } @else if (errorGestiones) {
 
@@ -140,9 +136,7 @@
 
       @if (cargandoPromedios) {
 
-        <p class="estado-carga">
-          {{ mensajes.CALIFICATION_DATA_LOADING }}
-        </p>
+        <app-loading-state variant="cards" [count]="3" [label]="mensajes.CALIFICATION_DATA_LOADING" />
 
       } @else if (errorPromedios) {
 
@@ -219,9 +213,9 @@
         @defer (on viewport) {
           <app-calificacion-graficos [promedios]="promediosMostrados" [contexto]="contextoPromedios" />
         } @placeholder {
-          <app-loading-state />
-        } @loading (after 100ms; minimum 200ms) {
-          <app-loading-state />
+          <app-loading-state variant="chart" [count]="1" />
+        } @loading {
+          <app-loading-state variant="chart" [count]="1" />
         } @error {
           <app-loading-state [failed]="true" />
         }
@@ -243,9 +237,9 @@
         @defer (on viewport) {
           <app-historial-calificaciones [gestiones]="gestiones" />
         } @placeholder {
-          <app-loading-state />
-        } @loading (after 100ms; minimum 200ms) {
-          <app-loading-state />
+          <app-loading-state variant="chart" [count]="1" />
+        } @loading {
+          <app-loading-state variant="chart" [count]="1" />
         } @error {
           <app-loading-state [failed]="true" />
         }
@@ -258,7 +252,7 @@
           <app-docentes [materia]="materia" />
         } @placeholder {
           <app-loading-state />
-        } @loading (after 100ms; minimum 200ms) {
+        } @loading {
           <app-loading-state />
         } @error {
           <app-loading-state [failed]="true" />
@@ -267,9 +261,9 @@
         @defer (when seccionActiva === 'material') {
           <app-materiales [idMateria]="materia?.id ?? 0" />
         } @placeholder {
-          <app-loading-state />
-        } @loading (after 100ms; minimum 200ms) {
-          <app-loading-state />
+          <app-loading-state [count]="initialMaterialBatchSize" />
+        } @loading {
+          <app-loading-state [count]="initialMaterialBatchSize" />
         } @error {
           <app-loading-state [failed]="true" />
         }
@@ -282,7 +276,7 @@
           ></app-ayudantes>
         } @placeholder {
           <app-loading-state />
-        } @loading (after 100ms; minimum 200ms) {
+        } @loading {
           <app-loading-state />
         } @error {
           <app-loading-state [failed]="true" />

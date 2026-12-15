@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, HttpHeaders, HttpResponse } from '@angular/common/http';
-import { NEVER, of, throwError } from 'rxjs';
+import { NEVER, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { MaterialResponse } from '../../../../../models/material.model';
@@ -95,6 +95,17 @@ describe('MaterialesComponent', () => {
     expect(api.obtenerMateriales.mock.calls.length).toBe(requests);
     component.recargarMateriales(); fixture.detectChanges();
     expect(component.cantidadVisible()).toBe(12);
+  });
+
+  it('represents twelve pending materials with cards rather than a visible loading paragraph', () => {
+    const response = new Subject<MaterialResponse[]>();
+    api.obtenerMateriales.mockReturnValueOnce(response);
+    fixture.componentInstance.recargarMateriales(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('[data-skeleton="cards"] .skeleton-item')).toHaveLength(12);
+    expect(fixture.nativeElement.querySelector('.materiales__estado')).toBeNull();
+    response.next(MATERIALES); response.complete(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-skeleton]')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.material-card')).toHaveLength(4);
   });
 
   beforeEach(async () => {
