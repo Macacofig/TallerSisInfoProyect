@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../components/loading-state/loading-state';
 import {
   Component,
   computed,
@@ -32,7 +33,7 @@ interface ConfirmacionSolicitudMaterial {
 @Component({
   selector: 'app-material-pendiente',
   standalone: true,
-  imports: [ConfirmationDialogComponent],
+  imports: [LoadingState, ConfirmationDialogComponent],
   templateUrl: './material-pendiente.component.html',
   styleUrl: './material-pendiente.component.css',
 })

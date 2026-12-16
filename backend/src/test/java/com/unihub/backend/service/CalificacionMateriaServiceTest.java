@@ -4,6 +4,7 @@ import com.unihub.backend.dto.calificacion.CalificacionMateriaRequest;
 import com.unihub.backend.dto.calificacion.CalificacionMateriaPromedioMateriaResponse;
 import com.unihub.backend.dto.calificacion.CalificacionMateriaPromedioResponse;
 import com.unihub.backend.dto.calificacion.CalificacionMateriaResponse;
+
 import com.unihub.backend.entity.CalificacionMateria;
 import com.unihub.backend.entity.Materia;
 import com.unihub.backend.entity.Estudiante;
@@ -11,6 +12,8 @@ import com.unihub.backend.mapper.CalificacionMateriaMapper;
 import com.unihub.backend.repository.CalificacionMateriaRepository;
 import com.unihub.backend.repository.MateriaRepository;
 import com.unihub.backend.repository.EstudianteRepository;
+import com.unihub.backend.repository.ResumenMateriaRepository;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -39,6 +42,9 @@ class CalificacionMateriaServiceTest {
         @Mock
         private EstudianteRepository estudianteRepository;
 
+        @Mock
+        private ResumenMateriaRepository resumenMateriaRepository;
+
     @Mock
     private ActividadEstudianteService actividadEstudianteService;
 
@@ -52,7 +58,8 @@ class CalificacionMateriaServiceTest {
                 materiaRepository,
                 new CalificacionMateriaMapper(),
                 estudianteRepository,
-                actividadEstudianteService
+                actividadEstudianteService,
+                resumenMateriaRepository
         );
     }
 

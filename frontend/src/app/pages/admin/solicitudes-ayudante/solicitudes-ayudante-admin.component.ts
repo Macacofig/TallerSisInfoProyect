@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../components/loading-state/loading-state';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -13,7 +14,7 @@ import { SOLICITUDES_AYUDANTE_MESSAGES_EN } from '../../../strings/admin/solicit
 @Component({
   selector: 'app-solicitudes-ayudante-admin',
   standalone: true,
-  imports: [ConfirmationDialogComponent],
+  imports: [LoadingState, ConfirmationDialogComponent],
   templateUrl: './solicitudes-ayudante-admin.component.html',
   styleUrl: './solicitudes-ayudante-admin.component.css',
 })

@@ -12,6 +12,8 @@ import com.unihub.backend.mapper.CalificacionMateriaMapper;
 import com.unihub.backend.repository.CalificacionMateriaRepository;
 import com.unihub.backend.repository.EstudianteRepository;
 import com.unihub.backend.repository.MateriaRepository;
+import com.unihub.backend.entity.ResumenMateria;
+import com.unihub.backend.repository.ResumenMateriaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,19 +31,22 @@ public class CalificacionMateriaService {
     private final CalificacionMateriaMapper calificacionMapper;
 	private final EstudianteRepository estudianteRepository;
 	private final ActividadEstudianteService actividadEstudianteService;
+	private final ResumenMateriaRepository resumenRepository;
 
     public CalificacionMateriaService(
 	    CalificacionMateriaRepository calificacionRepository,
 	    MateriaRepository materiaRepository,
 	    CalificacionMateriaMapper calificacionMapper,
 	    EstudianteRepository estudianteRepository,
-	    ActividadEstudianteService actividadEstudianteService
+	    ActividadEstudianteService actividadEstudianteService,
+		ResumenMateriaRepository resumenRepository
     ) {
 	this.calificacionRepository = calificacionRepository;
 	this.materiaRepository = materiaRepository;
 	this.calificacionMapper = calificacionMapper;
 	this.estudianteRepository = estudianteRepository;
 	this.actividadEstudianteService = actividadEstudianteService;
+	this.resumenRepository = resumenRepository;
     }
 
     @Transactional
@@ -56,6 +61,7 @@ public class CalificacionMateriaService {
 	CalificacionMateria calificacion = calificacionMapper.toEntity(request, materia, estudiante);
 
 		CalificacionMateriaResponse response = calificacionMapper.toResponse(calificacionRepository.save(calificacion));
+		marcarMateriaPendiente(materia);
 		actividadEstudianteService.registrarCalificacionMateria(estudiante, materia);
 		LogHelper.info(CalificacionMateriaService.class, "Calificación de materia creada correctamente");
 		return response;
@@ -91,7 +97,8 @@ public class CalificacionMateriaService {
 		.map(calificacion -> {
 		    calificacionMapper.actualizar(calificacion, request);
 		    CalificacionMateriaResponse response = calificacionMapper.toResponse(calificacionRepository.save(calificacion));
-		    LogHelper.info(CalificacionMateriaService.class, "Calificación de materia actualizada correctamente");
+		    marcarMateriaPendiente(calificacion.getMateria());
+			LogHelper.info(CalificacionMateriaService.class, "Calificación de materia actualizada correctamente");
 		    return response;
 		});
     }
@@ -100,6 +107,7 @@ public class CalificacionMateriaService {
 	return calificacionRepository.findFirstByEstudiante_IdAndMateriaId(idEstudiante, idMateria)
 		.map(calificacion -> {
 		    calificacionRepository.delete(calificacion);
+			marcarMateriaPendiente(calificacion.getMateria());
 		    LogHelper.info(CalificacionMateriaService.class, "Calificación de materia eliminada correctamente");
 		    return true;
 		})
@@ -172,4 +180,14 @@ public class CalificacionMateriaService {
 		.map(Map.Entry::getKey)
 		.orElse(null);
     }
+
+	private void marcarMateriaPendiente(Materia materia) {
+		ResumenMateria resumen = resumenRepository
+			.findByMateria_Id(materia.getId())
+			.orElseGet(() -> new ResumenMateria(materia));
+
+		resumen.marcarPendiente();
+
+		resumenRepository.save(resumen);
+	}
 }

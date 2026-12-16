@@ -1,3 +1,4 @@
+import { LoadingState } from '../../components/loading-state/loading-state';
 import { Component, inject } from '@angular/core';
 
 import { LanguageService } from '../../services/language.service';
@@ -11,7 +12,7 @@ type PestanaAdmin = 'material-pendiente' | 'solicitudes-ayudantes' | 'reportes';
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [MaterialPendienteComponent, SolicitudesAyudanteAdminComponent],
+  imports: [LoadingState, MaterialPendienteComponent, SolicitudesAyudanteAdminComponent],
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.css',
 })

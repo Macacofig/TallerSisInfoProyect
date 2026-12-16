@@ -181,6 +181,7 @@ export const MESSAGES = {
   MATERIAL_TYPE_FILTER: 'Tipo',
   MATERIAL_FILTER_ALL: 'Todos',
   MATERIAL_ADD_BUTTON: 'Agregar material',
+  MATERIAL_SHOW_MORE: 'Mostrar más materiales',
   MATERIAL_LOADING: 'Cargando materiales...',
   MATERIAL_LOAD_ERROR: 'No se pudieron cargar los materiales. Intenta de nuevo.',
   MATERIAL_EMPTY: 'No hay materiales para mostrar.',

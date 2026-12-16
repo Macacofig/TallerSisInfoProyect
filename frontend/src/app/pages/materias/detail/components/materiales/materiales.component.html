@@ -48,7 +48,7 @@
   />
 
   @if (cargando()) {
-    <p class="materiales__estado" role="status">{{ MESSAGES.MATERIAL_LOADING }}</p>
+    <app-loading-state variant="cards" [count]="initialBatchSize" [label]="MESSAGES.MATERIAL_LOADING" />
   } @else if (errorCarga()) {
     <p class="materiales__estado" role="alert">{{ MESSAGES.MATERIAL_LOAD_ERROR }}</p>
   } @else if (catalogo().length === 0) {
@@ -81,6 +81,9 @@
         </article>
       }
     </div>
+    @if (hayMasMateriales()) {
+      <button type="button" (click)="mostrarMasMateriales()">{{ MESSAGES.MATERIAL_SHOW_MORE }}</button>
+    }
   }
 
   @if (mensajeAccion()) {

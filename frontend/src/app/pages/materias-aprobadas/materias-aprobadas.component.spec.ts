@@ -68,6 +68,16 @@ describe('MateriasAprobadasComponent', () => {
     http.verify();
   });
 
+  it('keeps subject row skeletons until both catalogue and approved states arrive', async () => {
+    expect(fixture.nativeElement.querySelector('[data-skeleton="rows"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.materias-aprobadas__notice')).toBeNull();
+    http.expectOne(materiasUrl).flush(materias); await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-skeleton="rows"]')).not.toBeNull();
+    http.expectOne(aprobadasUrl).flush({ materiasAprobadas: ['SIS-111'] }); await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-skeleton]')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.materias-aprobadas__item')).toHaveLength(2);
+  });
+
   it('usa la malla completa, envía solo altas, elimina bajas y reconcilia tras releer', async () => {
     const mallaCompleta = [
       ...materias,

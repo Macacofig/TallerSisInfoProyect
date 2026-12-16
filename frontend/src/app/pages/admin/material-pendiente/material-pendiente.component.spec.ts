@@ -78,6 +78,17 @@ describe('MaterialPendienteComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Hugo Paz');
   });
 
+  it('reserves table rows during HTTP loading and replaces them with documents', () => {
+    const response = new Subject<SolicitudMaterialResponse[]>();
+    service.obtenerPendientes.mockReturnValueOnce(response);
+    fixture.componentInstance.cargarDocumentos(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-skeleton="table"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.material-pendiente__state')).toBeNull();
+    response.next([solicitud]); response.complete(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-skeleton]')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(1);
+  });
+
   it('muestra el estado vacío cuando el servicio no devuelve documentos', () => {
     service.obtenerPendientes.mockReturnValueOnce(of([]));
     fixture.componentInstance.cargarDocumentos();

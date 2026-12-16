@@ -1,4 +1,6 @@
 export const MATERIAS_TREE_MESSAGES = {
+  PRESENTED_SUBJECTS: 'Materias presentadas:',
+  PENDING_SUBJECT: 'Mostrar materia pendiente:',
   ARIA_LABEL: 'Malla curricular de materias',
 
   CONTROLS_ARIA_LABEL: 'Controles del árbol',

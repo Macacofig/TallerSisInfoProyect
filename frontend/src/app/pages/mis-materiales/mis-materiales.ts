@@ -1,3 +1,4 @@
+import { LoadingState } from '../../components/loading-state/loading-state';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MaterialEstudiante, EstadoRevisionMaterial } from '../../models/material-estudiante.model';
@@ -17,7 +18,7 @@ interface ResultadoMateriales {
 
 @Component({
   selector: 'app-mis-materiales',
-  imports: [RouterLink],
+  imports: [LoadingState, RouterLink],
   templateUrl: './mis-materiales.html',
   styleUrl: './mis-materiales.css',
   changeDetection: ChangeDetectionStrategy.OnPush

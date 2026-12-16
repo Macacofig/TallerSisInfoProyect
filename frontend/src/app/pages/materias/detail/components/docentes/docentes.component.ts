@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../../../components/loading-state/loading-state';
 ﻿import {
   ChangeDetectorRef,
   Component,
@@ -125,6 +126,7 @@ type ContextoFiltroDocentes =
   selector: 'app-docentes',
   standalone: true,
   imports: [
+    LoadingState,
     ReactiveFormsModule
   ],
   templateUrl: './docentes.component.html',

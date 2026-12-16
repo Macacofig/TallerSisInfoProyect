@@ -2,6 +2,8 @@
  * Texts for the subject tree component.
  */
 export const MATERIAS_TREE_MESSAGES = {
+  PRESENTED_SUBJECTS: 'Presented subjects:',
+  PENDING_SUBJECT: 'Show pending subject:',
   ARIA_LABEL: 'Subject curriculum map',
 
   CONTROLS_ARIA_LABEL: 'Tree controls',

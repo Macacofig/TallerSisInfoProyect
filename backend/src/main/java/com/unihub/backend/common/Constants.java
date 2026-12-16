@@ -549,4 +549,25 @@ public final class Constants {
 
 	}
 
+	// RESUMEN MATERIA
+	public static final class ResumenMateria {
+
+	private ResumenMateria() {
+	}
+
+	// Base = RESUMEN MATERIA
+	public static final String BASE = "/api/resumen-materias";
+
+	// Actualizar resumenes de materias
+	public static final String ACTUALIZAR_URL = BASE + "/actualizar";
+	// Que necesita: nada
+	// Que devuelve: ResumenMateriaResponse con el resultado de la actualizacion
+
+	// Obtener todos los resumenes de materias
+	public static final String OBTENER_TODOS_URL = BASE;
+	// Que necesita: nada
+	// Que devuelve: Lista de ResumenMateriasResponse
+
+	}
+
 }

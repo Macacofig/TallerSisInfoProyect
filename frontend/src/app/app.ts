@@ -14,7 +14,6 @@ import { Navbar } from '../layout/navbar/navbar';
   styleUrl: './app.css'
 })
 export class App {
-
   protected readonly title = signal('frontend');
 
   private readonly router = inject(Router);

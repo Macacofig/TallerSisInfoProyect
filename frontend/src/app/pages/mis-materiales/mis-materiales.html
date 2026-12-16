@@ -32,7 +32,7 @@
 
     @switch (vista().estado) {
       @case ('cargando') {
-        <p class="mis-materiales__notice" role="status">{{ mensajes.LOADING }}</p>
+        <app-loading-state variant="rows" [label]="mensajes.LOADING" />
       }
       @case ('sesion') {
         <p class="mis-materiales__notice" role="status">

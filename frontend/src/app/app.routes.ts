@@ -1,114 +1,112 @@
 import { Routes } from '@angular/router';
 
-import { SplashComponent } from './pages/splash/splash.component';
-import { HomeComponent } from './pages/home/home.component';
-import { MateriasComponent } from './pages/materias/listado/materias.component';
-import { MateriaDetalleComponent } from './pages/materias/detail/materia-detalle.component';
-
-import { Registro } from './pages/registro/registro';
-import { Login } from './pages/login/login';
-import { ResetPassword } from './pages/reset-password/reset-password';
-import { RecuperarContrasena } from './pages/recuperar-contrasena/recuperar-contrasena';
-import { Perfil } from './pages/perfil/perfil';
-import { MiActividadComponent } from './pages/mi-actividad/mi-actividad.component';
-import { MisMateriales } from './pages/mis-materiales/mis-materiales';
-import { MateriasAprobadasComponent } from './pages/materias-aprobadas/materias-aprobadas.component';
-import { HorariosComponent } from './pages/horarios/horarios.component';
 import { authGuard } from './guards/auth.guard';
 import { materiasTreeGuard } from './guards/materias-tree.guard';
 import { adminGuard } from './guards/admin.guard';
-import { AdminComponent } from './pages/admin/admin.component';
 
 export const routes: Routes = [
-
   {
     path: '',
-    component: SplashComponent
+    loadComponent: () => import('./pages/splash/splash.component').then((m) => m.SplashComponent),
   },
 
   {
     path: 'registro',
-    component: Registro
+    loadComponent: () => import('./pages/registro/registro').then((m) => m.Registro),
   },
 
   {
     path: 'login',
-    component: Login
+    loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
 
   {
     path: 'recuperar-contrasena',
-    component: RecuperarContrasena
+    loadComponent: () =>
+      import('./pages/recuperar-contrasena/recuperar-contrasena').then(
+        (m) => m.RecuperarContrasena,
+      ),
   },
 
   {
     path: 'reset-password',
-    component: ResetPassword
+    loadComponent: () =>
+      import('./pages/reset-password/reset-password').then((m) => m.ResetPassword),
   },
 
   {
     path: 'home',
-    component: HomeComponent,
-    canActivate: [authGuard, materiasTreeGuard]
+    loadComponent: () => import('./pages/home/home.component').then((m) => m.HomeComponent),
+    canActivate: [authGuard, materiasTreeGuard],
   },
 
   {
     path: 'materias',
-    component: MateriasComponent,
-    canActivate: [authGuard]
+    loadComponent: () =>
+      import('./pages/materias/listado/materias.component').then((m) => m.MateriasComponent),
+    canActivate: [authGuard],
   },
 
   {
     path: 'horarios',
-    component: HorariosComponent,
-    canActivate: [authGuard]
+    loadComponent: () =>
+      import('./pages/horarios/horarios.component').then((m) => m.HorariosComponent),
+    canActivate: [authGuard],
   },
 
   {
     path: 'materias/:materiaId',
-    component: MateriaDetalleComponent,
-    canActivate: [authGuard]
+    loadComponent: () =>
+      import('./pages/materias/detail/materia-detalle.component').then(
+        (m) => m.MateriaDetalleComponent,
+      ),
+    canActivate: [authGuard],
   },
 
   {
     path: 'administracion',
-    component: AdminComponent,
+    loadComponent: () => import('./pages/admin/admin.component').then((m) => m.AdminComponent),
     canActivate: [adminGuard],
-    pathMatch: 'full'
+    pathMatch: 'full',
   },
 
   {
     path: 'administracion/solicitudes-ayudante',
     redirectTo: '/administracion',
-    pathMatch: 'full'
+    pathMatch: 'full',
   },
 
   {
     path: 'perfil',
-    component: Perfil,
-    canActivate: [authGuard]
+    loadComponent: () => import('./pages/perfil/perfil').then((m) => m.Perfil),
+    canActivate: [authGuard],
   },
 
   {
     path: 'mi-actividad',
-    component: MiActividadComponent,
-    canActivate: [authGuard]
+    loadComponent: () =>
+      import('./pages/mi-actividad/mi-actividad.component').then((m) => m.MiActividadComponent),
+    canActivate: [authGuard],
   },
 
   {
     path: 'mis-materiales',
-    component: MisMateriales,
-    canActivate: [authGuard]
+    loadComponent: () =>
+      import('./pages/mis-materiales/mis-materiales').then((m) => m.MisMateriales),
+    canActivate: [authGuard],
   },
 
   {
     path: 'materias-aprobadas',
-    component: MateriasAprobadasComponent,
-    canActivate: [authGuard]
+    loadComponent: () =>
+      import('./pages/materias-aprobadas/materias-aprobadas.component').then(
+        (m) => m.MateriasAprobadasComponent,
+      ),
+    canActivate: [authGuard],
   },
 
   {
     path: '**',
-    redirectTo: 'home'
-  }
+    redirectTo: 'home',
+  },
 ];

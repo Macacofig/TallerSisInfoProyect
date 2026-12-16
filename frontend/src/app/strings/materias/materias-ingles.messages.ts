@@ -184,6 +184,7 @@ export const MESSAGES_EN = {
   MATERIAL_TYPE_FILTER: 'Type',
   MATERIAL_FILTER_ALL: 'All',
   MATERIAL_ADD_BUTTON: 'Add material',
+  MATERIAL_SHOW_MORE: 'Show more materials',
   MATERIAL_LOADING: 'Loading materials...',
   MATERIAL_LOAD_ERROR: 'Materials could not be loaded. Please try again.',
   MATERIAL_EMPTY: 'There is no material to display.',

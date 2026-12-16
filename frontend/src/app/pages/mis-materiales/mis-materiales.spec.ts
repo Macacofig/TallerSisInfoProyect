@@ -52,6 +52,14 @@ describe('MisMateriales', () => {
     http.verify();
   });
 
+  it('shows contextual material rows only while its authenticated HTTP response is pending', async () => {
+    expect(fixture.nativeElement.querySelector('[data-skeleton="rows"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.mis-materiales__notice')).toBeNull();
+    http.expectOne(url).flush(materiales); await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-skeleton]')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.mis-materiales__row')).toHaveLength(3);
+  });
+
   it('consulta solo la ruta autenticada, sin enviar un ID de estudiante en la URL', () => {
     const request = http.expectOne(url);
     expect(request.request.method).toBe('GET');

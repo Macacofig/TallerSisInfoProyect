@@ -15,6 +15,7 @@ import com.unihub.backend.mapper.CalificacionMateriaMapper;
 import com.unihub.backend.repository.ActividadEstudianteRepository;
 import com.unihub.backend.repository.CalificacionDocenteRepository;
 import com.unihub.backend.repository.CalificacionMateriaRepository;
+import com.unihub.backend.repository.ResumenMateriaRepository;
 import com.unihub.backend.repository.DocenteMateriaRepository;
 import com.unihub.backend.repository.DocenteRepository;
 import com.unihub.backend.repository.EstudianteRepository;
@@ -67,6 +68,9 @@ class CalificacionesTransaccionTest {
         @Bean CalificacionMateriaRepository calificacionesMateria() { return mock(CalificacionMateriaRepository.class); }
         @Bean CalificacionDocenteRepository calificacionesDocente() { return mock(CalificacionDocenteRepository.class); }
         @Bean ActividadEstudianteRepository actividades() { return mock(ActividadEstudianteRepository.class); }
+        @Bean ResumenMateriaRepository resumenMateriaRepository() {
+            return mock(ResumenMateriaRepository.class);
+        }
         @Bean MateriaRepository materias() { return mock(MateriaRepository.class); }
         @Bean DocenteRepository docentes() { return mock(DocenteRepository.class); }
         @Bean DocenteMateriaRepository docenteMaterias() { return mock(DocenteMateriaRepository.class); }
@@ -85,6 +89,7 @@ class CalificacionesTransaccionTest {
     @Autowired private EstudianteRepository estudiantes;
     @Autowired private DataSource dataSource;
     @Autowired private Connection connection;
+    @Autowired private ResumenMateriaRepository resumenMateriaRepository;
 
     private final Set<Object> recursos = Collections.newSetFromMap(new IdentityHashMap<>());
     private Estudiante estudiante;
@@ -93,7 +98,7 @@ class CalificacionesTransaccionTest {
     @BeforeEach
     void preparar() throws Exception {
         reset(calificacionesMateria, calificacionesDocente, actividades, materias, docentes,
-                docenteMaterias, estudiantes, dataSource, connection);
+                docenteMaterias, estudiantes,resumenMateriaRepository, dataSource, connection);
         recursos.clear();
         when(dataSource.getConnection()).thenReturn(connection);
         when(connection.getAutoCommit()).thenReturn(true);

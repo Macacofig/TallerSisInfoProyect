@@ -18,7 +18,7 @@
   </div>
 
   @if (cargando) {
-    <p role="status">{{ mensajes.ASSISTANTS_LOADING }}</p>
+    <app-loading-state variant="cards" [count]="3" [label]="mensajes.ASSISTANTS_LOADING" />
   } @else if (errorCarga) {
     <p role="alert">{{ mensajes.ASSISTANTS_LOAD_ERROR }}</p>
   } @else if (ayudantes.length === 0) {
