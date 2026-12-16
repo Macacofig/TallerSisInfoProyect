@@ -25,6 +25,16 @@ describe('Api', () => {
       .flush(respuesta);
   });
 
+  it('obtiene los resúmenes persistidos de materias desde el endpoint configurado', () => {
+    const respuesta = [{ materiaId: 14, resumen: 'Álgebra y lógica.' }];
+    service.obtenerResumenesMaterias().subscribe(resumenes => expect(resumenes).toEqual(respuesta));
+    const peticion = TestBed.inject(HttpTestingController).expectOne(
+      `${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.RESUMENES_MATERIAS}`
+    );
+    expect(peticion.request.method).toBe('GET');
+    peticion.flush(respuesta);
+  });
+
   it('should be created', () => {
     expect(service).toBeTruthy();
   });
