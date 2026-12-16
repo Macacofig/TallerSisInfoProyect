@@ -91,13 +91,23 @@
           >
         </div>
 
-        <button
-          type="button"
-          class="btn-agregar btn-generar"
-          [disabled]="generandoHorarios || !sessionId"
-          (click)="generarHorarios()">
-          {{ generandoHorarios ? (textos.GENERATING ?? 'Generando...') : (textos.GENERATE_SCHEDULES ?? 'Generar horarios') }}
-        </button>
+        <div class="panel-filtros__acciones">
+          <button
+            type="button"
+            class="btn-agregar btn-generar"
+            [disabled]="generandoHorarios || !sessionId"
+            (click)="generarHorarios()">
+            <span>{{ generandoHorarios ? (textos.GENERATING ?? 'Generando...') : (textos.GENERATE_SCHEDULES ?? 'Generar horarios') }}</span>
+          </button>
+
+          <button type="button" class="btn-generar-ia">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">
+              <path d="M12 3 14.2 9.8 21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z" />
+              <path d="m19 3 .9 2.1L22 6l-2.1.9L19 9l-.9-2.1L16 6l2.1-.9L19 3Z" />
+            </svg>
+            <span>{{ textos.GENERATE_WITH_AI }}</span>
+          </button>
+        </div>
 
         @if (errorGeneracion) {
           <p class="panel-filtros__error" role="alert">{{ errorGeneracion }}</p>

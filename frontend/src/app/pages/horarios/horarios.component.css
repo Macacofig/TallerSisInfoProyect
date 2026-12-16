@@ -1215,6 +1215,29 @@
   width: 100%;
 }
 
+.panel-filtros__acciones {
+  display: flex;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.panel-filtros__acciones > button {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.panel-filtros__acciones .btn-generar {
+  width: auto;
+}
+
+.panel-filtros__acciones > button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .materia-horario__filtros {
   display: flex;
   flex-wrap: wrap;
@@ -1556,7 +1579,7 @@ select:focus-visible {
 }
 
 .panel-filtros__encabezado,
-.panel-filtros > .btn-generar,
+.panel-filtros > .panel-filtros__acciones,
 .panel-filtros > .panel-filtros__error {
   grid-column: 1 / -1;
 }
@@ -1603,7 +1626,7 @@ select:focus-visible {
   }
 
   .panel-filtros__encabezado,
-  .panel-filtros > .btn-generar,
+  .panel-filtros > .panel-filtros__acciones,
   .panel-filtros > .panel-filtros__error,
   .panel-filtros__cantidad {
     grid-column: 1;
