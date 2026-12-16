@@ -7,6 +7,7 @@ import { MateriaDetalleComponent } from './pages/materias/detail/materia-detalle
 
 import { Registro } from './pages/registro/registro';
 import { Login } from './pages/login/login';
+import { ResetPassword } from './pages/reset-password/reset-password';
 import { RecuperarContrasena } from './pages/recuperar-contrasena/recuperar-contrasena';
 import { Perfil } from './pages/perfil/perfil';
 import { MiActividadComponent } from './pages/mi-actividad/mi-actividad.component';
@@ -38,6 +39,11 @@ export const routes: Routes = [
   {
     path: 'recuperar-contrasena',
     component: RecuperarContrasena
+  },
+
+  {
+    path: 'reset-password',
+    component: ResetPassword
   },
 
   {

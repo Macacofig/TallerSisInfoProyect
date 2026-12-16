@@ -1,7 +1,7 @@
 <div class="login">
   @if (featureToggleService.cambioIdioma()) {
     <button type="button" class="login__language-toggle" (click)="languageService.toggleLanguage()"
-      [attr.aria-label]="BRAND.TOGGLE_LANGUAGE_LABEL">{{ languageService.isEnglish() ? 'ES' : 'EN' }}</button>
+      [attr.aria-label]="BRAND.TOGGLE_LANGUAGE_LABEL">{{ idiomaBoton }}</button>
   }
   <aside class="login__marca">
 
@@ -51,13 +51,13 @@
             aria-hidden="true"
           >
             <path
-              d="M12 6.5C10.5 5.3 8.3 4.7 5 4.7v12.6c3.3 0 5.5.6 7 1.8 1.5-1.2 3.7-1.8 7-1.8V4.7c-3.3 0-5.5.6-7 1.8Z"
+              [attr.d]="ICONS.MATERIAL_BOOK"
               stroke="currentColor"
               stroke-width="1.7"
               stroke-linejoin="round"
             />
             <path
-              d="M12 6.5v12.6"
+              [attr.d]="ICONS.MATERIAL_SPINE"
               stroke="currentColor"
               stroke-width="1.7"
             />
@@ -79,13 +79,13 @@
             aria-hidden="true"
           >
             <path
-              d="M12 4 2.5 9 12 14l9.5-5L12 4Z"
+              [attr.d]="ICONS.PROFILE_CAP"
               stroke="currentColor"
               stroke-width="1.7"
               stroke-linejoin="round"
             />
             <path
-              d="M6 11.5V16c1.2 1.6 3.4 2.5 6 2.5s4.8-.9 6-2.5v-4.5M21.5 9v6"
+              [attr.d]="ICONS.PROFILE_BASE"
               stroke="currentColor"
               stroke-width="1.7"
               stroke-linecap="round"
@@ -121,51 +121,21 @@
           @if (errorGeneral(); as error) {
             <p class="login__error-general" role="alert">{{ MESSAGES[error] }}</p>
           }
+          @let errorCorreo = mensajeError('correoElectronico');
           <div class="login__campo">
             <label class="login__label" for="recuperar-correo">{{ MESSAGES.EMAIL }}</label>
             <input class="login__input" id="recuperar-correo" type="email" formControlName="correoElectronico"
               autocomplete="email" placeholder="usuario@ucb.edu.bo" required
-              [class.login__input--error]="mensajeError('correoElectronico')"
-              [attr.aria-invalid]="!!mensajeError('correoElectronico')"
-              [attr.aria-describedby]="mensajeError('correoElectronico') ? 'recuperar-correo-error' : null" />
-            @if (mensajeError('correoElectronico'); as error) {
+              [class.login__input--error]="errorCorreo"
+              [attr.aria-invalid]="!!errorCorreo"
+              [attr.aria-describedby]="descripcionCorreo" />
+            @if (errorCorreo; as error) {
               <p id="recuperar-correo-error" class="login__error">{{ error }}</p>
             }
           </div>
-          @for (campo of campos; track campo) {
-            @let visible = campo === 'nuevaContrasena' ? mostrarContrasena : mostrarConfirmacion;
-            <div class="login__campo">
-              <label class="login__label" [for]="campo">{{ campo === 'nuevaContrasena' ? MESSAGES.PASSWORD : MESSAGES.CONFIRM }}</label>
-              <div class="login__input-contenedor">
-                <input class="login__input login__input-contrasena" [id]="campo" [type]="visible() ? 'text' : 'password'"
-                  [formControlName]="campo" autocomplete="new-password" required
-                  [class.login__input--error]="mensajeError(campo)"
-                  [attr.aria-invalid]="!!mensajeError(campo)"
-                  [attr.aria-describedby]="(campo === 'nuevaContrasena' ? 'password-hint ' : '') + (mensajeError(campo) ? campo + '-error' : '')" />
-                <button type="button" class="login__mostrar-contrasena" (click)="visible.set(!visible())"
-                  [attr.aria-controls]="campo" [attr.aria-pressed]="visible()"
-                  [attr.aria-label]="(visible() ? BRAND.HIDE_PASSWORD : BRAND.SHOW_PASSWORD) + ': ' + (campo === 'nuevaContrasena' ? MESSAGES.PASSWORD : MESSAGES.CONFIRM)">
-                  <svg class="login__icono-contrasena" viewBox="0 0 24 24" aria-hidden="true">
-                    @if (visible()) {
-                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-                      <circle cx="12" cy="12" r="3" />
-                    } @else {
-                      <path d="M3 3l18 18M9.9 9.9a3 3 0 0 0 4.2 4.2M10.6 5.1A10.8 10.8 0 0 1 12 5c5 0 8.7 4 10 7-.5 1.2-1.4 2.5-2.6 3.7M6.2 6.2C4.3 7.5 2.8 9.5 2 12c1.3 3 5 7 10 7 1.2 0 2.3-.2 3.3-.6" />
-                    }
-                  </svg>
-                </button>
-              </div>
-              @if (campo === 'nuevaContrasena') {
-                <p id="password-hint" class="recuperar__ayuda">{{ MESSAGES.HINT }}</p>
-              }
-              @if (mensajeError(campo); as error) {
-                <p [id]="campo + '-error'" class="login__error">{{ error }}</p>
-              }
-            </div>
-          }
           <button type="submit" class="login__boton" [disabled]="enviando()">
             @if (enviando()) { <span class="login__spinner" aria-hidden="true"></span> }
-            <span aria-live="polite">{{ enviando() ? MESSAGES.LOADING : MESSAGES.SUBMIT }}</span>
+            <span aria-live="polite">{{ textoBoton }}</span>
           </button>
         </form>
       }

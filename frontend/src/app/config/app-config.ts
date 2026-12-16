@@ -32,7 +32,8 @@ export const APP_CONFIG = {
       DATABASE_HEALTH: '/health/database',
       AUTH_REGISTER: '/estudiantes',
       AUTH_LOGIN: '/estudiantes/login',
-      AUTH_RECUPERAR_CONTRASENA: '/estudiantes/recuperar-contrasena',
+      AUTH_SOLICITAR_RECUPERACION: '/estudiantes/recuperar-contrasena/solicitar',
+      AUTH_CONFIRMAR_RECUPERACION: '/estudiantes/recuperar-contrasena/confirmar',
       MIS_MATERIALES: '/estudiantes/me/materiales',
       ESTUDIANTE_MATERIAS_APROBADAS: '/estudiantes/{id}/materias-aprobadas',
       AYUDANTE_MATERIA: '/ayudante-materia',
@@ -47,7 +48,7 @@ export const APP_CONFIG = {
   ROUTES: {
     REGISTRO: '/registro',
     // Pantallas a pantalla completa: se oculta el sidebar y el navbar.
-    SIN_LAYOUT: ['/', '/registro', '/login', '/recuperar-contrasena'],
+    SIN_LAYOUT: ['/', '/registro', '/login', '/recuperar-contrasena', '/reset-password'],
   },
 
   AUTH: {

@@ -10,17 +10,16 @@ import { LanguageService } from '../../services/language.service';
 import { RECUPERAR_MESSAGES as M } from '../../strings/recuperar-contrasena/recuperar-contrasena.messages';
 import { RECUPERAR_MESSAGES_EN as EN } from '../../strings/recuperar-contrasena/recuperar-contrasena-ingles.messages';
 import { RecuperarContrasena } from './recuperar-contrasena';
+import { RECUPERACION_ICONS } from './recuperacion-icons.constants';
 
-describe('HU-23 Recuperar contraseña', () => {
+describe('HU-56 Recuperar contraseña', () => {
   let fixture: ComponentFixture<RecuperarContrasena>;
   let component: RecuperarContrasena;
   let http: HttpTestingController;
   let root: HTMLElement;
-  const url = `${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.AUTH_RECUPERAR_CONTRASENA}`;
+  const url = `${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.AUTH_SOLICITAR_RECUPERACION}`;
   const datos = {
     correoElectronico: 'ana@ucb.edu.bo',
-    nuevaContrasena: 'NuevaClave1!',
-    confirmarNuevaContrasena: 'NuevaClave1!',
   };
   const submit = () => root.querySelector<HTMLButtonElement>('button[type="submit"]')!;
   const error = () => root.querySelector('.login__error-general')?.textContent?.trim();
@@ -56,9 +55,21 @@ describe('HU-23 Recuperar contraseña', () => {
     localStorage.clear();
   });
 
-  it('renderiza título, tres campos y acciones', () => {
+  it('renders shared brand icons and updates the language button reactively', () => {
+    expect(Array.from(root.querySelectorAll('.login__feature path'), path => path.getAttribute('d')))
+      .toEqual([RECUPERACION_ICONS.MATERIAL_BOOK, RECUPERACION_ICONS.MATERIAL_SPINE, RECUPERACION_ICONS.PROFILE_CAP, RECUPERACION_ICONS.PROFILE_BASE]);
+    const toggle = root.querySelector<HTMLButtonElement>('.login__language-toggle')!;
+    expect(toggle.textContent?.trim()).toBe('EN');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.textContent?.trim()).toBe('ES');
+    expect(toggle.getAttribute('aria-label')).toBe('Change language');
+    expect(root.querySelector('h1')?.textContent).toBe(EN.TITLE);
+  });
+
+  it('renderiza título, solo correo y acciones', () => {
     expect(root.querySelector('h1')?.textContent).toBe(M.TITLE);
-    expect(root.querySelectorAll('input')).toHaveLength(3);
+    expect(root.querySelectorAll('input')).toHaveLength(1);
     expect(submit().textContent).toContain(M.SUBMIT);
     expect(root.querySelector('a')?.getAttribute('href')).toBe('/login');
   });
@@ -67,13 +78,6 @@ describe('HU-23 Recuperar contraseña', () => {
     ['correoElectronico', '', M.REQUIRED_EMAIL],
     ['correoElectronico', 'ana@gmail.com', M.INVALID_EMAIL],
     ['correoElectronico', 'ana@@ucb.edu.bo', M.INVALID_EMAIL],
-    ['nuevaContrasena', '', M.REQUIRED_PASSWORD],
-    ['nuevaContrasena', 'Aa1!', M.MIN_LENGTH],
-    ['nuevaContrasena', 'nuevaclave1!', M.UPPERCASE],
-    ['nuevaContrasena', 'NuevaClave!', M.NUMBER],
-    ['nuevaContrasena', 'NuevaClave1', M.SPECIAL],
-    ['confirmarNuevaContrasena', '', M.REQUIRED_CONFIRM],
-    ['confirmarNuevaContrasena', 'OtraClave1!', M.MISMATCH],
   ] as const)('valida %s = %s y bloquea el request', (campo, valor, mensaje) => {
     llenar({ ...datos, [campo]: valor });
     enviar();
@@ -83,17 +87,8 @@ describe('HU-23 Recuperar contraseña', () => {
     http.expectNone(url);
   });
 
-  it('valida de nuevo la coincidencia al cambiar la nueva contraseña', () => {
-    llenar();
-    component.formulario.controls.nuevaContrasena.setValue('OtraClave1!');
-    expect(component.mensajeError('confirmarNuevaContrasena')).toBe(M.MISMATCH);
-    component.formulario.controls.confirmarNuevaContrasena.setValue('OtraClave1!');
-    expect(component.formulario.valid).toBe(true);
-    expect(component.mensajeError('confirmarNuevaContrasena')).toBeNull();
-  });
-
   it('acepta formulario válido y envía el contrato JSON al endpoint configurado', () => {
-    const service = vi.spyOn(TestBed.inject(AuthService), 'recuperarContrasena');
+    const service = vi.spyOn(TestBed.inject(AuthService), 'solicitarRecuperacion');
     llenar({ ...datos, correoElectronico: ' ANA@UCB.EDU.BO ' });
     enviar();
     expect(component.formulario.valid).toBe(true);
@@ -116,7 +111,7 @@ describe('HU-23 Recuperar contraseña', () => {
     request.flush(null);
   });
 
-  it('muestra éxito, limpia contraseñas y permite volver sin iniciar sesión', () => {
+  it('muestra confirmación neutral, limpia el correo y permite volver sin iniciar sesión', () => {
     const auth = TestBed.inject(AuthService);
     const guardar = vi.spyOn(auth, 'guardarUsuario');
     llenar();
@@ -126,8 +121,6 @@ describe('HU-23 Recuperar contraseña', () => {
     expect(component.enviando()).toBe(false);
     expect(root.querySelector('[role="status"]')?.textContent).toContain(M.SUCCESS);
     expect(root.querySelector('form')).toBeNull();
-    expect(component.formulario.controls.nuevaContrasena.value).toBe('');
-    expect(component.formulario.controls.confirmarNuevaContrasena.value).toBe('');
     expect(root.querySelector('a')?.getAttribute('href')).toBe('/login');
     expect(guardar).not.toHaveBeenCalled();
     component.enviar();
@@ -135,7 +128,7 @@ describe('HU-23 Recuperar contraseña', () => {
   });
 
   it.each([
-    [400, M.VALIDATION], [404, M.NOT_FOUND], [500, M.SERVER],
+    [400, M.VALIDATION], [404, M.SERVER], [500, M.SERVER],
   ])('muestra error HTTP %s comprensible y permite reintentar', (estado, mensaje) => {
     llenar();
     enviar();
@@ -161,27 +154,6 @@ describe('HU-23 Recuperar contraseña', () => {
     expect(submit().disabled).toBe(false);
   });
 
-  it('muestra y oculta ambas contraseñas con controles accesibles independientes', () => {
-    const buttons = root.querySelectorAll<HTMLButtonElement>('.login__mostrar-contrasena');
-    const password = root.querySelector<HTMLInputElement>('#nuevaContrasena')!;
-    const confirm = root.querySelector<HTMLInputElement>('#confirmarNuevaContrasena')!;
-    expect(password.type).toBe('password');
-    expect(confirm.type).toBe('password');
-    buttons[0].click();
-    fixture.detectChanges();
-    expect(password.type).toBe('text');
-    expect(confirm.type).toBe('password');
-    expect(buttons[0].getAttribute('aria-label')).toContain('Ocultar');
-    buttons[1].click();
-    fixture.detectChanges();
-    expect(confirm.type).toBe('text');
-    buttons[0].click();
-    buttons[1].click();
-    fixture.detectChanges();
-    expect(password.type).toBe('password');
-    expect(confirm.type).toBe('password');
-  });
-
   it('respeta cambio de idioma para campos, validaciones y errores del servidor', () => {
     llenar();
     enviar();
@@ -189,7 +161,7 @@ describe('HU-23 Recuperar contraseña', () => {
     root.querySelector<HTMLButtonElement>('.login__language-toggle')!.click();
     fixture.detectChanges();
     expect(root.querySelector('h1')?.textContent).toBe(EN.TITLE);
-    expect(error()).toBe(EN.NOT_FOUND);
+    expect(error()).toBe(EN.SERVER);
     llenar({ ...datos, correoElectronico: '' });
     enviar();
     expect(root.textContent).toContain(EN.REQUIRED_EMAIL);

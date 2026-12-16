@@ -122,7 +122,7 @@ export const contrasenaValida: ValidatorFn = (
     errores['passwordNumber'] = true;
   }
 
-  if (!/[^A-Za-z0-9]/.test(valor)) {
+  if (!/[^A-Za-z0-9\s]/.test(valor)) {
     errores['passwordSpecial'] = true;
   }
 

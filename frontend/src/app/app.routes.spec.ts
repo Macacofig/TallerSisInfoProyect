@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -55,7 +56,7 @@ describe('Rutas protegidas', () => {
   );
 
   it('mantiene públicas las pantallas de acceso', () => {
-    for (const path of ['', 'registro', 'login', 'recuperar-contrasena']) {
+    for (const path of ['', 'registro', 'login', 'recuperar-contrasena', 'reset-password']) {
       const ruta = routes.find(route => route.path === path);
 
       expect(ruta?.canActivate).toBeUndefined();
@@ -126,5 +127,22 @@ describe('Ruta de Mi actividad', () => {
     expect(request.request.method).toBe('GET');
     await harness.navigateByUrl('/login');
     expect(request.cancelled).toBe(true);
+  });
+});
+
+describe('HU-56 public recovery route', () => {
+  it('opens the email link without a session, removes token from address and navigates to login', async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()]
+    });
+    const harness = await RouterTestingHarness.create('/reset-password?token=test-only');
+    expect(harness.routeNativeElement?.querySelectorAll('input')).toHaveLength(2);
+    expect(APP_CONFIG.ROUTES.SIN_LAYOUT).toContain('/reset-password');
+    expect(TestBed.inject(Location).path()).not.toContain('token=');
+    TestBed.inject(HttpTestingController).expectNone(() => true);
+    harness.routeNativeElement!.querySelector<HTMLAnchorElement>('a[routerLink="/login"]')!.click();
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/login');
   });
 });
