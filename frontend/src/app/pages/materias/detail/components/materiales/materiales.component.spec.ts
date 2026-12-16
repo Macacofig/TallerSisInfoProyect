@@ -4,8 +4,11 @@ import { NEVER, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { MaterialResponse } from '../../../../../models/material.model';
+import { SolicitudReporteResponse } from '../../../../../models/solicitud-reporte.model';
 import { ApiService } from '../../../../../services/api';
+import { AuthService } from '../../../../../services/auth.service';
 import { LanguageService } from '../../../../../services/language.service';
+import { SolicitudReporteService } from '../../../../../services/solicitud-reporte.service';
 import { MESSAGES } from '../../../../../strings/materias/materias.messages';
 import { MESSAGES_EN } from '../../../../../strings/materias/materias-ingles.messages';
 import { MaterialesComponent } from './materiales.component';
@@ -62,9 +65,42 @@ const api = {
   descargarMaterial: vi.fn((_idMaterial: number) => of(crearRespuestaArchivo()))
 };
 
+const auth = {
+  obtenerUsuario: vi.fn((): { id: number } | null => ({ id: 6 }))
+};
+
+const reportes = {
+  crear: vi.fn()
+};
+
+const REPORTE_RESPUESTA: SolicitudReporteResponse = {
+  id: 15,
+  titulo: 'Parcial resuelto',
+  idMaterial: 1,
+  idEstudiante: 6,
+  nombreEstudiante: 'Hugo Paz',
+  estado: 'PENDIENTE'
+};
+
 describe('MaterialesComponent', () => {
   let fixture: ComponentFixture<MaterialesComponent>;
   let language: LanguageService;
+
+  const botonReportar = (indice = 0) =>
+    fixture.nativeElement.querySelectorAll('.materiales__reportar')[indice] as HTMLButtonElement;
+
+  const dialogoConfirmacion = () =>
+    fixture.nativeElement.querySelector('dialog.confirm-dialog') as HTMLDialogElement;
+
+  const confirmarReporte = () => {
+    (dialogoConfirmacion().querySelector('.confirm-dialog__confirmar') as HTMLButtonElement).click();
+    fixture.detectChanges();
+  };
+
+  const cancelarReporte = () => {
+    (dialogoConfirmacion().querySelector('.confirm-dialog__cancelar') as HTMLButtonElement).click();
+    fixture.detectChanges();
+  };
 
   const titulos = () => Array.from(
     fixture.nativeElement.querySelectorAll('.material-card h2'),
@@ -97,6 +133,36 @@ describe('MaterialesComponent', () => {
     expect(component.cantidadVisible()).toBe(12);
   });
 
+  it('mantiene el estado de carga y solo muestra la respuesta de la recarga más reciente', () => {
+    const primera = new Subject<MaterialResponse[]>();
+    const segunda = new Subject<MaterialResponse[]>();
+    api.obtenerMateriales
+      .mockReturnValueOnce(primera)
+      .mockReturnValueOnce(segunda);
+
+    fixture.componentInstance.recargarMateriales();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.cargando()).toBe(true);
+
+    fixture.componentInstance.recargarMateriales();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.cargando()).toBe(true);
+    expect(fixture.nativeElement.querySelector('[data-skeleton]')).not.toBeNull();
+
+    primera.next(MATERIALES);
+    primera.complete();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.cargando()).toBe(true);
+    expect(fixture.nativeElement.querySelector('[data-skeleton]')).not.toBeNull();
+
+    segunda.next([MATERIALES[0]]);
+    segunda.complete();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.cargando()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[data-skeleton]')).toBeNull();
+    expect(titulos()).toEqual(['Parcial resuelto']);
+  });
+
   it('represents twelve pending materials with cards rather than a visible loading paragraph', () => {
     const response = new Subject<MaterialResponse[]>();
     api.obtenerMateriales.mockReturnValueOnce(response);
@@ -112,6 +178,10 @@ describe('MaterialesComponent', () => {
     api.obtenerMateriales.mockClear();
     api.descargarMaterial.mockReset();
     api.descargarMaterial.mockReturnValue(of(crearRespuestaArchivo()));
+    auth.obtenerUsuario.mockReset();
+    auth.obtenerUsuario.mockReturnValue({ id: 6 });
+    reportes.crear.mockReset();
+    reportes.crear.mockReturnValue(of(REPORTE_RESPUESTA));
     class URLConBlob extends URL {
       static override createObjectURL = vi.fn(() => 'blob:material');
       static override revokeObjectURL = vi.fn();
@@ -131,7 +201,11 @@ describe('MaterialesComponent', () => {
     downloadedFileName = '';
     await TestBed.configureTestingModule({
       imports: [MaterialesComponent],
-      providers: [{ provide: ApiService, useValue: api }]
+      providers: [
+        { provide: ApiService, useValue: api },
+        { provide: AuthService, useValue: auth },
+        { provide: SolicitudReporteService, useValue: reportes }
+      ]
     }).compileComponents();
 
     language = TestBed.inject(LanguageService);
@@ -345,5 +419,216 @@ describe('MaterialesComponent', () => {
 
     expect(api.descargarMaterial).toHaveBeenCalledOnce();
     expect(fixture.componentInstance.procesandoAccion()).toBe(true);
+  });
+
+  it('muestra el botón Reportar material con bandera solo en materiales activos', () => {
+    const botones = fixture.nativeElement.querySelectorAll('.materiales__reportar') as NodeListOf<HTMLButtonElement>;
+    expect(botones).toHaveLength(4);
+    expect(botones[0].textContent).toContain(MESSAGES.MATERIAL_REPORT_BUTTON);
+    expect(botones[0].querySelector('svg')).not.toBeNull();
+    expect(botones[0].getAttribute('aria-label'))
+      .toBe(`${MESSAGES.MATERIAL_REPORT_ARIA}: Parcial resuelto`);
+
+    fixture.componentInstance.materiales.update(materiales => [
+      ...materiales,
+      { ...materiales[0], id: '5', estado: 'PENDIENTE', titulo: 'Pendiente' },
+      { ...materiales[0], id: '6', estado: 'RECHAZADO', titulo: 'Rechazado' }
+    ]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.materiales__reportar')).toHaveLength(4);
+  });
+
+  it('abre la confirmación, envía el reporte una sola vez y cierra el modal al recibir éxito', () => {
+    const respuesta = new Subject<SolicitudReporteResponse>();
+    reportes.crear.mockReturnValueOnce(respuesta);
+    botonReportar().click();
+    fixture.detectChanges();
+
+    expect(reportes.crear).not.toHaveBeenCalled();
+    expect(dialogoConfirmacion().open).toBe(true);
+    expect(dialogoConfirmacion().textContent)
+      .toContain(MESSAGES.MATERIAL_REPORT_CONFIRM_TITLE);
+    expect(dialogoConfirmacion().textContent).toContain(
+      MESSAGES.MATERIAL_REPORT_CONFIRM_MESSAGE.replace('{name}', 'Parcial resuelto')
+    );
+    expect(dialogoConfirmacion().querySelector('.confirm-dialog__confirmar')?.textContent)
+      .toContain(MESSAGES.MATERIAL_REPORT_CONFIRM_ACTION);
+
+    confirmarReporte();
+
+    expect(reportes.crear).toHaveBeenCalledOnce();
+    expect(reportes.crear).toHaveBeenCalledWith({ idMaterial: 1, idEstudiante: 6 });
+    expect(dialogoConfirmacion().open).toBe(true);
+    expect(dialogoConfirmacion().textContent).toContain(MESSAGES.MATERIAL_REPORT_SENDING);
+    expect(
+      (dialogoConfirmacion().querySelector('.confirm-dialog__confirmar') as HTMLButtonElement).disabled
+    ).toBe(true);
+    expect(
+      (dialogoConfirmacion().querySelector('.confirm-dialog__cancelar') as HTMLButtonElement).disabled
+    ).toBe(true);
+    expect(fixture.componentInstance.estaReportado('1')).toBe(false);
+    expect(fixture.componentInstance.mensajeReporte()).toBe('');
+    expect(botonReportar().disabled).toBe(true);
+    expect(fixture.nativeElement.querySelectorAll('.material-card')).toHaveLength(4);
+
+    fixture.componentInstance.confirmarReporte();
+    expect(reportes.crear).toHaveBeenCalledOnce();
+
+    respuesta.next(REPORTE_RESPUESTA);
+    respuesta.complete();
+    fixture.detectChanges();
+
+    expect(dialogoConfirmacion().open).toBe(false);
+    expect(fixture.componentInstance.reportandoId()).toBeNull();
+    expect(fixture.componentInstance.estaReportado('1')).toBe(true);
+    expect(fixture.componentInstance.mensajeReporte()).toBe(MESSAGES.MATERIAL_REPORT_SUCCESS);
+    expect(fixture.nativeElement.textContent).toContain(MESSAGES.MATERIAL_REPORT_SUCCESS);
+    expect(titulos()).toContain('Parcial resuelto');
+    expect(fixture.nativeElement.querySelectorAll('.material-card')).toHaveLength(4);
+    expect(botonReportar().disabled).toBe(true);
+    expect(botonReportar().textContent).toContain(MESSAGES.MATERIAL_REPORT_SENT_BUTTON);
+  });
+
+  it('no envía el reporte si se cancela la confirmación', () => {
+    botonReportar().click();
+    fixture.detectChanges();
+    expect(dialogoConfirmacion().open).toBe(true);
+
+    cancelarReporte();
+
+    expect(dialogoConfirmacion().open).toBe(false);
+    expect(reportes.crear).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.estaReportado('1')).toBe(false);
+    expect(fixture.componentInstance.mensajeReporte()).toBe('');
+    expect(fixture.nativeElement.textContent).not.toContain(MESSAGES.MATERIAL_REPORT_SUCCESS);
+  });
+
+  it('cancela la confirmación de reporte con Escape', () => {
+    botonReportar().click();
+    fixture.detectChanges();
+    const evento = new Event('cancel', { cancelable: true });
+
+    dialogoConfirmacion().dispatchEvent(evento);
+    fixture.detectChanges();
+
+    expect(evento.defaultPrevented).toBe(true);
+    expect(dialogoConfirmacion().open).toBe(false);
+    expect(reportes.crear).not.toHaveBeenCalled();
+  });
+
+  it('impide reportar sin sesión y muestra el aviso de inicio de sesión', () => {
+    auth.obtenerUsuario.mockReturnValueOnce(null);
+    botonReportar().click();
+    fixture.detectChanges();
+
+    expect(reportes.crear).not.toHaveBeenCalled();
+    expect(dialogoConfirmacion().open).toBe(false);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
+      .toContain(MESSAGES.MATERIAL_REPORT_LOGIN_REQUIRED);
+  });
+
+  it('ignora clics repetidos mientras el reporte sigue en curso y cierra al completar', () => {
+    const respuesta = new Subject<SolicitudReporteResponse>();
+    reportes.crear.mockReturnValueOnce(respuesta);
+    botonReportar().click();
+    fixture.detectChanges();
+    confirmarReporte();
+    expect(dialogoConfirmacion().open).toBe(true);
+    expect(botonReportar().disabled).toBe(true);
+
+    fixture.componentInstance.reportar(fixture.componentInstance.materiales()[0]);
+    fixture.componentInstance.confirmarReporte();
+    fixture.detectChanges();
+    expect(dialogoConfirmacion().open).toBe(true);
+    expect(reportes.crear).toHaveBeenCalledOnce();
+
+    respuesta.next(REPORTE_RESPUESTA);
+    respuesta.complete();
+    fixture.detectChanges();
+    expect(dialogoConfirmacion().open).toBe(false);
+    expect(fixture.componentInstance.estaReportado('1')).toBe(true);
+  });
+
+  it('muestra el error de reporte pendiente duplicado sin éxito ni marcar el material', () => {
+    reportes.crear.mockReturnValueOnce(throwError(() => new HttpErrorResponse({
+      status: 400,
+      error: 'Ya tienes una solicitud de reporte pendiente para este material'
+    })));
+    botonReportar().click();
+    fixture.detectChanges();
+    confirmarReporte();
+
+    expect(dialogoConfirmacion().open).toBe(false);
+    expect(fixture.componentInstance.errorReporte()).toBe(true);
+    expect(fixture.componentInstance.mensajeReporte()).toBe(MESSAGES.MATERIAL_REPORT_DUPLICATE);
+    expect(fixture.componentInstance.mensajeReporte()).not.toBe(MESSAGES.MATERIAL_REPORT_SUCCESS);
+    expect(fixture.nativeElement.textContent).not.toContain(MESSAGES.MATERIAL_REPORT_SUCCESS);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
+      .toContain(MESSAGES.MATERIAL_REPORT_DUPLICATE);
+    expect(fixture.componentInstance.estaReportado('1')).toBe(false);
+  });
+
+  it('recarga los materiales cuando el reporte devuelve 404', () => {
+    const llamadasPrevias = api.obtenerMateriales.mock.calls.length;
+    reportes.crear.mockReturnValueOnce(throwError(() => new HttpErrorResponse({
+      status: 404,
+      error: 'El material no existe'
+    })));
+    botonReportar().click();
+    fixture.detectChanges();
+    confirmarReporte();
+
+    expect(api.obtenerMateriales.mock.calls.length).toBeGreaterThan(llamadasPrevias);
+    expect(dialogoConfirmacion().open).toBe(false);
+    expect(fixture.componentInstance.errorReporte()).toBe(true);
+    expect(fixture.componentInstance.mensajeReporte()).not.toBe(MESSAGES.MATERIAL_REPORT_SUCCESS);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
+      .toContain(MESSAGES.MATERIAL_REPORT_NOT_FOUND);
+    expect(fixture.componentInstance.estaReportado('1')).toBe(false);
+  });
+
+  it('traduce los errores de sesión, permiso y servidor del reporte', () => {
+    const casos: Array<[number, string]> = [
+      [401, MESSAGES.MATERIAL_REPORT_SESSION_ERROR],
+      [403, MESSAGES.MATERIAL_REPORT_FORBIDDEN],
+      [500, MESSAGES.MATERIAL_REPORT_ERROR]
+    ];
+
+    for (const [status, mensaje] of casos) {
+      reportes.crear.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status })));
+      fixture.componentInstance.reportar(fixture.componentInstance.materiales()[0]);
+      fixture.detectChanges();
+      confirmarReporte();
+      expect(dialogoConfirmacion().open).toBe(false);
+      expect(fixture.componentInstance.mensajeReporte()).toBe(mensaje);
+      expect(fixture.componentInstance.mensajeReporte()).not.toBe(MESSAGES.MATERIAL_REPORT_SUCCESS);
+      expect(fixture.componentInstance.errorReporte()).toBe(true);
+      expect(fixture.componentInstance.estaReportado('1')).toBe(false);
+    }
+  });
+
+  it('muestra los textos de reporte en inglés', () => {
+    language.setLanguage('en');
+    fixture.detectChanges();
+
+    expect(botonReportar().textContent).toContain(MESSAGES_EN.MATERIAL_REPORT_BUTTON);
+    botonReportar().click();
+    fixture.detectChanges();
+    expect(dialogoConfirmacion().textContent)
+      .toContain(MESSAGES_EN.MATERIAL_REPORT_CONFIRM_TITLE);
+    expect(dialogoConfirmacion().textContent).toContain(
+      MESSAGES_EN.MATERIAL_REPORT_CONFIRM_MESSAGE.replace('{name}', 'Parcial resuelto')
+    );
+    expect(dialogoConfirmacion().querySelector('.confirm-dialog__confirmar')?.textContent)
+      .toContain(MESSAGES_EN.MATERIAL_REPORT_CONFIRM_ACTION);
+    expect(dialogoConfirmacion().querySelector('.confirm-dialog__cancelar')?.textContent)
+      .toContain(MESSAGES_EN.MATERIAL_REPORT_CONFIRM_CANCEL);
+    cancelarReporte();
+
+    auth.obtenerUsuario.mockReturnValueOnce(null);
+    botonReportar().click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
+      .toContain(MESSAGES_EN.MATERIAL_REPORT_LOGIN_REQUIRED);
   });
 });

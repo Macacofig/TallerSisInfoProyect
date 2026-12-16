@@ -1,4 +1,6 @@
 import { LoadingState } from '../../../../../components/loading-state/loading-state';
+import { ConfirmationDialogComponent } from '../../../../../components/confirmation-dialog/confirmation-dialog.component';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   computed,
@@ -17,7 +19,9 @@ import { catchError, EMPTY, finalize, startWith, Subject, switchMap, tap } from 
 
 import { MaterialResponse } from '../../../../../models/material.model';
 import { ApiService } from '../../../../../services/api';
+import { AuthService } from '../../../../../services/auth.service';
 import { LanguageService } from '../../../../../services/language.service';
+import { SolicitudReporteService } from '../../../../../services/solicitud-reporte.service';
 import { MESSAGES } from '../../../../../strings/materias/materias.messages';
 import { MESSAGES_EN } from '../../../../../strings/materias/materias-ingles.messages';
 import { AgregarMaterialModalComponent } from './agregar-material-modal/agregar-material-modal.component';
@@ -40,14 +44,17 @@ export interface MaterialAcademico {
   standalone: true,
   templateUrl: './materiales.component.html',
   styleUrl: './materiales.component.css',
-  imports: [LoadingState, AgregarMaterialModalComponent]
+  imports: [LoadingState, AgregarMaterialModalComponent, ConfirmationDialogComponent]
 })
 export class MaterialesComponent implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly authService = inject(AuthService);
+  private readonly solicitudReporteService = inject(SolicitudReporteService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly languageService = inject(LanguageService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly recargar = new Subject<void>();
+  private cargaId = 0;
 
   readonly idMateria = input.required<number>();
   readonly materiales = signal<MaterialAcademico[]>([]);
@@ -69,6 +76,11 @@ export class MaterialesComponent implements OnInit {
   readonly semestreSeleccionado = signal('');
   readonly tipoSeleccionado = signal('');
   readonly modalAbierto = signal(false);
+  readonly reportandoId = signal<string | null>(null);
+  readonly materialPorReportar = signal<MaterialAcademico | null>(null);
+  readonly reportados = signal<ReadonlySet<string>>(new Set());
+  readonly mensajeReporte = signal('');
+  readonly errorReporte = signal(false);
 
   readonly docentes = computed(() => this.opciones('docente'));
   readonly semestres = computed(() => this.opciones('semestre'));
@@ -103,11 +115,13 @@ export class MaterialesComponent implements OnInit {
       switchMap(() => {
         const filtros = this.filtrosApi();
         const catalogoCompleto = Object.keys(filtros).length === 0;
+        const cargaId = ++this.cargaId;
         this.cargando.set(true);
         this.errorCarga.set(false);
 
         return this.api.obtenerMateriales(this.idMateria(), filtros).pipe(
           tap(respuesta => {
+            if (cargaId !== this.cargaId) return;
             const materiales = respuesta
               .filter(material => material.estado === 'ACTIVO')
               .map(material => this.mapearMaterial(material));
@@ -116,11 +130,15 @@ export class MaterialesComponent implements OnInit {
             if (catalogoCompleto) this.catalogo.set(materiales);
           }),
           catchError(() => {
-            this.errorCarga.set(true);
-            this.materiales.set([]);
+            if (cargaId === this.cargaId) {
+              this.errorCarga.set(true);
+              this.materiales.set([]);
+            }
             return EMPTY;
           }),
-          finalize(() => this.cargando.set(false))
+          finalize(() => {
+            if (cargaId === this.cargaId) this.cargando.set(false);
+          })
         );
       }),
       takeUntilDestroyed(this.destroyRef)
@@ -174,6 +192,76 @@ export class MaterialesComponent implements OnInit {
       },
       error: () => this.mostrarErrorAccion()
     });
+  }
+
+  estaReportado(idMaterial: string): boolean {
+    return this.reportados().has(idMaterial);
+  }
+
+  get mensajeConfirmacionReporte(): string {
+    const material = this.materialPorReportar();
+    if (!material) return '';
+    return this.MESSAGES.MATERIAL_REPORT_CONFIRM_MESSAGE.replace('{name}', material.titulo);
+  }
+
+  reportar(material: MaterialAcademico): void {
+    if (
+      material.estado !== 'ACTIVO'
+      || this.reportandoId() !== null
+      || this.estaReportado(material.id)
+    ) return;
+
+    const usuario = this.authService.obtenerUsuario();
+    if (!usuario || usuario.id == null) {
+      this.mostrarMensajeReporte(this.MESSAGES.MATERIAL_REPORT_LOGIN_REQUIRED, true);
+      return;
+    }
+
+    this.materialPorReportar.set(material);
+  }
+
+  confirmarReporte(): void {
+    const material = this.materialPorReportar();
+    if (
+      !material
+      || material.estado !== 'ACTIVO'
+      || this.reportandoId() !== null
+      || this.estaReportado(material.id)
+    ) return;
+
+    const usuario = this.authService.obtenerUsuario();
+    if (!usuario || usuario.id == null) {
+      this.materialPorReportar.set(null);
+      this.mostrarMensajeReporte(this.MESSAGES.MATERIAL_REPORT_LOGIN_REQUIRED, true);
+      return;
+    }
+
+    this.reportandoId.set(material.id);
+    this.mensajeReporte.set('');
+    this.errorReporte.set(false);
+
+    this.solicitudReporteService.crear({
+      idMaterial: Number(material.id),
+      idEstudiante: usuario.id
+    }).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.reportandoId.set(null))
+    ).subscribe({
+      next: () => {
+        this.materialPorReportar.set(null);
+        this.reportados.update(reportados => new Set(reportados).add(material.id));
+        this.mostrarMensajeReporte(this.MESSAGES.MATERIAL_REPORT_SUCCESS, false);
+      },
+      error: error => {
+        this.materialPorReportar.set(null);
+        this.manejarErrorReporte(error);
+      }
+    });
+  }
+
+  cancelarReporte(): void {
+    if (this.reportandoId() !== null) return;
+    this.materialPorReportar.set(null);
   }
 
   ver(material: MaterialAcademico): void {
@@ -297,6 +385,43 @@ export class MaterialesComponent implements OnInit {
   private mostrarErrorAccion(): void {
     this.mensajeAccion.set(this.MESSAGES.MATERIAL_ACTION_ERROR);
     this.errorAccion.set(true);
+  }
+
+  private manejarErrorReporte(error: unknown): void {
+    if (!(error instanceof HttpErrorResponse)) {
+      this.mostrarMensajeReporte(this.MESSAGES.MATERIAL_REPORT_ERROR, true);
+      return;
+    }
+
+    switch (error.status) {
+      case 400: {
+        const detalle = typeof error.error === 'string' ? error.error.toLowerCase() : '';
+        this.mostrarMensajeReporte(
+          detalle.includes('pendiente')
+            ? this.MESSAGES.MATERIAL_REPORT_DUPLICATE
+            : this.MESSAGES.MATERIAL_REPORT_ERROR,
+          true
+        );
+        return;
+      }
+      case 401:
+        this.mostrarMensajeReporte(this.MESSAGES.MATERIAL_REPORT_SESSION_ERROR, true);
+        return;
+      case 403:
+        this.mostrarMensajeReporte(this.MESSAGES.MATERIAL_REPORT_FORBIDDEN, true);
+        return;
+      case 404:
+        this.mostrarMensajeReporte(this.MESSAGES.MATERIAL_REPORT_NOT_FOUND, true);
+        this.recargarMateriales();
+        return;
+      default:
+        this.mostrarMensajeReporte(this.MESSAGES.MATERIAL_REPORT_ERROR, true);
+    }
+  }
+
+  private mostrarMensajeReporte(mensaje: string, esError: boolean): void {
+    this.mensajeReporte.set(mensaje);
+    this.errorReporte.set(esError);
   }
 
   private liberarVistaPrevia(): void {
