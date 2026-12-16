@@ -13,10 +13,17 @@ import { Login } from './pages/login/login';
 import { AdminComponent } from './pages/admin/admin.component';
 import { adminGuard } from './guards/admin.guard';
 import { authGuard } from './guards/auth.guard';
+import { materiasTreeGuard } from './guards/materias-tree.guard';
 import { MisMateriales } from './pages/mis-materiales/mis-materiales';
 import { MateriasAprobadasComponent } from './pages/materias-aprobadas/materias-aprobadas.component';
 
 describe('HU-62 límites de carga de rutas', () => {
+  it('no duplica rutas y conserva el comodín al final', () => {
+    const paths = routes.map(route => route.path);
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(routes.at(-1)).toEqual({ path: '**', redirectTo: 'home' });
+  });
+
   it.each(routes.filter(route => !route.redirectTo).map(route => [route.path, route]))(
     'carga /%s bajo demanda sin referencia estática al componente',
     async (_path, route) => {
@@ -79,6 +86,8 @@ describe('Rutas de Administración', () => {
     expect(await rutaAdmin!.loadComponent!()).toBe(AdminComponent);
     expect(rutaAdmin?.canActivate).toContain(adminGuard);
     expect(rutaAnterior?.redirectTo).toBe('/administracion');
+    expect(rutaAnterior?.pathMatch).toBe('full');
+    expect(rutaAdmin?.pathMatch).toBe('full');
   });
 });
 
@@ -110,10 +119,16 @@ describe('Rutas protegidas', () => {
     }
   );
 
-  it('mantiene públicas las pantallas de acceso', async () => {
+  it('conserva los guards de autenticación y de disponibilidad del árbol en Home', () => {
+    expect(routes.find(route => route.path === 'home')?.canActivate)
+      .toEqual([authGuard, materiasTreeGuard]);
+  });
+
+  it('mantiene públicas las pantallas de acceso', () => {
     for (const path of ['', 'registro', 'login', 'recuperar-contrasena', 'reset-password']) {
       const ruta = routes.find(route => route.path === path);
 
+      expect(ruta).toBeDefined();
       expect(ruta?.canActivate).toBeUndefined();
     }
   });
