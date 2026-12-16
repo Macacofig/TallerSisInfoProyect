@@ -85,16 +85,23 @@ public class SupabaseStorageService implements AlmacenamientoArchivos {
 
         try {
             validarConfiguracion();
-            String urlEliminar = urlProyecto + "/storage/v1/object/" + bucket + "/" + ruta;
+            // Supabase Storage: DELETE /storage/v1/object/{bucket} con body {"prefixes":[ruta]}.
+            // "ruta" es la ruta interna dentro del bucket (ej: materias-3/uuid-archivo.pdf).
+            String urlEliminar = urlProyecto + "/storage/v1/object/" + bucket;
+            String cuerpo = "{\"prefixes\":[\"" + escaparJson(ruta) + "\"]}";
             HttpRequest solicitud = solicitudBase(urlEliminar)
-                    .DELETE()
+                    .header("Content-Type", "application/json")
+                    .method("DELETE", HttpRequest.BodyPublishers.ofString(cuerpo))
                     .build();
             HttpResponse<String> respuesta = enviar(solicitud, "eliminar el archivo");
 
             if (respuesta.statusCode() < 200 || respuesta.statusCode() >= 300) {
                 LogHelper.warn(SupabaseStorageService.class,
                         "No se pudo eliminar el archivo de Supabase Storage (HTTP "
-                                + respuesta.statusCode() + ")");
+                                + respuesta.statusCode() + "): " + recortar(respuesta.body()));
+            } else {
+                LogHelper.info(SupabaseStorageService.class,
+                        "Archivo eliminado de Supabase Storage: " + ruta);
             }
         } catch (RuntimeException exception) {
             LogHelper.error(SupabaseStorageService.class,
@@ -268,5 +275,16 @@ public class SupabaseStorageService implements AlmacenamientoArchivos {
         return texto.length() <= LONGITUD_MAXIMA_ERROR
                 ? texto
                 : texto.substring(0, LONGITUD_MAXIMA_ERROR) + "...";
+    }
+
+    private String escaparJson(String valor) {
+        if (valor == null) {
+            return "";
+        }
+        return valor.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r")
+                .replace("\t", "\\t");
     }
 }
