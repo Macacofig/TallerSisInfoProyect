@@ -97,6 +97,11 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
             return true;
         }
 
+        // Solicitudes de reporte de material: públicas (según solicitud del proyecto).
+        if (path.equals("/api/solicitud-reporte") || path.startsWith("/api/solicitud-reporte/")) {
+            return true;
+        }
+
         // HU-51: la gestión de materias aprobadas no requiere JWT.
         if (path.matches("/api/estudiantes/\\d+/materias-aprobadas(/.*)?")) {
             return true;

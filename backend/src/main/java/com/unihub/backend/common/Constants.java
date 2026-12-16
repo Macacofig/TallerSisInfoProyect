@@ -415,6 +415,42 @@ public final class Constants {
 
 	}
 
+	// SOLICITUD REPORTE (reportar material publicado)
+	public static final class SolicitudReporte {
+
+	private SolicitudReporte() {
+	}
+
+	// Base = SOLICITUD REPORTE
+	public static final String BASE = "/api/solicitud-reporte";
+
+	// Crear una solicitud de reporte (estudiante autenticado)
+	public static final String CREAR_URL = BASE;
+	// Que necesita: body SolicitudReporteRequest (idMaterial). JWT del estudiante.
+	// Que devuelve: SolicitudReporteResponse creada (estado PENDIENTE)
+
+	// Obtener todas las solicitudes de reporte (admin)
+	public static final String TODAS_URL = BASE;
+	// Que necesita: nada (admin)
+	// Que devuelve: Lista de SolicitudReporteResponse
+
+	// Obtener solicitudes de reporte pendientes (admin)
+	public static final String PENDIENTES_URL = BASE + "/pendientes";
+	// Que necesita: nada (admin)
+	// Que devuelve: Lista de SolicitudReporteResponse con estado PENDIENTE
+
+	// Aceptar solicitud de reporte (admin) -> elimina el material y su archivo
+	public static final String ACEPTAR_URL = BASE + "/{idSolicitud}/aceptar";
+	// Que necesita: idSolicitud (admin)
+	// Que devuelve: SolicitudReporteResponse actualizado
+
+	// Rechazar solicitud de reporte (admin)
+	public static final String RECHAZAR_URL = BASE + "/{idSolicitud}/rechazar";
+	// Que necesita: idSolicitud (admin)
+	// Que devuelve: SolicitudReporteResponse actualizado
+
+	}
+
 	// NOTIFICACIONES
 	public static final class Notificacion {
 

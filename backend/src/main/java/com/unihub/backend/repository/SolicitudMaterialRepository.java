@@ -10,4 +10,6 @@ public interface SolicitudMaterialRepository extends JpaRepository<SolicitudMate
     List<SolicitudMaterial> findByEstudianteId(Long idEstudiante);
 
     List<SolicitudMaterial> findByEstadoOrderByTituloAsc(SolicitudMaterial.EstadoSolicitudMaterial estado);
+
+    List<SolicitudMaterial> findByMaterialId(Long idMaterial);
 }
