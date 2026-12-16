@@ -9,6 +9,7 @@ export const HORARIOS_MESSAGES = {
     'Choose your subjects and their time options. We automatically discard combinations with scheduling conflicts.',
   ADD_SUBJECT: 'Add subject',
   DOWNLOAD_SCHEDULE: 'Download schedule',
+  GENERATE_WITH_AI: 'Generate with AI',
   DOWNLOAD_DOCUMENT_TITLE: 'Academic schedule',
   DOWNLOAD_GENERATED_AT: 'Generated on',
   DOWNLOAD_FILE: 'Download PDF',

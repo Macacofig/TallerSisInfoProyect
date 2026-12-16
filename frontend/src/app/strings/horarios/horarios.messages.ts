@@ -9,6 +9,7 @@ export const HORARIOS_MESSAGES = {
     'Elige tus materias y sus opciones horarias. Descartamos automáticamente las combinaciones con cruces.',
   ADD_SUBJECT: 'Agregar materia',
   DOWNLOAD_SCHEDULE: 'Descargar horario',
+  GENERATE_WITH_AI: 'Generar con IA',
   DOWNLOAD_DOCUMENT_TITLE: 'Horario académico',
   DOWNLOAD_GENERATED_AT: 'Generado el',
   DOWNLOAD_FILE: 'Descargar PDF',
