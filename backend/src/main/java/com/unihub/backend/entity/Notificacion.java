@@ -8,7 +8,8 @@ import java.util.Objects;
 @Table(name = "notificaciones")
 public class Notificacion {
     public enum TipoNotificacion {
-        POSTULACION_CREADA, POSTULACION_APROBADA, POSTULACION_RECHAZADA, SOLICITUD_AYUDA_RECIBIDA
+        POSTULACION_CREADA, POSTULACION_APROBADA, POSTULACION_RECHAZADA, SOLICITUD_AYUDA_RECIBIDA,
+        REPORTE_MATERIAL_CREADO, REPORTE_MATERIAL_ACEPTADO, REPORTE_MATERIAL_RECHAZADO
     }
 
     @Id
@@ -41,7 +42,7 @@ public class Notificacion {
         this.tipo = Objects.requireNonNull(tipo);
         if (titulo == null || titulo.isBlank() || titulo.length() > 160
                 || mensaje == null || mensaje.isBlank()) {
-            throw new IllegalArgumentException("Título y mensaje de notificación inválidos");
+            throw new IllegalArgumentException("Titulo y mensaje de notificacion invalidos");
         }
         this.titulo = titulo;
         this.mensaje = mensaje;
