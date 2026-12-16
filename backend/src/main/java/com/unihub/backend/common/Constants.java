@@ -254,7 +254,10 @@ public final class Constants {
 	// Que necesita: carreraTotal e idEstudiante como parámetros de consulta
 	// Que devuelve: Lista de HorarioMateriaRequest lista para obtenerDatos
 
-
+	// Generar horarios mediante Gemini a partir de materias ya normalizadas
+	public static final String GENERAR_IA_URL = BASE + "/generar-ia";
+	// Que necesita: body HorarioGeneracionRequest
+	// Que devuelve: Lista de HorarioResponse2 con los horarios generados
 	}
 
 	// HORARIOS MATERIA
