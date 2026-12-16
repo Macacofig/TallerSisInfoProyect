@@ -1,7 +1,7 @@
 import { HttpHeaders, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { APP_CONFIG } from '../config/app-config';
 import { MateriaTree } from '../data/materias-tree.data';
@@ -24,6 +24,30 @@ describe('MateriasTreeService', () => {
   });
 
   afterEach(() => httpMock.verify());
+
+  it('times out a stalled curriculum request and releases the connection', () => {
+    vi.useFakeTimers();
+    try {
+      let error: Error | undefined;
+      service.obtenerMaterias('Sistemas').subscribe({ error: value => { error = value; } });
+      const request = httpMock.expectOne(req => req.url.endsWith('/materias'));
+      vi.advanceTimersByTime(APP_CONFIG.TIMEOUTS.API_REQUEST);
+      expect(error?.name).toBe('TimeoutError');
+      expect(request.cancelled).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('times out a stalled careers request', () => {
+    vi.useFakeTimers();
+    try {
+      let error: Error | undefined;
+      service.obtenerCarreras().subscribe({ error: value => { error = value; } });
+      const request = httpMock.expectOne(req => req.url.endsWith('/materias/carreras'));
+      vi.advanceTimersByTime(APP_CONFIG.TIMEOUTS.API_REQUEST);
+      expect(error?.name).toBe('TimeoutError');
+      expect(request.cancelled).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
 
   it('loads the available careers from the backend', () => {
     let careers: string[] | undefined;

@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../components/loading-state/loading-state';
 import {
   Component,
   computed,
@@ -24,6 +25,7 @@ import { MATERIAL_PENDIENTE_MESSAGES_EN } from '../../../strings/admin/material-
 @Component({
   selector: 'app-material-pendiente',
   standalone: true,
+  imports: [LoadingState],
   templateUrl: './material-pendiente.component.html',
   styleUrl: './material-pendiente.component.css',
 })

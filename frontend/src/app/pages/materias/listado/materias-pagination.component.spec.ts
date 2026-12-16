@@ -5,6 +5,7 @@ import { Materia } from '../../../models/materia';
 import { ApiService } from '../../../services/api';
 import { APP_CONFIG } from '../../../config/app-config';
 import { MateriasComponent } from './materias.component';
+import { LanguageService } from '../../../services/language.service';
 
 describe('catálogo: normalización, presentación y paginación', () => {
   let fixture: ComponentFixture<MateriasComponent>;
@@ -36,6 +37,7 @@ describe('catálogo: normalización, presentación y paginación', () => {
       imports: [MateriasComponent],
       providers: [provideRouter([]), { provide: ApiService, useValue: api }],
     }).compileComponents();
+    TestBed.inject(LanguageService).setLanguage('es');
     fixture = TestBed.createComponent(MateriasComponent);
     fixture.detectChanges();
   });

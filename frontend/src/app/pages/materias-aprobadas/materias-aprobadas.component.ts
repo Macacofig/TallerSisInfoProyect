@@ -1,3 +1,4 @@
+import { LoadingState } from '../../components/loading-state/loading-state';
 import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -21,7 +22,7 @@ interface ResultadoMaterias {
 @Component({
   selector: 'app-materias-aprobadas',
   standalone: true,
-  imports: [RouterLink],
+  imports: [LoadingState, RouterLink],
   templateUrl: './materias-aprobadas.component.html',
   styleUrl: './materias-aprobadas.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush

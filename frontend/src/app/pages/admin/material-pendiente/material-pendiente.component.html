@@ -7,7 +7,7 @@
     </header>
 
     @if (cargando()) {
-      <p class="material-pendiente__state" role="status">{{ mensajes.LOADING }}</p>
+      <app-loading-state variant="table" [count]="3" [label]="mensajes.LOADING" />
     } @else if (errorCarga()) {
       <p class="material-pendiente__state" role="alert">{{ errorCarga() }}</p>
     } @else if (documentos().length === 0) {

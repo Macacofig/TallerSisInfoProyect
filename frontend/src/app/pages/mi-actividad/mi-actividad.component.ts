@@ -1,3 +1,4 @@
+import { LoadingState } from '../../components/loading-state/loading-state';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActividadEstudiante } from '../../models/actividad-estudiante.model';
 import { ActividadEstudianteService } from '../../services/actividad-estudiante.service';
@@ -16,6 +17,7 @@ interface ResultadoActividad {
 
 @Component({
   selector: 'app-mi-actividad',
+  imports: [LoadingState],
   templateUrl: './mi-actividad.component.html',
   styleUrl: './mi-actividad.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush

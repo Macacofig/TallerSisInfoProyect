@@ -34,12 +34,7 @@
 
   @if (cargando) {
 
-    <p
-      class="docentes__estado"
-      role="status"
-    >
-      {{ mensajes.LOADING }}
-    </p>
+    <app-loading-state variant="cards" [count]="3" [label]="mensajes.LOADING" />
 
   } @else if (error) {
 
@@ -74,12 +69,7 @@
   } @else {
 
     @if (cargandoPromedios) {
-      <p
-        class="docentes__estado"
-        role="status"
-      >
-        {{ mensajes.AVERAGES_LOADING }}
-      </p>
+      <app-loading-state variant="lines" [count]="1" [label]="mensajes.AVERAGES_LOADING" />
     }
 
     @if (errorPromedios) {
@@ -101,9 +91,7 @@
     }
 
     @if (cargandoGestiones) {
-      <p class="docentes__estado" role="status">
-        {{ mensajes.MANAGEMENTS_LOADING }}
-      </p>
+      <app-loading-state variant="lines" [count]="1" [label]="mensajes.MANAGEMENTS_LOADING" />
     } @else if (errorGestiones) {
       <p class="docentes__promedios-error" role="alert">
         {{ mensajes[errorGestiones] }}
@@ -215,7 +203,7 @@
           </div>
 
           @if (cargandoFiltro) {
-            <p class="docentes__estado-filtro" role="status">{{ mensajes.FILTER_LOADING }}</p>
+            <app-loading-state variant="lines" [count]="1" [label]="mensajes.FILTER_LOADING" />
           }
           @if (errorFiltro) {
             <div class="docentes__promedios-error" role="alert">
@@ -403,7 +391,7 @@
         </header>
 
         @if (cargandoHistorial) {
-          <p class="docentes__estado" role="status">{{ mensajes.HISTORY_LOADING }}</p>
+          <app-loading-state variant="chart" [count]="1" [label]="mensajes.HISTORY_LOADING" />
         } @else if (errorHistorial) {
           <p class="docentes__error" role="alert">{{ mensajes[errorHistorial] }}</p>
         } @else if (historialDocente.length > 1) {

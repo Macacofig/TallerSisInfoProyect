@@ -1,0 +1,2 @@
+export const INITIAL_SUBJECT_BATCH_SIZE = 8;
+export const MATERIAL_BATCH_SIZE = 12;

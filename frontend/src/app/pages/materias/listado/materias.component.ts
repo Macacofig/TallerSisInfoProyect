@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../components/loading-state/loading-state';
 ﻿import { ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -17,7 +18,7 @@ import { DEMO_MATERIAS } from '../../../data/demo-materias';
 @Component({
   selector: 'app-materias',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [LoadingState, DecimalPipe],
   templateUrl: './materias.component.html',
   styleUrl: './materias.component.css'
 })

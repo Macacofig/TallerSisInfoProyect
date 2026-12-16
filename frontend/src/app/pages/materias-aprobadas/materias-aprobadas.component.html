@@ -17,7 +17,7 @@
   <section class="materias-aprobadas__content" [attr.aria-busy]="vista().estado === 'cargando'">
     @switch (vista().estado) {
       @case ('cargando') {
-        <p class="materias-aprobadas__notice" role="status">{{ mensajes.LOADING }}</p>
+        <app-loading-state variant="rows" [label]="mensajes.LOADING" />
       }
       @case ('sesion') {
         <p class="materias-aprobadas__notice" role="status">

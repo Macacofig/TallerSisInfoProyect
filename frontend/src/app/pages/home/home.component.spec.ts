@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HomeComponent } from './home.component';
+import { LanguageService } from '../../services/language.service';
 import { MateriasTreeComponent } from './components/materias-tree/materias-tree.component';
 import { HOME_MESSAGES } from '../../strings/home/home.messages';
 import { FeatureToggleService, FEATURE_TOGGLE_STORAGE_KEYS } from '../../services/feature-toggle.service';
@@ -30,6 +31,7 @@ describe('HomeComponent', () => {
       })
       .compileComponents();
 
+    TestBed.inject(LanguageService).setLanguage('es');
     fixture = TestBed.createComponent(HomeComponent);
     fixture.detectChanges();
   });
