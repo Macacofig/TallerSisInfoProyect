@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { of, Subscription, switchMap, timeout, timer } from 'rxjs';
 import { Materia } from '../../../models/materia';
+import { ResumenMateria } from '../../../models/resumen-materia.model';
 import { ApiService } from '../../../services/api';
 import { LanguageService } from '../../../services/language.service';
 import { APP_CONFIG } from '../../../config/app-config';
@@ -35,10 +36,15 @@ export class MateriasComponent implements OnInit {
 
   private readonly destroyRef = inject(DestroyRef);
   private consulta?: Subscription;
+  private consultaResumenes?: Subscription;
   private botonInformacion?: HTMLButtonElement;
 
   readonly materias = signal<Materia[]>([]);
   readonly promediosMaterias = signal<CalificacionMateriaPromedioMateriaResponse[]>([]);
+  readonly resumenesMaterias = signal<ResumenMateria[]>([]);
+  readonly estadoResumenes = signal<'cargando' | 'listo' | 'error'>(
+    APP_CONFIG.COMPONENT_STATES.READY
+  );
   readonly mostrarDatosDemo = signal(false);
   readonly busqueda = signal('');
   readonly carreraSeleccionada = signal('');
@@ -238,11 +244,9 @@ export class MateriasComponent implements OnInit {
   }
 
   obtenerConocimientosRecomendadosVisible(materia: Materia): string {
-    const indiceDemo = this.obtenerIndiceMateriaDemo(materia);
-    return indiceDemo >= 0
-      ? this.MESSAGES.DEMO_SUBJECTS[indiceDemo].conocimientosPreviosRecomendados
-      : materia.conocimientosPreviosRecomendados?.trim() ||
-          this.MESSAGES.MODAL_INFORMATION_UNAVAILABLE;
+    return this.resumenesMaterias()
+      .find(resumen => resumen.materiaId === materia.id)
+      ?.resumen?.trim().replaceAll('$R^n$', 'ℝⁿ') || this.MESSAGES.MODAL_INFORMATION_UNAVAILABLE;
   }
 
   private obtenerIndiceMateriaDemo(materia: Materia): number {
@@ -281,8 +285,31 @@ export class MateriasComponent implements OnInit {
   ): void {
     this.botonInformacion = origen;
     this.materiaSeleccionada.set(materia);
+    this.cargarResumenesMaterias();
     this.changeDetector.detectChanges();
     this.detalle.nativeElement.showModal();
+  }
+
+  private cargarResumenesMaterias(): void {
+    this.consultaResumenes?.unsubscribe();
+    this.estadoResumenes.set(APP_CONFIG.COMPONENT_STATES.LOADING);
+    this.resumenesMaterias.set([]);
+
+    this.consultaResumenes = this.apiService.obtenerResumenesMaterias()
+      .pipe(
+        timeout(APP_CONFIG.TIMEOUTS.API_REQUEST),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: resumenes => {
+          this.resumenesMaterias.set(resumenes);
+          this.estadoResumenes.set(APP_CONFIG.COMPONENT_STATES.READY);
+        },
+        error: () => {
+          this.resumenesMaterias.set([]);
+          this.estadoResumenes.set(APP_CONFIG.COMPONENT_STATES.ERROR);
+        }
+      });
   }
 
   explorarMateria(materia: Materia): void {

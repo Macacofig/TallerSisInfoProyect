@@ -140,6 +140,8 @@ export const MESSAGES = {
   MODAL_SEMESTER_LABEL: 'Semestre sugerido',
   MODAL_ACADEMIC_PREREQUISITES_LABEL: 'Prerrequisitos',
   MODAL_RECOMMENDED_PREREQUISITES_LABEL: 'Conocimientos previos recomendados',
+  MODAL_RECOMMENDED_PREREQUISITES_LOADING: 'Cargando conocimientos recomendados…',
+  MODAL_RECOMMENDED_PREREQUISITES_ERROR: 'No se pudieron cargar los conocimientos recomendados.',
   MODAL_INFORMATION_UNAVAILABLE: 'Información no disponible',
   MODAL_NO_PREREQUISITES: 'Sin prerequisitos',
   MODAL_DOMINANCE_LABEL: 'Predominio',

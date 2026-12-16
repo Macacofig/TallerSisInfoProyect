@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Materia } from '../../../models/materia';
+import { ResumenMateria } from '../../../models/resumen-materia.model';
 import { APP_CONFIG } from '../../../config/app-config';
 import { DEMO_MATERIAS } from '../../../data/demo-materias';
 import { MESSAGES } from '../../../strings/materias/materias.messages';
@@ -18,6 +19,7 @@ describe('HU-04: visualizar información de una materia', () => {
   const endpoint = 'https://tallersisinfoproyect.onrender.com/api/materias';
   const carrerasEndpoint = `${endpoint}/carreras`;
   const promediosEndpoint = `${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.CALIFICACION_MATERIA_PROMEDIOS}`;
+  const resumenesEndpoint = `${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.RESUMENES_MATERIAS}`;
   const config = APP_CONFIG as { DEMO_MODE: boolean };
   const originalDemoMode = config.DEMO_MODE;
   const materia: Materia = {
@@ -52,9 +54,13 @@ describe('HU-04: visualizar información de una materia', () => {
     config.DEMO_MODE = originalDemoMode;
   });
 
-  function abrir(indice = 0): HTMLButtonElement {
+  function abrir(indice = 0, resumenes: ResumenMateria[] = []): HTMLButtonElement {
     const boton: HTMLButtonElement = fixture.nativeElement.querySelectorAll('.materia-card__informacion')[indice];
     boton.click();
+    fixture.detectChanges();
+    const peticion = http.expectOne(resumenesEndpoint);
+    expect(peticion.request.method).toBe('GET');
+    peticion.flush(resumenes);
     fixture.detectChanges();
     return boton;
   }
@@ -68,7 +74,7 @@ describe('HU-04: visualizar información de una materia', () => {
     responder([{
       id: 25, codigo: 'MAT-102', nombre: 'Matemática II', carrera: 'Ingeniería Civil', semestre: 2
     }, materia]);
-    const boton = abrir(1);
+    const boton = abrir(1, [{ materiaId: materia.id, resumen: 'Lógica y vectores en $R^n$.' }]);
     expect(boton.getAttribute('aria-haspopup')).toBe('dialog');
     expect(boton.getAttribute('aria-label')).toBe(`${MESSAGES.INFORMATION_BUTTON}: ${materia.nombre}`);
     expect(dialogo.showModal).toHaveBeenCalledOnce();
@@ -84,10 +90,51 @@ describe('HU-04: visualizar información de una materia', () => {
     expect(prerrequisitos?.querySelector('p')?.textContent).toBe(MESSAGES.MODAL_INFORMATION_UNAVAILABLE);
     expect(dialogo.textContent).not.toContain(materia.descripcion!);
     const recomendaciones = dialogo.querySelector('[aria-labelledby="conocimientos-detalle"]');
-    expect(recomendaciones?.textContent).toContain(materia.conocimientosPreviosRecomendados!);
+    expect(recomendaciones?.textContent).toContain('Lógica y vectores en ℝⁿ.');
     expect(recomendaciones?.textContent).not.toContain('6.2');
     expect(dialogo.textContent).not.toContain('MAT-102');
+    TestBed.inject(LanguageService).setLanguage('en');
+    fixture.detectChanges();
+    expect(recomendaciones?.querySelector('h3')?.textContent)
+      .toBe(MESSAGES_EN.MODAL_RECOMMENDED_PREREQUISITES_LABEL);
+    expect(recomendaciones?.textContent).toContain('Lógica y vectores en ℝⁿ.');
+    TestBed.inject(LanguageService).setLanguage('es');
+    fixture.detectChanges();
     http.expectNone(() => true);
+  });
+
+  it('muestra la carga y el error del endpoint con textos en el idioma actual', () => {
+    responder([materia]);
+    fixture.nativeElement.querySelector('.materia-card__informacion').click();
+    fixture.detectChanges();
+    const seccion = () => dialogo.querySelector('[aria-labelledby="conocimientos-detalle"]')!;
+    expect(seccion().querySelector('[role="status"]')?.textContent)
+      .toBe(MESSAGES.MODAL_RECOMMENDED_PREREQUISITES_LOADING);
+
+    http.expectOne(resumenesEndpoint).flush('Error', {
+      status: 503,
+      statusText: 'Unavailable'
+    });
+    fixture.detectChanges();
+    expect(seccion().querySelector('[role="alert"]')?.textContent)
+      .toBe(MESSAGES.MODAL_RECOMMENDED_PREREQUISITES_ERROR);
+
+    TestBed.inject(LanguageService).setLanguage('en');
+    fixture.detectChanges();
+    expect(seccion().querySelector('[role="alert"]')?.textContent)
+      .toBe(MESSAGES_EN.MODAL_RECOMMENDED_PREREQUISITES_ERROR);
+  });
+
+  it('consulta de nuevo al abrir para mostrar el último resumen persistido', () => {
+    responder([materia]);
+    abrir(0, [{ materiaId: materia.id, resumen: 'Resumen anterior.' }]);
+    expect(dialogo.textContent).toContain('Resumen anterior.');
+
+    dialogo.close();
+    fixture.detectChanges();
+    abrir(0, [{ materiaId: materia.id, resumen: 'Resumen actualizado.' }]);
+    expect(dialogo.textContent).toContain('Resumen actualizado.');
+    expect(dialogo.textContent).not.toContain('Resumen anterior.');
   });
 
   it('translates a subject by API code in the list and detail, then restores Spanish', () => {
@@ -250,7 +297,7 @@ describe('HU-04: visualizar información de una materia', () => {
     expect(dialogo.textContent).not.toContain(DEMO_MATERIAS[0].descripcion!);
     expect(dialogo.querySelector('[aria-labelledby="prerrequisitos-detalle"] p')?.textContent)
       .toBe(MESSAGES.MODAL_INFORMATION_UNAVAILABLE);
-    expect(dialogo.textContent).toContain(DEMO_MATERIAS[0].conocimientosPreviosRecomendados!);
+    expect(dialogo.textContent).toContain(MESSAGES.MODAL_INFORMATION_UNAVAILABLE);
     dialogo.querySelector('button')!.click();
     fixture.componentInstance.cargarMaterias();
     responder([{ ...materia, descripcion: undefined, conocimientosPreviosRecomendados: undefined }]);
