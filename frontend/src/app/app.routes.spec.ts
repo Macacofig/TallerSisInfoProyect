@@ -17,6 +17,37 @@ import { materiasTreeGuard } from './guards/materias-tree.guard';
 import { MisMateriales } from './pages/mis-materiales/mis-materiales';
 import { MateriasAprobadasComponent } from './pages/materias-aprobadas/materias-aprobadas.component';
 
+const testStorageValues = new Map<string, string>();
+const testLocalStorage = {
+  get length() {
+    return testStorageValues.size;
+  },
+  clear() {
+    testStorageValues.clear();
+  },
+  getItem(key: string) {
+    return testStorageValues.get(String(key)) ?? null;
+  },
+  key(index: number) {
+    return Array.from(testStorageValues.keys())[index] ?? null;
+  },
+  removeItem(key: string) {
+    testStorageValues.delete(String(key));
+  },
+  setItem(key: string, value: string) {
+    testStorageValues.set(String(key), String(value));
+  },
+} satisfies Pick<Storage, 'length' | 'clear' | 'getItem' | 'key' | 'removeItem' | 'setItem'>;
+
+beforeEach(() => {
+  testStorageValues.clear();
+  vi.stubGlobal('localStorage', testLocalStorage);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('HU-62 límites de carga de rutas', () => {
   it('no duplica rutas y conserva el comodín al final', () => {
     const paths = routes.map(route => route.path);

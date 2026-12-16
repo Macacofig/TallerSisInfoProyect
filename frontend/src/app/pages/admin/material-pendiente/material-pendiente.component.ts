@@ -16,16 +16,24 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, Observable } from 'rxjs';
 
 import { SolicitudMaterialResponse } from '../../../models/solicitud-material.model';
+import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog/confirmation-dialog.component';
 import { ApiService } from '../../../services/api';
 import { LanguageService } from '../../../services/language.service';
 import { SolicitudMaterialAdminService } from '../../../services/solicitud-material-admin.service';
 import { MATERIAL_PENDIENTE_MESSAGES } from '../../../strings/admin/material-pendiente/material-pendiente.messages';
 import { MATERIAL_PENDIENTE_MESSAGES_EN } from '../../../strings/admin/material-pendiente/material-pendiente-ingles.messages';
 
+type AccionSolicitudMaterial = 'aprobar' | 'rechazar' | 'eliminar';
+
+interface ConfirmacionSolicitudMaterial {
+  documento: SolicitudMaterialResponse;
+  accion: AccionSolicitudMaterial;
+}
+
 @Component({
   selector: 'app-material-pendiente',
   standalone: true,
-  imports: [LoadingState],
+  imports: [LoadingState, ConfirmationDialogComponent],
   templateUrl: './material-pendiente.component.html',
   styleUrl: './material-pendiente.component.css',
 })
@@ -50,6 +58,7 @@ export class MaterialPendienteComponent implements OnInit {
   readonly vistaPreviaEsPdf = signal(false);
   readonly vistaPreviaTitulo = signal('');
   readonly dialogoVistaPrevia = viewChild<ElementRef<HTMLDialogElement>>('dialogoVistaPrevia');
+  readonly confirmacionPendiente = signal<ConfirmacionSolicitudMaterial | null>(null);
 
   private readonly sincronizarDialogo = effect(() => {
     const dialogo = this.dialogoVistaPrevia()?.nativeElement;
@@ -81,6 +90,29 @@ export class MaterialPendienteComponent implements OnInit {
     return plantilla.replace('{count}', String(this.documentos().length));
   }
 
+  get mensajeConfirmacion(): string {
+    const confirmacion = this.confirmacionPendiente();
+    if (!confirmacion) return '';
+
+    const plantilla = confirmacion.accion === 'aprobar'
+      ? this.mensajes.CONFIRMATIONS.APPROVE
+      : confirmacion.accion === 'rechazar'
+        ? this.mensajes.CONFIRMATIONS.REJECT
+        : this.mensajes.CONFIRMATIONS.DELETE;
+    return plantilla.replace('{name}', confirmacion.documento.titulo);
+  }
+
+  get etiquetaConfirmar(): string {
+    const accion = this.confirmacionPendiente()?.accion;
+    if (accion === 'aprobar') return this.mensajes.ACTIONS.APPROVE;
+    if (accion === 'rechazar') return this.mensajes.ACTIONS.REJECT;
+    return accion === 'eliminar' ? this.mensajes.ACTIONS.DELETE : '';
+  }
+
+  get varianteConfirmacion(): 'primary' | 'danger' {
+    return this.confirmacionPendiente()?.accion === 'aprobar' ? 'primary' : 'danger';
+  }
+
   cargarDocumentos(): void {
     this.cargando.set(true);
     this.errorCarga.set('');
@@ -110,7 +142,7 @@ export class MaterialPendienteComponent implements OnInit {
   }
 
   ver(documento: SolicitudMaterialResponse): void {
-    if (this.idSolicitudEnCurso() !== null || documento.idMaterial === null) return;
+    if (this.cargando() || this.idSolicitudEnCurso() !== null || documento.idMaterial === null) return;
 
     this.limpiarMensajeAccion();
     this.idSolicitudEnCurso.set(documento.id);
@@ -148,16 +180,20 @@ export class MaterialPendienteComponent implements OnInit {
 
   private ejecutarAccion(
     documento: SolicitudMaterialResponse,
-    accion: 'aprobar' | 'rechazar' | 'eliminar'
+    accion: AccionSolicitudMaterial
   ): void {
-    if (this.idSolicitudEnCurso() !== null) return;
+    if (this.cargando()
+        || this.idSolicitudEnCurso() !== null
+        || this.confirmacionPendiente() !== null) return;
+    this.confirmacionPendiente.set({ documento, accion });
+  }
 
-    const textoConfirmacion = accion === 'aprobar'
-      ? this.mensajes.CONFIRMATIONS.APPROVE
-      : accion === 'rechazar'
-        ? this.mensajes.CONFIRMATIONS.REJECT
-        : this.mensajes.CONFIRMATIONS.DELETE;
-    if (!window.confirm(textoConfirmacion.replace('{name}', documento.titulo))) return;
+  confirmarAccion(): void {
+    const confirmacion = this.confirmacionPendiente();
+    if (!confirmacion || this.cargando() || this.idSolicitudEnCurso() !== null) return;
+    this.confirmacionPendiente.set(null);
+
+    const { documento, accion } = confirmacion;
 
     const operacion: Observable<unknown> = accion === 'aprobar'
       ? this.service.aprobar(documento.id)
@@ -194,6 +230,10 @@ export class MaterialPendienteComponent implements OnInit {
         this.mostrarMensaje(mensaje, true);
       }
     });
+  }
+
+  cancelarAccion(): void {
+    this.confirmacionPendiente.set(null);
   }
 
   private mostrarMensaje(mensaje: string, esError: boolean): void {

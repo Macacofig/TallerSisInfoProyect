@@ -40,7 +40,7 @@
                     <button type="button"
                             class="material-pendiente__icon-button"
                             [attr.aria-label]="mensajes.ACTIONS.VIEW + ': ' + documento.titulo"
-                            [disabled]="idSolicitudEnCurso() !== null || documento.idMaterial === null"
+                            [disabled]="cargando() || idSolicitudEnCurso() !== null || documento.idMaterial === null"
                             (click)="ver(documento)">
                       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"
@@ -51,7 +51,7 @@
                     <button type="button"
                             class="material-pendiente__action-button"
                             [attr.aria-label]="mensajes.ACTIONS.APPROVE + ': ' + documento.titulo"
-                            [disabled]="idSolicitudEnCurso() !== null"
+                            [disabled]="cargando() || idSolicitudEnCurso() !== null"
                             (click)="aprobar(documento)">
                       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="m5 12 4.5 4.5L19 7" stroke="currentColor" stroke-width="2"
@@ -62,7 +62,7 @@
                     <button type="button"
                             class="material-pendiente__action-button"
                             [attr.aria-label]="mensajes.ACTIONS.REJECT + ': ' + documento.titulo"
-                            [disabled]="idSolicitudEnCurso() !== null"
+                            [disabled]="cargando() || idSolicitudEnCurso() !== null"
                             (click)="rechazar(documento)">
                       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2"
@@ -73,7 +73,7 @@
                     <button type="button"
                             class="material-pendiente__delete-button"
                             [attr.aria-label]="mensajes.ACTIONS.DELETE + ': ' + documento.titulo"
-                            [disabled]="idSolicitudEnCurso() !== null"
+                            [disabled]="cargando() || idSolicitudEnCurso() !== null"
                             (click)="eliminar(documento)">
                       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"
@@ -100,6 +100,17 @@
     }
   </article>
 </section>
+
+<app-confirmation-dialog
+  [abierto]="confirmacionPendiente() !== null"
+  [titulo]="mensajes.CONFIRMATION_TITLE"
+  [mensaje]="mensajeConfirmacion"
+  [textoConfirmar]="etiquetaConfirmar"
+  [textoCancelar]="mensajes.CANCEL"
+  [variante]="varianteConfirmacion"
+  (confirmado)="confirmarAccion()"
+  (cancelado)="cancelarAccion()"
+/>
 
 <dialog #dialogoVistaPrevia
         class="material-pendiente__dialog"

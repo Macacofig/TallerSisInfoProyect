@@ -1,0 +1,23 @@
+<dialog #dialogo
+        class="confirmation-dialog"
+        aria-modal="true"
+        [attr.aria-labelledby]="tituloId"
+        [attr.aria-describedby]="mensajeId"
+        (cancel)="cancelarConEscape($event)"
+        (click)="cancelarPorFondo($event)">
+  <h2 [id]="tituloId">{{ titulo() }}</h2>
+  <p [id]="mensajeId">{{ mensaje() }}</p>
+  <div class="confirmation-dialog__actions">
+    <button type="button"
+            class="confirmation-dialog__cancel"
+            (click)="cancelar()">
+      {{ textoCancelar() }}
+    </button>
+    <button type="button"
+            class="confirmation-dialog__confirm"
+            [class.confirmation-dialog__confirm--danger]="variante() === 'danger'"
+            (click)="confirmar()">
+      {{ textoConfirmar() }}
+    </button>
+  </div>
+</dialog>

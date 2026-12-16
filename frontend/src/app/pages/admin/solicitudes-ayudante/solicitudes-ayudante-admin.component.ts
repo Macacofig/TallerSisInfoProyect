@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 
 import { SolicitudAyudanteResponse } from '../../../models/ayudante-materia.model';
+import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog/confirmation-dialog.component';
 import { AyudantesService } from '../../../services/ayudantes.service';
 import { LanguageService } from '../../../services/language.service';
 import { SOLICITUDES_AYUDANTE_MESSAGES } from '../../../strings/admin/solicitudes-ayudante/solicitudes-ayudante.messages';
@@ -13,7 +14,7 @@ import { SOLICITUDES_AYUDANTE_MESSAGES_EN } from '../../../strings/admin/solicit
 @Component({
   selector: 'app-solicitudes-ayudante-admin',
   standalone: true,
-  imports: [LoadingState],
+  imports: [LoadingState, ConfirmationDialogComponent],
   templateUrl: './solicitudes-ayudante-admin.component.html',
   styleUrl: './solicitudes-ayudante-admin.component.css',
 })
@@ -28,6 +29,11 @@ export class SolicitudesAyudanteAdminComponent {
   idEnProceso: number | null = null;
   errorCarga = '';
   mensajeAccion = '';
+  errorAccion = false;
+  confirmacionPendiente: {
+    solicitud: SolicitudAyudanteResponse;
+    decision: 'aprobar' | 'rechazar';
+  } | null = null;
 
   get mensajes() {
     return this.languageService.getMessages(
@@ -59,15 +65,19 @@ export class SolicitudesAyudanteAdminComponent {
   }
 
   decidir(solicitud: SolicitudAyudanteResponse, decision: 'aprobar' | 'rechazar'): void {
-    if (!this.puedeDecidir(solicitud)) return;
+    if (!this.puedeDecidir(solicitud) || this.confirmacionPendiente) return;
+    this.confirmacionPendiente = { solicitud, decision };
+  }
 
-    const confirmacion = decision === 'aprobar'
-      ? this.mensajes.CONFIRM_APPROVE
-      : this.mensajes.CONFIRM_REJECT;
-    if (!window.confirm(confirmacion)) return;
+  confirmarDecision(): void {
+    const confirmacion = this.confirmacionPendiente;
+    if (!confirmacion || !this.puedeDecidir(confirmacion.solicitud)) return;
+    this.confirmacionPendiente = null;
 
+    const { solicitud, decision } = confirmacion;
     this.idEnProceso = solicitud.id;
     this.mensajeAccion = '';
+    this.errorAccion = false;
     const accion$ = decision === 'aprobar'
       ? this.ayudantesService.aprobarSolicitudAyudante(solicitud.id)
       : this.ayudantesService.rechazarSolicitudAyudante(solicitud.id);
@@ -86,10 +96,38 @@ export class SolicitudesAyudanteAdminComponent {
           this.mensajeAccion = decision === 'aprobar'
             ? this.mensajes.APPROVED
             : this.mensajes.REJECTED;
+          this.errorAccion = false;
           this.cargarSolicitudes();
         },
-        error: error => this.mensajeAccion = this.mensajeError(error, false),
+        error: error => {
+          this.mensajeAccion = this.mensajeError(error, false);
+          this.errorAccion = true;
+        },
       });
+  }
+
+  cancelarDecision(): void {
+    this.confirmacionPendiente = null;
+  }
+
+  get mensajeConfirmacion(): string {
+    const confirmacion = this.confirmacionPendiente;
+    if (!confirmacion) return '';
+
+    const plantilla = confirmacion.decision === 'aprobar'
+      ? this.mensajes.CONFIRM_APPROVE
+      : this.mensajes.CONFIRM_REJECT;
+    return plantilla.replace('{name}', confirmacion.solicitud.nombreEstudiante);
+  }
+
+  get etiquetaConfirmar(): string {
+    return this.confirmacionPendiente?.decision === 'rechazar'
+      ? this.mensajes.REJECT
+      : this.mensajes.APPROVE;
+  }
+
+  get varianteConfirmacion(): 'primary' | 'danger' {
+    return this.confirmacionPendiente?.decision === 'rechazar' ? 'danger' : 'primary';
   }
 
   puedeDecidir(solicitud: SolicitudAyudanteResponse): boolean {

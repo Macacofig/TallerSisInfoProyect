@@ -78,9 +78,21 @@
 
   @if (mensajeAccion) {
     <p class="solicitudes-admin__feedback"
-       role="status"
+       [class.solicitudes-admin__feedback--error]="errorAccion"
+       [attr.role]="errorAccion ? 'alert' : 'status'"
        aria-live="polite">
       {{ mensajeAccion }}
     </p>
   }
 </section>
+
+<app-confirmation-dialog
+  [abierto]="confirmacionPendiente !== null"
+  [titulo]="mensajes.CONFIRMATION_TITLE"
+  [mensaje]="mensajeConfirmacion"
+  [textoConfirmar]="etiquetaConfirmar"
+  [textoCancelar]="mensajes.CANCEL"
+  [variante]="varianteConfirmacion"
+  (confirmado)="confirmarDecision()"
+  (cancelado)="cancelarDecision()"
+/>
