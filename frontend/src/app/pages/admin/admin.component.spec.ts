@@ -66,6 +66,8 @@ describe('AdminComponent', () => {
     const buttons = fixture.nativeElement.querySelectorAll('.admin-tabs__button');
     expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
     expect(fixture.nativeElement.querySelector('app-solicitudes-ayudante-admin')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.admin-visual-test')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Modo de pruebas visuales HU-63');
   });
 
   it('muestra el componente de Material pendiente al seleccionar su pestaña', () => {

@@ -194,8 +194,18 @@
 
 .solicitudes-admin__feedback {
   margin: 0;
-  color: #344054;
+  padding: 0.75rem;
+  border: 0.0625rem solid #a8dec0;
+  border-radius: 0.5rem;
+  background: #edf9f1;
+  color: #17613a;
   font-size: 0.875rem;
+}
+
+.solicitudes-admin__feedback--error {
+  border-color: #f1b4b0;
+  background: #fff1f0;
+  color: #a4261d;
 }
 
 .solicitudes-admin :focus-visible {

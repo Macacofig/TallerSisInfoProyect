@@ -21,6 +21,8 @@ export const MATERIAL_PENDIENTE_MESSAGES = {
     DELETE: 'Eliminar',
     CLOSE_PREVIEW: 'Cerrar vista previa'
   },
+  CONFIRMATION_TITLE: 'Confirmar acción',
+  CANCEL: 'Cancelar',
   CONFIRMATIONS: {
     APPROVE: '¿Aprobar el documento "{name}"?',
     REJECT: '¿Rechazar el documento "{name}"?',

@@ -15,7 +15,6 @@ describe('SolicitudesAyudanteAdminComponent', () => {
     aprobarSolicitudAyudante: ReturnType<typeof vi.fn>;
     rechazarSolicitudAyudante: ReturnType<typeof vi.fn>;
   };
-  let confirmSpy: ReturnType<typeof vi.spyOn>;
 
   const solicitud: SolicitudAyudanteResponse = {
     id: 17, idEstudiante: 4, nombreEstudiante: 'Estudiante Uno', idMateria: 9,
@@ -29,7 +28,6 @@ describe('SolicitudesAyudanteAdminComponent', () => {
       aprobarSolicitudAyudante: vi.fn(() => of({ ...solicitud, estado: 'APROBADA' })),
       rechazarSolicitudAyudante: vi.fn(() => of({ ...solicitud, estado: 'RECHAZADA' })),
     };
-    confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     await TestBed.configureTestingModule({
       imports: [SolicitudesAyudanteAdminComponent],
       providers: [{ provide: AyudantesService, useValue: service }],
@@ -37,12 +35,18 @@ describe('SolicitudesAyudanteAdminComponent', () => {
     TestBed.inject(LanguageService).setLanguage('es');
     fixture = TestBed.createComponent(SolicitudesAyudanteAdminComponent);
     fixture.detectChanges();
+    stubDialog(fixture);
   });
 
   afterEach(() => {
     fixture.destroy();
-    confirmSpy.mockRestore();
   });
+
+  function stubDialog(currentFixture: ComponentFixture<SolicitudesAyudanteAdminComponent>): void {
+    const dialog = currentFixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
+    dialog.close = vi.fn(() => dialog.removeAttribute('open'));
+  }
 
   it('carga y muestra únicamente los campos del DTO existente', () => {
     const texto = fixture.nativeElement.textContent as string;
@@ -70,6 +74,7 @@ describe('SolicitudesAyudanteAdminComponent', () => {
     service.obtenerSolicitudesAyudantePendientes.mockReturnValue(of([]));
     fixture = TestBed.createComponent(SolicitudesAyudanteAdminComponent);
     fixture.detectChanges();
+    stubDialog(fixture);
     expect(fixture.nativeElement.textContent).toContain('No hay postulaciones pendientes.');
   });
 
@@ -79,6 +84,7 @@ describe('SolicitudesAyudanteAdminComponent', () => {
     service.obtenerSolicitudesAyudantePendientes.mockReturnValue(pendiente);
     fixture = TestBed.createComponent(SolicitudesAyudanteAdminComponent);
     fixture.detectChanges();
+    stubDialog(fixture);
     expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain('Cargando');
     pendiente.next([solicitud]);
     pendiente.complete();
@@ -92,6 +98,7 @@ describe('SolicitudesAyudanteAdminComponent', () => {
 
     fixture = TestBed.createComponent(SolicitudesAyudanteAdminComponent);
     fixture.detectChanges();
+    stubDialog(fixture);
 
     expect(fixture.nativeElement.textContent).toContain('Cargando');
 
@@ -104,26 +111,131 @@ describe('SolicitudesAyudanteAdminComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Cargando postulaciones');
     expect(fixture.nativeElement.querySelector('.solicitud-card__approve')).not.toBeNull();
   });
-  it('confirma antes de aprobar y recarga la lista tras éxito', () => {
+  it('abre el modal antes de aprobar y recarga la lista tras confirmar', () => {
     fixture.nativeElement.querySelector('.solicitud-card__approve').click();
     fixture.detectChanges();
-    expect(confirmSpy).toHaveBeenCalledOnce();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.querySelector(`#${dialog.getAttribute('aria-labelledby')}`)?.textContent)
+      .toContain('Confirmar decisión');
+    expect(dialog.textContent).toContain('Estudiante Uno');
+    expect(service.aprobarSolicitudAyudante).not.toHaveBeenCalled();
+    fixture.nativeElement.querySelector('.confirmation-dialog__confirm').click();
+    fixture.detectChanges();
     expect(service.aprobarSolicitudAyudante).toHaveBeenCalledWith(17);
     expect(service.obtenerSolicitudesAyudantePendientes).toHaveBeenCalledTimes(2);
     expect(fixture.nativeElement.textContent).toContain('Postulación aprobada.');
   });
 
-  it('confirma antes de rechazar y recarga la lista tras éxito', () => {
+  it('abre el modal antes de rechazar y recarga la lista tras confirmar', () => {
     fixture.nativeElement.querySelector('.solicitud-card__reject').click();
+    fixture.detectChanges();
+    expect(service.rechazarSolicitudAyudante).not.toHaveBeenCalled();
+    fixture.nativeElement.querySelector('.confirmation-dialog__confirm').click();
     fixture.detectChanges();
     expect(service.rechazarSolicitudAyudante).toHaveBeenCalledWith(17);
     expect(service.obtenerSolicitudesAyudantePendientes).toHaveBeenCalledTimes(2);
     expect(fixture.nativeElement.textContent).toContain('Postulación rechazada.');
   });
 
-  it('no ejecuta una decisión cuando se cancela la confirmación', () => {
-    confirmSpy.mockReturnValue(false);
+  it('elimina una postulación aprobada de pendientes y la mantiene fuera tras recargar', () => {
+    let estadoServidor = 'PENDIENTE';
+    service.obtenerSolicitudesAyudantePendientes.mockImplementation(() =>
+      of(estadoServidor === 'PENDIENTE' ? [{ ...solicitud, estado: estadoServidor }] : [])
+    );
+    service.aprobarSolicitudAyudante.mockImplementation(() => {
+      estadoServidor = 'APROBADA';
+      return of({ ...solicitud, estado: estadoServidor });
+    });
+
     fixture.nativeElement.querySelector('.solicitud-card__approve').click();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.confirmation-dialog__confirm').click();
+    fixture.detectChanges();
+
+    expect(estadoServidor).toBe('APROBADA');
+    expect(fixture.nativeElement.querySelector('.solicitud-card')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('No hay postulaciones pendientes.');
+    expect(fixture.nativeElement.textContent).toContain('Postulación aprobada.');
+
+    fixture.destroy();
+    fixture = TestBed.createComponent(SolicitudesAyudanteAdminComponent);
+    fixture.detectChanges();
+    stubDialog(fixture);
+
+    expect(fixture.nativeElement.querySelector('.solicitud-card')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('No hay postulaciones pendientes.');
+  });
+
+  it('actualiza el estado de una postulación rechazada y la mantiene fuera de pendientes', () => {
+    let estadoServidor = 'PENDIENTE';
+    service.obtenerSolicitudesAyudantePendientes.mockImplementation(() =>
+      of(estadoServidor === 'PENDIENTE' ? [{ ...solicitud, estado: estadoServidor }] : [])
+    );
+    service.rechazarSolicitudAyudante.mockImplementation(() => {
+      estadoServidor = 'RECHAZADA';
+      return of({ ...solicitud, estado: estadoServidor });
+    });
+
+    fixture.nativeElement.querySelector('.solicitud-card__reject').click();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.confirmation-dialog__confirm').click();
+    fixture.detectChanges();
+
+    expect(estadoServidor).toBe('RECHAZADA');
+    expect(fixture.nativeElement.querySelector('.solicitud-card')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('No hay postulaciones pendientes.');
+    expect(fixture.nativeElement.textContent).toContain('Postulación rechazada.');
+
+    fixture.destroy();
+    fixture = TestBed.createComponent(SolicitudesAyudanteAdminComponent);
+    fixture.detectChanges();
+    stubDialog(fixture);
+
+    expect(fixture.nativeElement.querySelector('.solicitud-card')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('No hay postulaciones pendientes.');
+  });
+
+  it('muestra error del servidor y conserva la solicitud si falla la decisión', () => {
+    service.rechazarSolicitudAyudante.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 500 }))
+    );
+
+    fixture.nativeElement.querySelector('.solicitud-card__reject').click();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.confirmation-dialog__confirm').click();
+    fixture.detectChanges();
+
+    expect(service.rechazarSolicitudAyudante).toHaveBeenCalledOnce();
+    expect(service.obtenerSolicitudesAyudantePendientes).toHaveBeenCalledOnce();
+    expect(fixture.nativeElement.querySelector('.solicitud-card')).not.toBeNull();
+    expect(fixture.componentInstance.mensajeAccion).toBe('No se pudo actualizar la postulación.');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
+      .toContain('No se pudo actualizar la postulación.');
+    expect(fixture.nativeElement.textContent).not.toContain('Postulación rechazada.');
+  });
+
+  it('no ejecuta una decisión cuando se cancela el modal', () => {
+    fixture.nativeElement.querySelector('.solicitud-card__approve').click();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.confirmation-dialog__cancel').click();
+    fixture.detectChanges();
+    expect(service.aprobarSolicitudAyudante).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('dialog').open).toBe(false);
+  });
+
+  it('cancela sin ejecutar la acción cuando se cierra con Escape', () => {
+    fixture.nativeElement.querySelector('.solicitud-card__approve').click();
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    const evento = new Event('cancel', { cancelable: true });
+
+    dialog.dispatchEvent(evento);
+    fixture.detectChanges();
+
+    expect(evento.defaultPrevented).toBe(true);
+    expect(dialog.open).toBe(false);
     expect(service.aprobarSolicitudAyudante).not.toHaveBeenCalled();
   });
 
@@ -132,6 +244,8 @@ describe('SolicitudesAyudanteAdminComponent', () => {
     service.aprobarSolicitudAyudante.mockReturnValue(pendiente);
     const boton = fixture.nativeElement.querySelector('.solicitud-card__approve') as HTMLButtonElement;
     boton.click();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.confirmation-dialog__confirm').click();
     fixture.detectChanges();
     expect(boton.disabled).toBe(true);
     fixture.componentInstance.decidir(solicitud, 'rechazar');
@@ -146,7 +260,10 @@ describe('SolicitudesAyudanteAdminComponent', () => {
     service.obtenerSolicitudesAyudantePendientes.mockReturnValueOnce(of([solicitud])).mockReturnValueOnce(recarga);
     fixture = TestBed.createComponent(SolicitudesAyudanteAdminComponent);
     fixture.detectChanges();
+    stubDialog(fixture);
     fixture.nativeElement.querySelector('.solicitud-card__approve').click();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.confirmation-dialog__confirm').click();
     fixture.detectChanges();
     recarga.error(new HttpErrorResponse({ status: 500 }));
     fixture.detectChanges();
@@ -227,10 +344,15 @@ describe('SolicitudesAyudanteAdminComponent', () => {
       }
       fixture = TestBed.createComponent(SolicitudesAyudanteAdminComponent);
       fixture.detectChanges();
+      stubDialog(fixture);
       if (tipo === 'aprobación' || tipo === 'recarga posterior a decisión') {
         fixture.nativeElement.querySelector('.solicitud-card__approve').click();
       } else if (tipo === 'rechazo') {
         fixture.nativeElement.querySelector('.solicitud-card__reject').click();
+      }
+      if (tipo === 'aprobación' || tipo === 'rechazo' || tipo === 'recarga posterior a decisión') {
+        fixture.detectChanges();
+        fixture.nativeElement.querySelector('.confirmation-dialog__confirm').click();
       }
       fixture.destroy();
       expect(cancelada).toBe(true);
@@ -245,6 +367,7 @@ describe('SolicitudesAyudanteAdminComponent', () => {
       );
       fixture = TestBed.createComponent(SolicitudesAyudanteAdminComponent);
       fixture.detectChanges();
+      stubDialog(fixture);
       expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(mensaje);
     }
   );
@@ -253,7 +376,11 @@ describe('SolicitudesAyudanteAdminComponent', () => {
     service.aprobarSolicitudAyudante.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
     fixture.nativeElement.querySelector('.solicitud-card__approve').click();
     fixture.detectChanges();
+    fixture.nativeElement.querySelector('.confirmation-dialog__confirm').click();
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No tienes permiso para gestionar postulaciones.');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
+      .toContain('No tienes permiso para gestionar postulaciones.');
     expect(fixture.componentInstance.idEnProceso).toBe(null);
     expect((fixture.nativeElement.querySelector('.solicitud-card__approve') as HTMLButtonElement).disabled)
       .toBe(false);
