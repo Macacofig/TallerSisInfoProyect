@@ -1,5 +1,11 @@
-﻿import {
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { timeout } from 'rxjs';
+import { APP_CONFIG } from '../../../config/app-config';
+import { MATERIAL_BATCH_SIZE } from '../../../config/progressive-rendering';
+import { LoadingState } from '../../../components/loading-state/loading-state';
+import {
   ChangeDetectorRef,
+  DestroyRef,
   Component,
   OnInit,
   inject
@@ -93,6 +99,7 @@ type MateriaDetailMessageKey = keyof typeof MESSAGES;
 @Component({
   selector: 'app-materia-detalle',
   imports: [
+    LoadingState,
     ReactiveFormsModule,
     NombreMateriaPipe,
     CalificacionGraficosComponent,
@@ -107,6 +114,8 @@ type MateriaDetailMessageKey = keyof typeof MESSAGES;
   styleUrl: './materia-detalle.component.css'
 })
 export class MateriaDetalleComponent implements OnInit {
+  readonly initialMaterialBatchSize = MATERIAL_BATCH_SIZE;
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly languageService = inject(LanguageService);
   private readonly authService = inject(AuthService);
@@ -564,6 +573,7 @@ export class MateriaDetalleComponent implements OnInit {
             );
 
     operacion
+      .pipe(timeout(APP_CONFIG.TIMEOUTS.API_REQUEST), takeUntilDestroyed(this.destroyRef))
       .subscribe({
 
         next: (respuesta) => {
@@ -663,6 +673,7 @@ export class MateriaDetalleComponent implements OnInit {
         this.idEstudianteActual,
         materiaId
       )
+      .pipe(timeout(APP_CONFIG.TIMEOUTS.API_REQUEST), takeUntilDestroyed(this.destroyRef))
       .subscribe({
 
         next: () => {
@@ -812,6 +823,7 @@ export class MateriaDetalleComponent implements OnInit {
       .obtenerMateriaPorId(
         materiaId
       )
+      .pipe(timeout(APP_CONFIG.TIMEOUTS.API_REQUEST), takeUntilDestroyed(this.destroyRef))
       .subscribe({
 
         next: (materia) => {
@@ -880,6 +892,7 @@ export class MateriaDetalleComponent implements OnInit {
         this.idEstudianteActual,
         materiaId
       )
+      .pipe(timeout(APP_CONFIG.TIMEOUTS.API_REQUEST), takeUntilDestroyed(this.destroyRef))
       .subscribe({
 
         next: (calificacion) => {
@@ -937,6 +950,7 @@ export class MateriaDetalleComponent implements OnInit {
       .obtenerPromediosPorMateria(
         materiaId
       )
+      .pipe(timeout(APP_CONFIG.TIMEOUTS.API_REQUEST), takeUntilDestroyed(this.destroyRef))
       .subscribe({
 
         next: (promedios) => {
@@ -1002,6 +1016,7 @@ export class MateriaDetalleComponent implements OnInit {
 
     this.calificacionesMateriaService
       .obtenerGestiones()
+      .pipe(timeout(APP_CONFIG.TIMEOUTS.API_REQUEST), takeUntilDestroyed(this.destroyRef))
       .subscribe({
 
         next: (gestiones) => {

@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
 import { SolicitudMaterialResponse } from '../../models/solicitud-material.model';
@@ -41,6 +41,7 @@ describe('AdminComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       imports: [AdminComponent],
       providers: [{
         provide: AyudantesService,
@@ -68,9 +69,34 @@ describe('AdminComponent', () => {
     expect(fixture.nativeElement.querySelector('app-solicitudes-ayudante-admin')).not.toBeNull();
   });
 
-  it('muestra el componente de Material pendiente al seleccionar su pestaña', () => {
+  it('no consulta material pendiente hasta abrir su pestaña', () => {
+    expect(TestBed.inject(SolicitudMaterialAdminService).obtenerPendientes).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('app-material-pendiente')).toBeNull();
+  });
+
+  it('presenta placeholder, carga y error sin eliminar la navegación', async () => {
+    fixture.nativeElement.querySelectorAll('.admin-tabs__button')[0].click();
+    fixture.detectChanges();
+    const [block] = await fixture.getDeferBlocks();
+    await block.render(DeferBlockState.Placeholder);
+    expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-skeleton="table"]')).not.toBeNull();
+    await block.render(DeferBlockState.Loading);
+    expect(fixture.nativeElement.querySelector('[aria-busy="true"]')).not.toBeNull();
+    await block.render(DeferBlockState.Error);
+    expect(fixture.nativeElement.querySelector('[role="alert"] button')).not.toBeNull();
+    fixture.nativeElement.querySelectorAll('.admin-tabs__button')[2].click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.admin-tabs__button')).toHaveLength(3);
+  });
+
+  it('muestra el componente de Material pendiente al seleccionar su pestaña', async () => {
     const button = fixture.nativeElement.querySelectorAll('.admin-tabs__button')[0] as HTMLButtonElement;
     button.click();
+    fixture.detectChanges();
+    const [block] = await fixture.getDeferBlocks();
+    await block.render(DeferBlockState.Complete);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-material-pendiente')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('2 documentos esperando revisión');

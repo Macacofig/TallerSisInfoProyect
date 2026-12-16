@@ -832,3 +832,21 @@
     padding: 0.65rem;
   }
 }
+
+.subject-skeleton {
+  background: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  box-shadow: none;
+  min-height: 86px;
+}
+.subject-skeleton__line {
+  display: block;
+  width: 70%;
+  height: 12px;
+  margin: auto;
+  border-radius: 6px;
+  background: #cbd5e1;
+}
+.subject-skeleton:focus-visible { outline: 3px solid #064bad; }
+
+.subject-skeleton.tree-mobile-subject { min-height: 2.75rem; }

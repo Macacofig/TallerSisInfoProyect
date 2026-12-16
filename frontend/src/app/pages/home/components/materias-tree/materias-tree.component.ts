@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../../components/loading-state/loading-state';
 import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
@@ -10,6 +11,9 @@ import {
   signal,
   ViewChild,
 } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { ViewportPendingDirective } from '../../../../components/viewport-pending.directive';
+import { INITIAL_SUBJECT_BATCH_SIZE } from '../../../../config/progressive-rendering';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MateriaTree } from '../../../../data/materias-tree.data';
 import { AuthService } from '../../../../services/auth.service';
@@ -67,7 +71,7 @@ const MOBILE_MAP_SCALE_MAX = 2.5;
 @Component({
   selector: 'app-materias-tree',
   standalone: true,
-  imports: [CommonModule],
+  imports: [LoadingState, CommonModule, ViewportPendingDirective],
   templateUrl: './materias-tree.component.html',
   styleUrl: './materias-tree.component.css',
 })
@@ -76,8 +80,13 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   private readonly materiasTreeService = inject(MateriasTreeService);
   private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   @ViewChild('treeViewport') private viewport?: ElementRef<HTMLDivElement>;
   private manualZoom = true;
+  private materiasSubscription?: Subscription;
+  readonly initialBatchSize = INITIAL_SUBJECT_BATCH_SIZE;
+  readonly presentedSubjects = signal<ReadonlySet<string>>(new Set());
+
   private readonly activeMapPointers = new Map<number, { x: number; y: number }>();
   private pinchStartDistance: number | null = null;
   private pinchStartScale = 1;
@@ -175,20 +184,34 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
     });
   }
 
+  presentSubjectAndFocus(sigla: string): void {
+    this.presentSubject(sigla);
+    requestAnimationFrame(() => {
+      if (!this.destroyRef.destroyed) {
+        const target = Array.from(this.host.nativeElement.querySelectorAll<HTMLButtonElement>(
+          '[data-subject]'
+        )).find((button) => button.dataset['subject'] === sigla);
+        target?.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  presentSubject(sigla: string): void {
+    if (this.presentedSubjects().has(sigla)) return;
+    this.presentedSubjects.update((subjects) => new Set(subjects).add(sigla));
+  }
+
+  subjectPresented(sigla: string): boolean {
+    return this.presentedSubjects().has(sigla);
+  }
+
   @HostListener('window:resize')
   onWindowResize(): void {
     const isDesktop = window.innerWidth > 768;
     if (isDesktop !== this.isDesktop) {
-      const entroEnEscritorio = isDesktop && !this.isDesktop;
       this.isDesktop = isDesktop;
       this.layout = this.createLayout(isDesktop);
-      if (entroEnEscritorio) {
-        this.cargarCarreras();
-        this.cargarEstadosMateria();
-      } else if (!isDesktop) {
-        this.mobileView.set('lista');
-        this.cargarMaterias(this.carreraSeleccionada() || undefined);
-      }
+      if (!isDesktop) this.mobileView.set('lista');
     }
     if (!this.manualZoom) {
       this.fitToScreen();
@@ -213,7 +236,8 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
 
   onSemesterToggle(semestre: number, event: Event): void {
     const details = event.target;
-    if (!(details instanceof HTMLDetailsElement)) {
+    if (!(details instanceof HTMLDetailsElement)
+      || details.open === this.semestreExpandido(semestre)) {
       return;
     }
 
@@ -245,11 +269,14 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
       return;
     }
 
+    this.presentSubject(sigla);
     this.selectedSigla.set(null);
     this.mobileView.set('lista');
     this.semestresExpandidos.update((expanded) => new Set(expanded).add(materia.semestreReferencia));
     setTimeout(() => {
-      document.getElementById(`mobile-subject-${sigla}`)?.scrollIntoView({
+      const target = document.getElementById(`mobile-subject-${sigla}`);
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({
         behavior: 'smooth',
         block: 'center',
       });
@@ -651,19 +678,25 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   }
 
   private cargarMaterias(carrera?: string): void {
+    this.materiasSubscription?.unsubscribe();
+    this.selectedSigla.set(null);
+    this.presentedSubjects.set(new Set());
+    this.materias.set([]);
+    this.gruposSemestres.set([]);
+    this.layout = this.createLayout(this.isDesktop);
     this.loadState.set('loading');
-    this.materiasTreeService.obtenerMaterias(carrera)
+    this.materiasSubscription = this.materiasTreeService.obtenerMaterias(carrera)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (materias) => {
+          materias = [...materias].sort((a, b) => a.semestreReferencia - b.semestreReferencia);
+          const initialSubjects = materias.slice(0, INITIAL_SUBJECT_BATCH_SIZE);
+          this.presentedSubjects.set(new Set(initialSubjects.map((materia) => materia.sigla)));
           this.materias.set(materias);
           this.gruposSemestres.set(this.agruparPorSemestre(materias));
-          const firstSemester = materias.length > 0
-            ? Math.min(...materias.map((materia) => materia.semestreReferencia))
-            : null;
-          this.semestresExpandidos.set(
-            firstSemester === null ? new Set() : new Set([firstSemester])
-          );
+          this.semestresExpandidos.set(new Set(
+            this.gruposSemestres().map((grupo) => grupo.semestre)
+          ));
           if (!this.isDesktop) {
             this.mobileMapScale.set(1);
           }
@@ -759,9 +792,9 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
       || connection.toSigla === selected);
   }
 
-  trackBySigla(_: number, materia: PositionedMateria): string {
-    return materia.sigla;
-  }
+  readonly trackBySigla = (_: number, materia: MateriaTree): string => {
+    return `${this.carreraSeleccionada()}:${materia.sigla}`;
+  };
 
   private createLayout(isDesktop: boolean): TreeLayout {
     return isDesktop ? this.createSemesterLayout() : this.createDependencyLayout();

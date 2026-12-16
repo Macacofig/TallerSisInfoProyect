@@ -2,9 +2,7 @@
 
   @if (cargando) {
 
-    <p>
-      {{ mensajes.MATERIA_DETAIL_LOADING }}
-    </p>
+    <app-loading-state variant="lines" [count]="2" [label]="mensajes.MATERIA_DETAIL_LOADING" />
 
   }
 
@@ -119,9 +117,7 @@
 
       @if (cargandoGestiones) {
 
-        <p class="estado-carga">
-          {{ mensajes.CALIFICATION_MANAGEMENTS_LOADING }}
-        </p>
+        <app-loading-state variant="lines" [count]="1" [label]="mensajes.CALIFICATION_MANAGEMENTS_LOADING" />
 
       } @else if (errorGestiones) {
 
@@ -140,9 +136,7 @@
 
       @if (cargandoPromedios) {
 
-        <p class="estado-carga">
-          {{ mensajes.CALIFICATION_DATA_LOADING }}
-        </p>
+        <app-loading-state variant="cards" [count]="3" [label]="mensajes.CALIFICATION_DATA_LOADING" />
 
       } @else if (errorPromedios) {
 
@@ -216,10 +210,15 @@
 
         </div>
 
-        <app-calificacion-graficos
-          [promedios]="promediosMostrados"
-          [contexto]="contextoPromedios"
-        />
+        @defer (on viewport) {
+          <app-calificacion-graficos [promedios]="promediosMostrados" [contexto]="contextoPromedios" />
+        } @placeholder {
+          <app-loading-state variant="chart" [count]="1" />
+        } @loading {
+          <app-loading-state variant="chart" [count]="1" />
+        } @error {
+          <app-loading-state [failed]="true" />
+        }
 
       } @else {
 
@@ -235,23 +234,53 @@
         gestiones.length > 1
       ) {
 
-        <app-historial-calificaciones
-          [gestiones]="gestiones"
-        />
+        @defer (on viewport) {
+          <app-historial-calificaciones [gestiones]="gestiones" />
+        } @placeholder {
+          <app-loading-state variant="chart" [count]="1" />
+        } @loading {
+          <app-loading-state variant="chart" [count]="1" />
+        } @error {
+          <app-loading-state [failed]="true" />
+        }
 
       }
 
     </section>
     } @else if (seccionActiva === 'docentes') {
-        <app-docentes [materia]="materia" />
+        @defer (when seccionActiva === 'docentes') {
+          <app-docentes [materia]="materia" />
+        } @placeholder {
+          <app-loading-state />
+        } @loading {
+          <app-loading-state />
+        } @error {
+          <app-loading-state [failed]="true" />
+        }
       } @else if (seccionActiva === 'material') {
-        <app-materiales [idMateria]="materia?.id ?? 0" />
+        @defer (when seccionActiva === 'material') {
+          <app-materiales [idMateria]="materia?.id ?? 0" />
+        } @placeholder {
+          <app-loading-state [count]="initialMaterialBatchSize" />
+        } @loading {
+          <app-loading-state [count]="initialMaterialBatchSize" />
+        } @error {
+          <app-loading-state [failed]="true" />
+        }
       } @else if (seccionActiva === 'ayudantes') {
-        <app-ayudantes
-          class="component"
-          [idMateria]="materia?.id ?? null"
-          [nombreMateria]="materia?.nombre ?? ''"
-        ></app-ayudantes>
+        @defer (when seccionActiva === 'ayudantes') {
+          <app-ayudantes
+            class="component"
+            [idMateria]="materia?.id ?? null"
+            [nombreMateria]="materia?.nombre ?? ''"
+          ></app-ayudantes>
+        } @placeholder {
+          <app-loading-state />
+        } @loading {
+          <app-loading-state />
+        } @error {
+          <app-loading-state [failed]="true" />
+        }
       } @else {
       <section class="resumen-calificaciones">
         <p>{{ mensajes.MATERIA_DETAIL_SECTION_PENDING }}</p>

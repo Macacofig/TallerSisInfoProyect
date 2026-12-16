@@ -1,3 +1,4 @@
+import { LoadingState } from '../../../../../components/loading-state/loading-state';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, DestroyRef, ElementRef, Input, OnChanges, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -27,7 +28,7 @@ interface AyudanteVista {
   standalone: true,
   templateUrl: './ayudantes.component.html',
   styleUrl: './ayudantes.component.css',
-  imports: [FormsModule, SolicitudAyudanteModalComponent],
+  imports: [LoadingState, FormsModule, SolicitudAyudanteModalComponent],
 })
 
 export class AyudantesComponent implements OnChanges {

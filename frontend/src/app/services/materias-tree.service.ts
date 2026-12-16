@@ -1,6 +1,6 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, timeout } from 'rxjs';
 
 import { APP_CONFIG } from '../config/app-config';
 import { MateriaArea, MateriaTree } from '../data/materias-tree.data';
@@ -70,7 +70,7 @@ export class MateriasTreeService {
     `${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.CARRERAS}`;
 
   obtenerCarreras(): Observable<string[]> {
-    return this.http.get<string[]>(this.carrerasUrl);
+    return this.http.get<string[]>(this.carrerasUrl).pipe(timeout(APP_CONFIG.TIMEOUTS.API_REQUEST));
   }
 
   obtenerMaterias(carrera?: string): Observable<MateriaTree[]> {
@@ -79,6 +79,7 @@ export class MateriasTreeService {
       : {};
 
     return this.http.get<MateriaApiResponse[]>(this.materiasUrl, options).pipe(
+      timeout(APP_CONFIG.TIMEOUTS.API_REQUEST),
       map((materias) => materias.map((materia) => ({
         sigla: normalizarCodigo(materia.codigo),
         nombre: capitalizarNombre(materia.nombre),

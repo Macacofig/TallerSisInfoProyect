@@ -80,6 +80,8 @@ describe('SolicitudesAyudanteAdminComponent', () => {
     fixture = TestBed.createComponent(SolicitudesAyudanteAdminComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain('Cargando');
+    expect(fixture.nativeElement.querySelector('[data-skeleton="cards"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.solicitudes-admin__notice')).toBeNull();
     pendiente.next([solicitud]);
     pendiente.complete();
   });

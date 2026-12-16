@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, HttpHeaders, HttpResponse } from '@angular/common/http';
-import { NEVER, of, throwError } from 'rxjs';
+import { NEVER, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { MaterialResponse } from '../../../../../models/material.model';
@@ -77,6 +77,36 @@ describe('MaterialesComponent', () => {
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   };
+
+  it('paginates large received collections in the DOM without another request', () => {
+    const component = fixture.componentInstance;
+    const example = component.materiales()[0];
+    component.materiales.set(Array.from({ length: 30 }, (_, index) => ({ ...example, id: String(index), titulo: 'Material ' + index })));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.material-card')).toHaveLength(12);
+    const requests = api.obtenerMateriales.mock.calls.length;
+    const button = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+      .find(button => button.textContent?.includes(MESSAGES.MATERIAL_SHOW_MORE));
+    button?.click(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.material-card')).toHaveLength(24);
+    component.mostrarMasMateriales(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.material-card')).toHaveLength(30);
+    expect(component.hayMasMateriales()).toBe(false);
+    expect(api.obtenerMateriales.mock.calls.length).toBe(requests);
+    component.recargarMateriales(); fixture.detectChanges();
+    expect(component.cantidadVisible()).toBe(12);
+  });
+
+  it('represents twelve pending materials with cards rather than a visible loading paragraph', () => {
+    const response = new Subject<MaterialResponse[]>();
+    api.obtenerMateriales.mockReturnValueOnce(response);
+    fixture.componentInstance.recargarMateriales(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('[data-skeleton="cards"] .skeleton-item')).toHaveLength(12);
+    expect(fixture.nativeElement.querySelector('.materiales__estado')).toBeNull();
+    response.next(MATERIALES); response.complete(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-skeleton]')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.material-card')).toHaveLength(4);
+  });
 
   beforeEach(async () => {
     api.obtenerMateriales.mockClear();
