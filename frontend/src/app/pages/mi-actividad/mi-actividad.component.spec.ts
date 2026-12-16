@@ -56,6 +56,8 @@ describe('MiActividadComponent', () => {
     const pantalla = fixture.nativeElement as HTMLElement;
     expect(pantalla.querySelector('[role="status"]')?.textContent).toContain('Cargando tu actividad');
     expect(pantalla.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(pantalla.querySelector('[data-skeleton="rows"]')).not.toBeNull();
+    expect(pantalla.querySelector('.actividad__notice')).toBeNull();
     expect(pantalla.textContent).toContain('Lucía Pérez');
     expect(pantalla.textContent).toContain('Ingeniería de Sistemas');
     expect(pantalla.textContent).not.toMatch(/semestre|semester/i);
@@ -74,6 +76,7 @@ describe('MiActividadComponent', () => {
       .toEqual(['Rechazada', 'Pendiente', 'Realizado', 'Aprobada']);
     for (const actividad of actividades) expect(pantalla.textContent).toContain(actividad.descripcion);
     expect(pantalla.querySelector('[aria-busy="false"]')).not.toBeNull();
+    expect(pantalla.querySelector('[data-skeleton]')).toBeNull();
     expect(pantalla.textContent).not.toMatch(/demostración|fictici|pagin|semestre/i);
     expect(pantalla.querySelectorAll('button, input, textarea, select').length).toBe(0);
   });

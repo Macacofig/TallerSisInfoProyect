@@ -21,7 +21,7 @@ describe('HU-62 estados accesibles', () => {
     expect(fixture.nativeElement.textContent).toContain('Loading content');
   });
 
-  it.each(['cards', 'tree', 'table', 'chart', 'lines'] as const)(
+  it.each(['cards', 'tree', 'table', 'chart', 'lines', 'rows'] as const)(
     'represents pending %s content with the requested number of skeletons', variant => {
       const fixture = TestBed.createComponent(LoadingState);
       fixture.componentRef.setInput('variant', variant);

@@ -52,15 +52,3 @@ app-sidebar {
   app-sidebar { top: auto; right: 0; width: auto; }
   .app-main { margin-left: 0; padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }
-.route-feedback {
-  position: fixed;
-  z-index: 2000;
-  inset: 1rem 1rem auto;
-  margin-inline: auto;
-  max-width: 32rem;
-  background: #fff;
-  color: #302342;
-  border: 1px solid #ddd5f0;
-  border-radius: .75rem;
-  box-shadow: 0 .5rem 2rem #30234226;
-}

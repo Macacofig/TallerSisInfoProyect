@@ -128,7 +128,8 @@
         [attr.aria-label]="mensajes.CAREER_FILTER_LABEL"
         (change)="onCarreraChange($event)"
       >
-        <option *ngFor="let carrera of carreras()" [value]="carrera">{{ carrera }}</option>
+        <option *ngFor="let carrera of carreras()" [value]="carrera"
+          [selected]="carrera === carreraSeleccionada()">{{ carrera }}</option>
       </select>
     </label>
   </div>
@@ -182,7 +183,7 @@
         <span class="tree-mobile-semester__count">{{ grupo.materias.length }}</span>
       </summary>
       <div class="tree-mobile-semester__cards">
-        <ng-container *ngFor="let materia of grupo.materias">
+        <ng-container *ngFor="let materia of grupo.materias; trackBy: trackBySigla">
           @if (subjectPresented(materia.sigla)) {
             <button
               type="button"
@@ -209,7 +210,7 @@
             </button>
           } @else {
             <button type="button" class="subject-skeleton tree-mobile-subject"
-              [appViewportPending]="progressiveActivated()"
+              appViewportPending
               (enteredViewport)="presentSubject(materia.sigla)"
               (click)="presentSubjectAndFocus(materia.sigla)"
               [attr.aria-label]="mensajes.PENDING_SUBJECT + ' ' + materia.sigla">
@@ -229,9 +230,6 @@
     tabindex="0"
     role="region"
     [attr.aria-label]="mensajes.ARIA_LABEL"
-    (scroll)="activateProgressiveRendering()"
-    (wheel)="activateProgressiveRendering()"
-    (keydown)="activateProgressiveRendering()"
     (pointerdown)="startMapGesture($event)"
     (pointermove)="moveMapGesture($event)"
     (pointerup)="endMapGesture($event)"
@@ -311,7 +309,7 @@
           } @else {
             <button type="button" class="subject-skeleton materia-node"
               [style.left.px]="node.x" [style.top.px]="node.y" [style.width.px]="layout.cardWidth" [style.height.px]="layout.cardHeight"
-              [appViewportPending]="progressiveActivated()"
+              appViewportPending
               (enteredViewport)="presentSubject(node.sigla)"
               (click)="presentSubjectAndFocus(node.sigla)"
               [attr.aria-label]="mensajes.PENDING_SUBJECT + ' ' + node.sigla">

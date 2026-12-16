@@ -11,6 +11,9 @@ export const LOADING_STATE_TEMPLATE = `
            [attr.data-skeleton]="variant()" aria-hidden="true">
         @for (item of items(); track item) {
           <div class="skeleton-item">
+            @if (variant() === 'rows') {
+              <span class="skeleton skeleton-avatar"></span>
+            }
             @if (variant() === 'table') {
               @for (column of columns; track column) {
                 <span class="skeleton"></span>
@@ -28,6 +31,9 @@ export const LOADING_STATE_TEMPLATE = `
               @if (variant() === 'cards') {
                 <span class="skeleton short"></span>
                 <span class="skeleton skeleton-action"></span>
+              }
+              @if (variant() === 'rows') {
+                <span class="skeleton skeleton-row-meta"></span>
               }
             }
           </div>
@@ -66,6 +72,16 @@ export const LOADING_STATE_STYLES = `
   }
   .loading-skeleton--chart .skeleton-item { min-height: 280px; padding: 1rem; }
   .loading-skeleton--lines .skeleton-item { min-height: 3.5rem; }
+  .loading-skeleton--rows .skeleton-item {
+    display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 6rem;
+    column-gap: 1rem; align-items: center; min-height: 6.5rem;
+    padding: 1.5rem; border-bottom: 1px solid #dbe5ef;
+  }
+  .loading-skeleton--rows .skeleton { grid-column: 2; margin: .25rem 0; }
+  .loading-skeleton--rows .skeleton-avatar {
+    grid-column: 1; grid-row: 1 / 3; height: 2.75rem; border-radius: .625rem;
+  }
+  .loading-skeleton--rows .skeleton-row-meta { grid-column: 3; grid-row: 1 / 3; }
   .skeleton {
     display: block; height: .9rem; margin: .75rem 0; border-radius: .4rem;
     background: #e2e8f0; animation: pulse 1.5s ease-in-out infinite alternate;
@@ -83,6 +99,11 @@ export const LOADING_STATE_STYLES = `
   button:focus-visible { outline: 3px solid #064bad; outline-offset: 3px; }
   @keyframes pulse { to { opacity: .45; } }
   @media (max-width: 48rem) {
+    .loading-skeleton--rows .skeleton-item {
+      grid-template-columns: 2.25rem minmax(0, 1fr); gap: .5rem .75rem; padding: 1rem;
+    }
+    .loading-skeleton--rows .skeleton-avatar { height: 2.25rem; }
+    .loading-skeleton--rows .skeleton-row-meta { grid-column: 2; grid-row: 3; width: 40%; }
     .loading-skeleton--tree { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 16rem; }
     .loading-skeleton--table .skeleton-item { gap: .5rem; padding: .75rem .25rem; }
   }

@@ -19,7 +19,7 @@ describe('Home tree progressive DOM', () => {
   let observers: Array<{ callback: IntersectionObserverCallback; target?: Element; disconnect: ReturnType<typeof vi.fn<() => void>> }>;
   const service = {
     obtenerCarreras: vi.fn(() => of(['Sistemas', 'Informatica'])),
-    obtenerMaterias: vi.fn<() => Observable<MateriaTree[]>>(),
+    obtenerMaterias: vi.fn<(carrera?: string) => Observable<MateriaTree[]>>(),
     obtenerMateriasAprobadas: vi.fn(() => of([])),
   };
   const cards = () => fixture.nativeElement.querySelectorAll('.materia-node__sigla');
@@ -42,6 +42,8 @@ describe('Home tree progressive DOM', () => {
       disconnect() { this.record.disconnect(); }
     });
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
+    service.obtenerMaterias.mockReset();
+    service.obtenerCarreras.mockReturnValue(of(['Sistemas', 'Informatica']));
     service.obtenerMaterias.mockReturnValue(of(subjects));
     await TestBed.configureTestingModule({ imports: [MateriasTreeComponent], providers: [
       { provide: MateriasTreeService, useValue: service },
@@ -56,13 +58,14 @@ describe('Home tree progressive DOM', () => {
 
   it('renders eight full cards and forty actual pending placeholders without starting a loop', () => {
     expect(cards()).toHaveLength(8); expect(pending()).toHaveLength(40);
-    expect(observers).toHaveLength(0);
+    expect(observers).toHaveLength(40);
     fixture.detectChanges(); expect(cards()).toHaveLength(8);
     expect(component.carreraSeleccionada()).toBe('Informatica');
+    expect(fixture.nativeElement.querySelector('.tree-career-control select').value).toBe('Informatica');
     expect(service.obtenerMaterias).toHaveBeenCalledWith('Informatica');
   });
 
-  it('starts viewport observation on scrolling, presents only intersecting subjects and keeps layout', () => {
+  it('observes pending subjects without an interaction and keeps the full layout', () => {
     const layout = component.layout;
     const placeholder = pending()[0] as HTMLElement;
     const position = [placeholder.style.left, placeholder.style.top];
@@ -76,21 +79,21 @@ describe('Home tree progressive DOM', () => {
   });
 
   it('preserves order and prevents duplicate cards for repeated intersections', () => {
-    component.activateProgressiveRendering(); fixture.detectChanges();
+    fixture.detectChanges();
     intersect(); intersect();
     expect(Array.from(cards(), (el) => (el as HTMLElement).textContent?.trim())).toEqual(subjects.slice(0, 9).map(s => s.sigla));
     expect(pending()).toHaveLength(39);
   });
 
   it('can finish presenting the full curriculum without another HTTP query', () => {
-    component.activateProgressiveRendering(); fixture.detectChanges();
+    fixture.detectChanges();
     for (let i = 0; i < 40; i++) intersect(i);
     expect(cards()).toHaveLength(48); expect(pending()).toHaveLength(0);
     expect(service.obtenerMaterias).toHaveBeenCalledTimes(1);
   });
 
   it('ignores queued observer callbacks from a previous career', () => {
-    component.activateProgressiveRendering(); fixture.detectChanges();
+    fixture.detectChanges();
     const obsolete = observers[0];
     component.seleccionarCarrera('Sistemas'); fixture.detectChanges();
     obsolete.callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
@@ -118,6 +121,20 @@ describe('Home tree progressive DOM', () => {
     expect(cards()).toHaveLength(8); expect(pending()).toHaveLength(40);
   });
 
+  it('keeps the native selector aligned when asynchronous options start with a different career', () => {
+    service.obtenerCarreras.mockReturnValueOnce(of(['Ciencias Exactas', 'Informatica', 'Sistemas']));
+    service.obtenerMaterias.mockImplementation(carrera => of(subjects.map(subject => ({ ...subject, carrera }))));
+    component.carreras.set([]); component.reintentarCarga(); fixture.detectChanges();
+    const select = fixture.nativeElement.querySelector('.tree-career-control select') as HTMLSelectElement;
+    expect(select.value).toBe('Informatica');
+    expect(select.selectedOptions[0].textContent?.trim()).toBe('Informatica');
+    expect(component.materias().every(subject => subject.carrera === select.value)).toBe(true);
+    select.value = 'Ciencias Exactas'; select.dispatchEvent(new Event('change')); fixture.detectChanges();
+    expect(component.carreraSeleccionada()).toBe('Ciencias Exactas');
+    expect(component.materias().every(subject => subject.carrera === select.value)).toBe(true);
+    expect(cards()).toHaveLength(8);
+  });
+
   it('clears the former career immediately and cancels obsolete responses', () => {
     const old = new Subject<MateriaTree[]>(); const next = new Subject<MateriaTree[]>();
     service.obtenerMaterias.mockReturnValueOnce(old).mockReturnValueOnce(next);
@@ -126,7 +143,6 @@ describe('Home tree progressive DOM', () => {
     component.seleccionarCarrera('Informatica'); expect(old.observed).toBe(false);
     old.next(subjects); next.next(subjects.slice(0, 12)); fixture.detectChanges();
     expect(cards()).toHaveLength(8); expect(pending()).toHaveLength(4);
-    expect(component.progressiveActivated()).toBe(false);
   });
 
   it('retries a failed query and handles an empty career', () => {
@@ -150,7 +166,7 @@ describe('Home tree progressive DOM', () => {
   });
 
   it('disconnects all observers and pending HTTP subscriptions when destroyed', () => {
-    component.activateProgressiveRendering(); fixture.detectChanges();
+    fixture.detectChanges();
     fixture.destroy(); expect(observers.every(o => o.disconnect.mock.calls.length > 0)).toBe(true);
   });
 
@@ -163,13 +179,15 @@ describe('Home tree progressive DOM', () => {
     expect(service.obtenerMaterias).toHaveBeenCalledTimes(1);
   });
 
-  it('does not activate progressive loading for the initial programmatic semester toggle', () => {
+  it('observes mobile placeholders even before the first semester interaction', () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
     window.dispatchEvent(new Event('resize')); fixture.detectChanges();
     const details = fixture.nativeElement.querySelector('details') as HTMLDetailsElement;
+    expect(fixture.nativeElement.querySelectorAll('details[open]')).toHaveLength(component.gruposSemestres().length);
+    const beforeToggle = observers.length;
     details.dispatchEvent(new Event('toggle')); fixture.detectChanges();
-    expect(component.progressiveActivated()).toBe(false);
-    expect(observers).toHaveLength(0);
+    expect(observers).toHaveLength(beforeToggle);
+    expect(observers.filter(observer => observer.disconnect.mock.calls.length === 0)).toHaveLength(40);
   });
 
   it('localizes pending accessible labels in Spanish and English', () => {
@@ -179,10 +197,11 @@ describe('Home tree progressive DOM', () => {
     expect(pending()[0].getAttribute('aria-label')).toContain('Mostrar materia pendiente');
   });
 
-  it('supports manual keyboard activation when IntersectionObserver is unavailable', () => {
+  it('automatically presents pending content when IntersectionObserver is unavailable', async () => {
     vi.stubGlobal('IntersectionObserver', undefined);
-    (pending()[0] as HTMLButtonElement).click(); fixture.detectChanges();
-    expect(cards()).toHaveLength(9);
+    component.seleccionarCarrera('Sistemas'); fixture.detectChanges();
+    await fixture.whenStable();
+    expect(cards()).toHaveLength(48); expect(pending()).toHaveLength(0);
   });
 });
 

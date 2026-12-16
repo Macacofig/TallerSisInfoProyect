@@ -86,7 +86,6 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   private materiasSubscription?: Subscription;
   readonly initialBatchSize = INITIAL_SUBJECT_BATCH_SIZE;
   readonly presentedSubjects = signal<ReadonlySet<string>>(new Set());
-  readonly progressiveActivated = signal(false);
 
   private readonly activeMapPointers = new Map<number, { x: number; y: number }>();
   private pinchStartDistance: number | null = null;
@@ -185,11 +184,6 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
     });
   }
 
-  @HostListener('window:scroll')
-  activateProgressiveRendering(): void {
-    this.progressiveActivated.set(true);
-  }
-
   presentSubjectAndFocus(sigla: string): void {
     this.presentSubject(sigla);
     requestAnimationFrame(() => {
@@ -234,7 +228,6 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
 
   setMobileView(view: MobileView): void {
     this.mobileView.set(view);
-    this.activateProgressiveRendering();
   }
 
   semestreExpandido(semestre: number): boolean {
@@ -248,7 +241,6 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
       return;
     }
 
-    this.activateProgressiveRendering();
     this.semestresExpandidos.update((expanded) => {
       const next = new Set(expanded);
       if (details.open) {
@@ -688,7 +680,6 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   private cargarMaterias(carrera?: string): void {
     this.materiasSubscription?.unsubscribe();
     this.selectedSigla.set(null);
-    this.progressiveActivated.set(false);
     this.presentedSubjects.set(new Set());
     this.materias.set([]);
     this.gruposSemestres.set([]);
@@ -703,12 +694,9 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
           this.presentedSubjects.set(new Set(initialSubjects.map((materia) => materia.sigla)));
           this.materias.set(materias);
           this.gruposSemestres.set(this.agruparPorSemestre(materias));
-          const firstSemester = materias.length > 0
-            ? Math.min(...materias.map((materia) => materia.semestreReferencia))
-            : null;
-          this.semestresExpandidos.set(
-            firstSemester === null ? new Set() : new Set([firstSemester])
-          );
+          this.semestresExpandidos.set(new Set(
+            this.gruposSemestres().map((grupo) => grupo.semestre)
+          ));
           if (!this.isDesktop) {
             this.mobileMapScale.set(1);
           }
@@ -748,25 +736,21 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
   }
 
   zoomIn(): void {
-    this.activateProgressiveRendering();
     this.manualZoom = true;
     this.zoom.update((value) => Math.min(ZOOM_MAX, value + ZOOM_STEP));
   }
 
   zoomOut(): void {
-    this.activateProgressiveRendering();
     this.manualZoom = true;
     this.zoom.update((value) => Math.max(ZOOM_MIN, value - ZOOM_STEP));
   }
 
   resetZoom(): void {
-    this.activateProgressiveRendering();
     this.manualZoom = true;
     this.zoom.set(ZOOM_MAX);
   }
 
   fitToScreen(): void {
-    this.activateProgressiveRendering();
     const viewport = this.viewport?.nativeElement;
     if (
       !this.isDesktop
@@ -808,9 +792,9 @@ export class MateriasTreeComponent implements OnInit, AfterViewInit {
       || connection.toSigla === selected);
   }
 
-  trackBySigla(_: number, materia: PositionedMateria): string {
-    return materia.sigla;
-  }
+  readonly trackBySigla = (_: number, materia: MateriaTree): string => {
+    return `${this.carreraSeleccionada()}:${materia.sigla}`;
+  };
 
   private createLayout(isDesktop: boolean): TreeLayout {
     return isDesktop ? this.createSemesterLayout() : this.createDependencyLayout();
