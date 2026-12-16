@@ -461,6 +461,7 @@
 
 .btn-agregar,
 .btn-descargar,
+.btn-generar-ia,
 .btn-cancelar {
   display: inline-flex;
   align-items: center;
@@ -499,6 +500,17 @@
 }
 
 .btn-descargar:hover {
+  background-color: #f5f9ff;
+  border-color: #e3a82b;
+}
+
+.btn-generar-ia {
+  background-color: #fff;
+  color: #0b2447;
+  border-color: #d5e0f0;
+}
+
+.btn-generar-ia:hover {
   background-color: #f5f9ff;
   border-color: #e3a82b;
 }
@@ -1292,7 +1304,8 @@ select:focus-visible {
   }
 
   .btn-agregar,
-  .btn-descargar {
+  .btn-descargar,
+  .btn-generar-ia {
     width: 100%;
   }
 
