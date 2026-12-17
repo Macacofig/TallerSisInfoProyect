@@ -452,26 +452,43 @@
   margin: 0;
 }
 
+.page-subtitle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 1.75rem;
+}
+
+.page-subtitle-row .subtitle {
+  padding-bottom: 0;
+}
+
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  justify-content: flex-end;
+  gap: 0.375rem;
   flex-wrap: wrap;
+  margin-left: auto;
+  min-width: 0;
 }
 
 .btn-agregar,
 .btn-descargar,
+.btn-generar-ia,
 .btn-cancelar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.75rem 1rem;
+  min-height: 2.25rem;
+  padding: 0.45rem 0.65rem;
   border: 0.0625rem solid transparent;
   border-radius: 0.625rem;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
@@ -499,6 +516,25 @@
 }
 
 .btn-descargar:hover {
+  background-color: #f5f9ff;
+  border-color: #e3a82b;
+}
+
+.btn-generar-ia {
+  background-color: #fff;
+  color: #0b2447;
+  border-color: #d5e0f0;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.btn-generar-ia svg {
+  width: 1em;
+  height: 1em;
+  flex: 0 0 1em;
+}
+
+.btn-generar-ia:hover {
   background-color: #f5f9ff;
   border-color: #e3a82b;
 }
@@ -1179,6 +1215,29 @@
   width: 100%;
 }
 
+.panel-filtros__acciones {
+  display: flex;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.panel-filtros__acciones > button {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.panel-filtros__acciones .btn-generar {
+  width: auto;
+}
+
+.panel-filtros__acciones > button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .materia-horario__filtros {
   display: flex;
   flex-wrap: wrap;
@@ -1233,11 +1292,7 @@ select:focus-visible {
 @media (max-width: 64em) {
   .bloque { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .page-title-row {
-    align-items: flex-start;
-  }
-
-  .header-actions {
-    width: 100%;
+    align-items: center;
   }
 
   .horarios-layout {
@@ -1287,12 +1342,9 @@ select:focus-visible {
   }
 
   .header-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .btn-agregar,
-  .btn-descargar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
     width: 100%;
   }
 
@@ -1527,7 +1579,7 @@ select:focus-visible {
 }
 
 .panel-filtros__encabezado,
-.panel-filtros > .btn-generar,
+.panel-filtros > .panel-filtros__acciones,
 .panel-filtros > .panel-filtros__error {
   grid-column: 1 / -1;
 }
@@ -1574,7 +1626,7 @@ select:focus-visible {
   }
 
   .panel-filtros__encabezado,
-  .panel-filtros > .btn-generar,
+  .panel-filtros > .panel-filtros__acciones,
   .panel-filtros > .panel-filtros__error,
   .panel-filtros__cantidad {
     grid-column: 1;
