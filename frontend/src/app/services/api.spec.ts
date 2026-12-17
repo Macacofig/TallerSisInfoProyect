@@ -26,12 +26,29 @@ describe('Api', () => {
   });
 
   it('obtiene los resúmenes persistidos de materias desde el endpoint configurado', () => {
-    const respuesta = [{ materiaId: 14, resumen: 'Álgebra y lógica.' }];
+    const respuesta = [{ materiaId: 14, resumen: 'Álgebra y lógica.', estadoNuevaActualizacionCalificacion: false }];
     service.obtenerResumenesMaterias().subscribe(resumenes => expect(resumenes).toEqual(respuesta));
     const peticion = TestBed.inject(HttpTestingController).expectOne(
       `${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.RESUMENES_MATERIAS}`
     );
     expect(peticion.request.method).toBe('GET');
+    peticion.flush(respuesta);
+  });
+
+  it('actualiza los resúmenes únicamente al invocar el método POST configurado', () => {
+    const respuesta = {
+      materiasPendientes: 2,
+      materiasActualizadas: 1,
+      materiasSinTextosValidos: 0,
+      materiasConError: 1,
+      errores: ['Error de prueba'],
+    };
+    service.actualizarResumenesMaterias().subscribe(resultado => expect(resultado).toEqual(respuesta));
+    const peticion = TestBed.inject(HttpTestingController).expectOne(
+      `${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.ACTUALIZAR_RESUMENES_MATERIAS}`
+    );
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body).toBeNull();
     peticion.flush(respuesta);
   });
 

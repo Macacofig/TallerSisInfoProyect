@@ -157,7 +157,8 @@ public class ResumenMateriaService {
             .stream()
             .map(resumen -> new ResumenMateriasResponse(
                 resumen.getMateria().getId(),
-                resumen.getResumen()
+                resumen.getResumen(),
+                resumen.getEstadoNuevaActualizacionCalificacion()
             ))
             .toList();
     }

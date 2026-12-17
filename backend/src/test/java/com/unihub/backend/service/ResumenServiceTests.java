@@ -66,6 +66,7 @@ class ResumenServiceTests {
         resumen2.actualizarResumen(
             "Resumen de Matematicas"
         );
+        resumen2.marcarPendiente();
 
         when(resumenRepository.findAllByOrderByMateria_IdAsc())
             .thenReturn(List.of(resumen1, resumen2));
@@ -80,12 +81,14 @@ class ResumenServiceTests {
             "Resumen de Programacion I",
             resultado.get(0).resumen()
         );
+        assertEquals(false, resultado.get(0).estadoNuevaActualizacionCalificacion());
 
         assertEquals(3L, resultado.get(1).materiaId());
         assertEquals(
             "Resumen de Matematicas",
             resultado.get(1).resumen()
         );
+        assertEquals(true, resultado.get(1).estadoNuevaActualizacionCalificacion());
 
         verify(resumenRepository)
             .findAllByOrderByMateria_IdAsc();
@@ -136,6 +139,7 @@ class ResumenServiceTests {
         assertEquals(1, resultado.size());
         assertEquals(5L, resultado.get(0).materiaId());
         assertEquals(null, resultado.get(0).resumen());
+        assertEquals(true, resultado.get(0).estadoNuevaActualizacionCalificacion());
 
         verify(resumenRepository)
             .findAllByOrderByMateria_IdAsc();

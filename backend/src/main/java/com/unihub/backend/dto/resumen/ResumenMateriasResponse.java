@@ -2,6 +2,7 @@ package com.unihub.backend.dto.resumen;
 
 public record ResumenMateriasResponse(
     Long materiaId,
-    String resumen
+    String resumen,
+    boolean estadoNuevaActualizacionCalificacion
 ) {
 }
