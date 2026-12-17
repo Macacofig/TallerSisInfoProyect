@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { of, Subscription, switchMap, timeout, timer } from 'rxjs';
 import { Materia } from '../../../models/materia';
 import { ResumenMateria } from '../../../models/resumen-materia.model';
+import { formatMathText } from '../../../utils/math-text';
 import { ApiService } from '../../../services/api';
 import { LanguageService } from '../../../services/language.service';
 import { APP_CONFIG } from '../../../config/app-config';
@@ -244,9 +245,12 @@ export class MateriasComponent implements OnInit {
   }
 
   obtenerConocimientosRecomendadosVisible(materia: Materia): string {
-    return this.resumenesMaterias()
+    const resumen = this.resumenesMaterias()
       .find(resumen => resumen.materiaId === materia.id)
-      ?.resumen?.trim().replaceAll('$R^n$', 'ℝⁿ') || this.MESSAGES.MODAL_INFORMATION_UNAVAILABLE;
+      ?.resumen?.trim();
+    return resumen
+      ? formatMathText(resumen)
+      : this.MESSAGES.MODAL_INFORMATION_UNAVAILABLE;
   }
 
   private obtenerIndiceMateriaDemo(materia: Materia): number {

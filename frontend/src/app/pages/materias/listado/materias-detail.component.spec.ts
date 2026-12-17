@@ -74,7 +74,7 @@ describe('HU-04: visualizar información de una materia', () => {
     responder([{
       id: 25, codigo: 'MAT-102', nombre: 'Matemática II', carrera: 'Ingeniería Civil', semestre: 2
     }, materia]);
-    const boton = abrir(1, [{ materiaId: materia.id, resumen: 'Lógica y vectores en $R^n$.' }]);
+    const boton = abrir(1, [{ materiaId: materia.id, resumen: 'Lógica y vectores en $R^n$.', estadoNuevaActualizacionCalificacion: false }]);
     expect(boton.getAttribute('aria-haspopup')).toBe('dialog');
     expect(boton.getAttribute('aria-label')).toBe(`${MESSAGES.INFORMATION_BUTTON}: ${materia.nombre}`);
     expect(dialogo.showModal).toHaveBeenCalledOnce();
@@ -103,6 +103,13 @@ describe('HU-04: visualizar información de una materia', () => {
     http.expectNone(() => true);
   });
 
+  it('formatea expresiones matemáticas del backend en el modal de Materias', () => {
+    responder([materia]);
+    abrir(0, [{ materiaId: materia.id, resumen: 'Vectores en $R^n$ y $\\mathbb{Q}^{m+1}$.', estadoNuevaActualizacionCalificacion: false }]);
+    const recomendaciones = dialogo.querySelector('[aria-labelledby="conocimientos-detalle"]');
+    expect(recomendaciones?.textContent).toContain('Vectores en ℝⁿ y ℚᵐ⁺¹.');
+  });
+
   it('muestra la carga y el error del endpoint con textos en el idioma actual', () => {
     responder([materia]);
     fixture.nativeElement.querySelector('.materia-card__informacion').click();
@@ -127,12 +134,12 @@ describe('HU-04: visualizar información de una materia', () => {
 
   it('consulta de nuevo al abrir para mostrar el último resumen persistido', () => {
     responder([materia]);
-    abrir(0, [{ materiaId: materia.id, resumen: 'Resumen anterior.' }]);
+    abrir(0, [{ materiaId: materia.id, resumen: 'Resumen anterior.', estadoNuevaActualizacionCalificacion: true }]);
     expect(dialogo.textContent).toContain('Resumen anterior.');
 
     dialogo.close();
     fixture.detectChanges();
-    abrir(0, [{ materiaId: materia.id, resumen: 'Resumen actualizado.' }]);
+    abrir(0, [{ materiaId: materia.id, resumen: 'Resumen actualizado.', estadoNuevaActualizacionCalificacion: false }]);
     expect(dialogo.textContent).toContain('Resumen actualizado.');
     expect(dialogo.textContent).not.toContain('Resumen anterior.');
   });
