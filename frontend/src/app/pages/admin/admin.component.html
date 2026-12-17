@@ -29,6 +29,13 @@
             (click)="seleccionarPestana('reportes')">
       {{ mensajes.TABS.REPORTES }}
     </button>
+    <button type="button"
+            class="admin-tabs__button"
+            [class.admin-tabs__button--active]="pestanaActiva === 'resumenes-materias'"
+            [attr.aria-pressed]="pestanaActiva === 'resumenes-materias'"
+            (click)="seleccionarPestana('resumenes-materias')">
+      {{ mensajes.TABS.RESUMENES_MATERIAS }}
+    </button>
   </div>
 
   <section class="admin-page__content">
@@ -44,8 +51,18 @@
       } @error {
         <app-loading-state [failed]="true" />
       }
-    } @else {
+    } @else if (pestanaActiva === 'reportes') {
       <p class="admin-page__placeholder">{{ mensajes.PLACEHOLDERS.REPORTES }}</p>
+    } @else {
+      @defer (when pestanaActiva === 'resumenes-materias') {
+        <app-resumenes-materias-admin />
+      } @placeholder {
+        <app-loading-state variant="table" />
+      } @loading {
+        <app-loading-state variant="table" />
+      } @error {
+        <app-loading-state [failed]="true" />
+      }
     }
   </section>
 </section>

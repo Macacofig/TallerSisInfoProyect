@@ -55,7 +55,18 @@ describe('AdminComponent', () => {
         useValue: { obtenerPendientes: vi.fn(() => of(pendientes)) },
       }, {
         provide: ApiService,
-        useValue: { descargarMaterial: vi.fn() },
+        useValue: {
+          descargarMaterial: vi.fn(),
+          obtenerResumenesMaterias: vi.fn(() => of([])),
+          obtenerMaterias: vi.fn(() => of([])),
+          actualizarResumenesMaterias: vi.fn(() => of({
+            materiasPendientes: 0,
+            materiasActualizadas: 0,
+            materiasSinTextosValidos: 0,
+            materiasConError: 0,
+            errores: [],
+          })),
+        },
       }],
     }).compileComponents();
     TestBed.inject(LanguageService).setLanguage('es');
@@ -90,7 +101,7 @@ describe('AdminComponent', () => {
     fixture.nativeElement.querySelectorAll('.admin-tabs__button')[2].click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
-    expect(fixture.nativeElement.querySelectorAll('.admin-tabs__button')).toHaveLength(3);
+    expect(fixture.nativeElement.querySelectorAll('.admin-tabs__button')).toHaveLength(4);
   });
 
   it('muestra el componente de Material pendiente al seleccionar su pestaña', async () => {
@@ -103,5 +114,12 @@ describe('AdminComponent', () => {
     expect(fixture.nativeElement.querySelector('app-material-pendiente')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('2 documentos esperando revisión');
     expect(fixture.nativeElement.querySelector('app-solicitudes-ayudante-admin')).toBeNull();
+  });
+
+  it('conserva las tres pestañas existentes y agrega la de resúmenes', () => {
+    const botones = fixture.nativeElement.querySelectorAll('.admin-tabs__button');
+    expect(botones).toHaveLength(4);
+    expect(botones[3].textContent).toContain('Resúmenes de materias');
+    expect(botones[2].textContent).toContain('Reportes');
   });
 });

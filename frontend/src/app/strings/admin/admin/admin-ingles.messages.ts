@@ -5,7 +5,8 @@ export const ADMIN_MESSAGES_EN = {
   TABS: {
     MATERIAL_PENDIENTE: 'Pending material',
     SOLICITUDES_AYUDANTES: 'Assistant applications',
-    REPORTES: 'Reports'
+    REPORTES: 'Reports',
+    RESUMENES_MATERIAS: 'Course summaries'
   },
   PLACEHOLDERS: {
     MATERIAL_PENDIENTE: 'Pending material review will be available soon.',

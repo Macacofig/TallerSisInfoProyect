@@ -18,6 +18,7 @@ export const APP_CONFIG = {
     ENDPOINTS: {
       MATERIAS: '/materias',
       RESUMENES_MATERIAS: '/resumen-materias',
+      ACTUALIZAR_RESUMENES_MATERIAS: '/resumen-materias/actualizar',
       CARRERAS: '/materias/carreras',
       CARRERAS_TOTALES: '/materias/carreras-totales',
       CALIFICACION_MATERIA: '/calificacion-materia',
