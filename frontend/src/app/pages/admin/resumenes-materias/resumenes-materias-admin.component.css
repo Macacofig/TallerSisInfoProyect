@@ -1,0 +1,488 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: #10213f;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.resumenes-admin {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0.5rem;
+}
+
+.resumenes-admin__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.resumenes-admin__header h2,
+.resumenes-admin__result h3 {
+  margin: 0;
+  color: #102f59;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.resumenes-admin__update,
+.resumenes-admin__notice button {
+  min-height: 2.5rem;
+  padding: 0.625rem 1rem;
+  border: 0;
+  border-radius: 0.4375rem;
+  background: #0751b4;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.resumenes-admin__update:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.resumenes-admin__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.resumenes-admin__stat,
+.resumenes-admin__result,
+.resumenes-admin__notice {
+  min-width: 0;
+  padding: 1rem;
+  border: 0.0625rem solid #d7e3f2;
+  border-radius: 0.75rem;
+  background: #ffffff;
+}
+
+.resumenes-admin__stat {
+  display: grid;
+  gap: 0.5rem;
+  color: #5a7295;
+  font-size: 0.8125rem;
+}
+
+.resumenes-admin__stat strong {
+  color: #102f59;
+  font-size: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+.resumenes-admin__limitation {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-left: 0.25rem solid #d79a1e;
+  background: #fff7df;
+  color: #785000;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.resumenes-admin__table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 0.0625rem solid #d7e3f2;
+  border-radius: 0.75rem;
+  background: #ffffff;
+}
+
+.resumenes-admin table {
+  width: 100%;
+  min-width: 52rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+}
+
+.resumenes-admin__column-subject {
+  width: 21%;
+}
+
+.resumenes-admin__column-summary {
+  width: 45%;
+}
+
+.resumenes-admin__column-status {
+  width: 15%;
+}
+
+.resumenes-admin__column-actions {
+  width: 19%;
+}
+
+.resumenes-admin th,
+.resumenes-admin td {
+  padding: 0.875rem 1rem;
+  border-bottom: 0.0625rem solid #e5edf6;
+  vertical-align: top;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.resumenes-admin thead th {
+  background: #edf4fc;
+  color: #102f59;
+  font-size: 0.8125rem;
+}
+
+.resumenes-admin tbody th {
+  min-width: 10rem;
+  color: #102f59;
+  font-size: 0.875rem;
+}
+
+.resumenes-admin td {
+  color: #526e92;
+  font-size: 0.875rem;
+}
+
+.resumenes-admin__status {
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.resumenes-admin__status--unavailable {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  padding: 0.25rem 0.5625rem;
+  border: 0.0625rem solid #f7d677;
+  border-radius: 999px;
+  background: #fff7df;
+  color: #785000;
+}
+
+.resumenes-admin__status--pending {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  padding: 0.25rem 0.5625rem;
+  border: 0.0625rem solid #f7d677;
+  border-radius: 999px;
+  background: #fff7df;
+  color: #785000;
+  white-space: normal;
+}
+
+.resumenes-admin__status--up-to-date {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  padding: 0.25rem 0.5625rem;
+  border: 0.0625rem solid #a8dec0;
+  border-radius: 999px;
+  background: #edf9f1;
+  color: #17613a;
+  white-space: normal;
+}
+
+.resumenes-admin__summary-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.resumenes-admin__detail-button {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4375rem;
+  padding: 0.4375rem 0.625rem;
+  border: 0.0625rem solid #c8d9ed;
+  border-radius: 0.4375rem;
+  background: #f4f8fd;
+  color: #0751b4;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.resumenes-admin__detail-button svg {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+}
+
+.resumenes-admin__detail-dialog {
+  box-sizing: border-box;
+  width: min(46rem, calc(100vw - 2rem));
+  max-width: 46rem;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: hidden;
+  padding: 0;
+  border: 0.0625rem solid #dce5f0;
+  border-radius: 0.875rem;
+  background: #ffffff;
+  color: #10213f;
+  box-shadow: 0 1rem 2.5rem rgb(16 33 63 / 20%);
+}
+
+.resumenes-admin__detail-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.resumenes-admin__detail-dialog::backdrop {
+  background: rgb(16 33 63 / 60%);
+}
+
+.resumenes-admin__detail-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.375rem 1.5rem;
+  border-top: 0.25rem solid #d79a1e;
+  border-bottom: 0.0625rem solid #e5edf6;
+  background: #ffffff;
+}
+
+.resumenes-admin__detail-header p {
+  margin: 0 0 0.375rem;
+  color: #b1881e;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.resumenes-admin__detail-header h2 {
+  margin: 0;
+  color: #102f59;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.25rem, 3vw, 1.625rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.resumenes-admin__detail-close {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #edf4fc;
+  color: #0751b4;
+  cursor: pointer;
+}
+
+.resumenes-admin__detail-close svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.resumenes-admin__detail-content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.5rem;
+}
+
+.resumenes-admin__detail-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 0.0625rem solid #e5edf6;
+  color: #5a7295;
+  font-size: 0.875rem;
+}
+
+.resumenes-admin__detail-content h3 {
+  margin: 0 0 0.75rem;
+  color: #102f59;
+  font-size: 1rem;
+}
+
+.resumenes-admin__detail-summary {
+  margin: 0;
+  color: #526e92;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.resumenes-admin__notice {
+  margin: 0;
+  color: #5a7295;
+  text-align: center;
+}
+
+.resumenes-admin__notice--error,
+.resumenes-admin__feedback--error {
+  border-color: #f1b4b0;
+  background: #fff1f0;
+  color: #a4261d;
+}
+
+.resumenes-admin__notice p {
+  margin: 0 0 0.75rem;
+}
+
+.resumenes-admin__feedback {
+  margin: 0;
+  padding: 0.75rem;
+  border: 0.0625rem solid #f1b4b0;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.resumenes-admin__result h3 {
+  margin-bottom: 0.75rem;
+}
+
+.resumenes-admin__result h4 {
+  margin: 0.75rem 0 0.5rem;
+  color: #102f59;
+}
+
+.resumenes-admin__result dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.resumenes-admin__result dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: #5a7295;
+}
+
+.resumenes-admin__result dt,
+.resumenes-admin__result dd {
+  margin: 0;
+}
+
+.resumenes-admin__result dd {
+  color: #102f59;
+  font-weight: 700;
+}
+
+.resumenes-admin__result ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: #a4261d;
+  overflow-wrap: anywhere;
+}
+
+.resumenes-admin :focus-visible {
+  outline: 0.1875rem solid #91bff0;
+  outline-offset: 0.1875rem;
+}
+
+@media (max-width: 42em) {
+  .resumenes-admin__stats {
+    grid-template-columns: 1fr;
+  }
+
+  .resumenes-admin__header {
+    align-items: stretch;
+  }
+
+  .resumenes-admin__update {
+    width: 100%;
+  }
+
+  .resumenes-admin__table-wrap {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .resumenes-admin table,
+  .resumenes-admin tbody,
+  .resumenes-admin tr,
+  .resumenes-admin tbody th,
+  .resumenes-admin td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .resumenes-admin table {
+    min-width: 0;
+  }
+
+  .resumenes-admin thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  .resumenes-admin tbody tr {
+    margin-bottom: 0.75rem;
+    border: 0.0625rem solid #d7e3f2;
+    border-radius: 0.75rem;
+    background: #ffffff;
+    box-shadow: 0 0.125rem 0.1875rem rgb(16 33 63 / 8%);
+  }
+
+  .resumenes-admin tbody th,
+  .resumenes-admin td {
+    display: grid;
+    grid-template-columns: minmax(6.5rem, 30%) minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border-bottom: 0.0625rem solid #e5edf6;
+  }
+
+  .resumenes-admin tbody th::before,
+  .resumenes-admin td::before {
+    content: attr(data-label);
+    color: #102f59;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .resumenes-admin tbody td:last-child {
+    border-bottom: 0;
+  }
+
+  .resumenes-admin__detail-button {
+    width: max-content;
+    max-width: 100%;
+  }
+
+  .resumenes-admin__detail-dialog {
+    width: calc(100vw - 1rem);
+    max-height: calc(100vh - 1rem);
+    max-height: calc(100dvh - 1rem);
+    border-radius: 0.75rem;
+  }
+
+  .resumenes-admin__detail-header {
+    padding: 1rem;
+  }
+
+  .resumenes-admin__detail-content {
+    padding: 1rem;
+  }
+}

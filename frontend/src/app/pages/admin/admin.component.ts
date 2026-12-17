@@ -7,13 +7,14 @@ import { ADMIN_MESSAGES_EN } from '../../strings/admin/admin/admin-ingles.messag
 import { MaterialPendienteComponent } from './material-pendiente/material-pendiente.component';
 import { ReportesAdminComponent } from './reportes/reportes-admin.component';
 import { SolicitudesAyudanteAdminComponent } from './solicitudes-ayudante/solicitudes-ayudante-admin.component';
+import { ResumenesMateriasAdminComponent } from './resumenes-materias/resumenes-materias-admin.component';
 
-type PestanaAdmin = 'material-pendiente' | 'solicitudes-ayudantes' | 'reportes';
+type PestanaAdmin = 'material-pendiente' | 'solicitudes-ayudantes' | 'reportes' | 'resumenes-materias';
 
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [LoadingState, MaterialPendienteComponent, ReportesAdminComponent, SolicitudesAyudanteAdminComponent],
+  imports: [LoadingState, MaterialPendienteComponent, ReportesAdminComponent,SolicitudesAyudanteAdminComponent, ResumenesMateriasAdminComponent],
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.css',
 })

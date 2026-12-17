@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { Materia } from '../models/materia';
 import { CalificacionMateriaPromedioMateriaResponse } from '../models/calificacion-materia.model';
 import { MaterialResponse, MaterialSubidoResponse } from '../models/material.model';
+import { ResumenMateria, ResumenMateriaActualizacionResponse } from '../models/resumen-materia.model';
 import { APP_CONFIG } from '../config/app-config';
 
 
@@ -57,6 +58,19 @@ export class ApiService {
   obtenerPromediosMaterias(): Observable<CalificacionMateriaPromedioMateriaResponse[]> {
     return this.http.get<CalificacionMateriaPromedioMateriaResponse[]>(
       `${this.apiUrl}${APP_CONFIG.API.ENDPOINTS.CALIFICACION_MATERIA_PROMEDIOS}`
+    );
+  }
+
+  obtenerResumenesMaterias(): Observable<ResumenMateria[]> {
+    return this.http.get<ResumenMateria[]>(
+      `${this.apiUrl}${APP_CONFIG.API.ENDPOINTS.RESUMENES_MATERIAS}`
+    );
+  }
+
+  actualizarResumenesMaterias(): Observable<ResumenMateriaActualizacionResponse> {
+    return this.http.post<ResumenMateriaActualizacionResponse>(
+      `${this.apiUrl}${APP_CONFIG.API.ENDPOINTS.ACTUALIZAR_RESUMENES_MATERIAS}`,
+      null
     );
   }
 

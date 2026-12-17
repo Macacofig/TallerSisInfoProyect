@@ -341,7 +341,13 @@
       </section>
       <section class="materia-detalle__seccion" aria-labelledby="conocimientos-detalle">
         <h3 id="conocimientos-detalle">{{ MESSAGES.MODAL_RECOMMENDED_PREREQUISITES_LABEL }}</h3>
-        <p>{{ obtenerConocimientosRecomendadosVisible(materia) }}</p>
+        @if (estadoResumenes() === APP_CONFIG.COMPONENT_STATES.LOADING) {
+          <p role="status">{{ MESSAGES.MODAL_RECOMMENDED_PREREQUISITES_LOADING }}</p>
+        } @else if (estadoResumenes() === APP_CONFIG.COMPONENT_STATES.ERROR) {
+          <p role="alert">{{ MESSAGES.MODAL_RECOMMENDED_PREREQUISITES_ERROR }}</p>
+        } @else {
+          <p>{{ obtenerConocimientosRecomendadosVisible(materia) }}</p>
+        }
       </section>
       <dl>
         @if (materia.predominio) {

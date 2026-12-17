@@ -7,7 +7,9 @@
   width: min(32rem, calc(100vw - 2rem));
   max-width: 32rem;
   max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
   overflow: auto;
+  overscroll-behavior: contain;
   margin: auto;
   padding: 1.5rem;
   border: 0.0625rem solid #dce5f0;
@@ -74,6 +76,12 @@
 }
 
 @media (max-width: 25em) {
+  .confirmation-dialog {
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+    padding: 1rem;
+  }
+
   .confirmation-dialog__actions button {
     flex: 1 1 100%;
   }

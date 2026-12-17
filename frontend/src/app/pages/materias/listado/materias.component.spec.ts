@@ -18,6 +18,7 @@ describe('HU-01: catálogo de materias', () => {
   const endpoint = 'https://tallersisinfoproyect.onrender.com/api/materias';
   const carrerasEndpoint = `${endpoint}/carreras`;
   const promediosEndpoint = `${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.CALIFICACION_MATERIA_PROMEDIOS}`;
+  const resumenesEndpoint = `${APP_CONFIG.API.BASE_URL}${APP_CONFIG.API.ENDPOINTS.RESUMENES_MATERIAS}`;
   const config = APP_CONFIG as { DEMO_MODE: boolean };
   const originalDemoMode = config.DEMO_MODE;
   const materias: Materia[] = [
@@ -237,6 +238,7 @@ describe('HU-01: catálogo de materias', () => {
     dialogo.close = vi.fn(() => dialogo.dispatchEvent(new Event('close')));
 
     fixture.nativeElement.querySelectorAll('.materia-card__informacion')[1].click();
+    http.expectOne(resumenesEndpoint).flush([]);
     await fixture.whenStable();
     expect(dialogo.showModal).toHaveBeenCalledOnce();
     expect(dialogo.querySelector('h2')?.textContent).toBe('Matemática II');
@@ -275,26 +277,22 @@ describe('HU-01: catálogo de materias', () => {
 
     fixture.nativeElement.querySelector('.materia-card__informacion').click();
     fixture.detectChanges();
-    expect(dialogo.textContent).toContain(
-      MESSAGES.DEMO_SUBJECTS[0].conocimientosPreviosRecomendados
-    );
+    http.expectOne(resumenesEndpoint).flush([]);
+    fixture.detectChanges();
+    expect(dialogo.textContent).toContain(MESSAGES.MODAL_INFORMATION_UNAVAILABLE);
 
     fixture.debugElement.injector.get(LanguageService).setLanguage('en');
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Programming I');
     expect(fixture.nativeElement.textContent).toContain('Systems Engineering');
-    expect(dialogo.textContent).toContain(
-      MESSAGES_EN.DEMO_SUBJECTS[0].conocimientosPreviosRecomendados
-    );
+    expect(dialogo.textContent).toContain(MESSAGES_EN.MODAL_INFORMATION_UNAVAILABLE);
 
     fixture.debugElement.injector.get(LanguageService).setLanguage('es');
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Programación I');
-    expect(dialogo.textContent).toContain(
-      MESSAGES.DEMO_SUBJECTS[0].conocimientosPreviosRecomendados
-    );
+    expect(dialogo.textContent).toContain(MESSAGES.MODAL_INFORMATION_UNAVAILABLE);
   });
 
   it('cancela la consulta pendiente al abandonar el catálogo', () => {

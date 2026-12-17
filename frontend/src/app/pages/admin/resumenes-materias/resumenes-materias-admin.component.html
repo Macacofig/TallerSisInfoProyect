@@ -1,0 +1,165 @@
+<section class="resumenes-admin"
+         [attr.aria-label]="mensajes.SECTION_LABEL"
+         [attr.aria-busy]="cargando || actualizando">
+  <header class="resumenes-admin__header">
+    <h2>{{ mensajes.TITLE }}</h2>
+    <button type="button"
+            class="resumenes-admin__update"
+            [disabled]="cargando || actualizando"
+            (click)="abrirConfirmacion()">
+      {{ actualizando ? mensajes.UPDATING : mensajes.UPDATE }}
+    </button>
+  </header>
+
+  <div class="resumenes-admin__stats" aria-live="polite">
+    <article class="resumenes-admin__stat">
+      <span>{{ mensajes.TOTAL }}</span>
+      <strong>{{ cargando ? mensajes.STATUS_UNAVAILABLE : resumenes.length }}</strong>
+    </article>
+    <article class="resumenes-admin__stat">
+      <span>{{ mensajes.PENDING }}</span>
+      <strong>{{ cargando ? mensajes.STATUS_UNAVAILABLE : cantidadMateriasPendientes }}</strong>
+    </article>
+    <article class="resumenes-admin__stat">
+      <span>{{ mensajes.UP_TO_DATE }}</span>
+      <strong>{{ cargando ? mensajes.STATUS_UNAVAILABLE : cantidadMateriasSinCambiosPendientes }}</strong>
+    </article>
+  </div>
+
+  @if (hayEstadosNoDisponibles) {
+    <p class="resumenes-admin__limitation" role="note">{{ mensajes.STATUS_LEGACY_NOTICE }}</p>
+  }
+
+  @if (cargando) {
+    <app-loading-state variant="table" [label]="mensajes.LOADING" />
+  } @else if (errorCarga) {
+    <div class="resumenes-admin__notice resumenes-admin__notice--error" role="alert">
+      <p>{{ mensajes.LOAD_ERROR }}</p>
+      <button type="button" (click)="cargarDatos()">{{ mensajes.RETRY }}</button>
+    </div>
+  } @else if (resumenes.length === 0) {
+    <p class="resumenes-admin__notice">{{ mensajes.EMPTY }}</p>
+  } @else {
+    <div class="resumenes-admin__table-wrap">
+      <table>
+        <colgroup>
+          <col class="resumenes-admin__column-subject">
+          <col class="resumenes-admin__column-summary">
+          <col class="resumenes-admin__column-status">
+          <col class="resumenes-admin__column-actions">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">{{ mensajes.NAME }}</th>
+            <th scope="col">{{ mensajes.SUMMARY }}</th>
+            <th scope="col">{{ mensajes.STATUS }}</th>
+            <th scope="col">{{ mensajes.ACTIONS }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (resumen of resumenes; track resumen.materiaId) {
+            <tr>
+              <th scope="row" [attr.data-label]="mensajes.NAME">{{ obtenerNombreMateria(resumen.materiaId) }}</th>
+              <td [attr.data-label]="mensajes.SUMMARY">
+                <span class="resumenes-admin__summary-preview">{{ formatearResumen(resumen.resumen) }}</span>
+              </td>
+              <td [attr.data-label]="mensajes.STATUS">
+                <span class="resumenes-admin__status"
+                      [class.resumenes-admin__status--pending]="estadoActualizacion(resumen) === 'pending'"
+                      [class.resumenes-admin__status--up-to-date]="estadoActualizacion(resumen) === 'up-to-date'"
+                      [class.resumenes-admin__status--unavailable]="estadoActualizacion(resumen) === 'unavailable'">
+                  {{ textoEstadoActualizacion(resumen) }}
+                </span>
+              </td>
+              <td [attr.data-label]="mensajes.ACTIONS">
+                <button type="button"
+                        class="resumenes-admin__detail-button"
+                        [attr.aria-label]="etiquetaVerDetalle(resumen.materiaId)"
+                        (click)="abrirDetalle(resumen, $event)">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                    <circle cx="12" cy="12" r="2.7" stroke="currentColor" stroke-width="1.8" />
+                  </svg>
+                  {{ mensajes.VIEW_DETAIL }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (errorActualizacion) {
+    <p class="resumenes-admin__feedback resumenes-admin__feedback--error" role="alert">
+      {{ mensajes.UPDATE_ERROR }}
+    </p>
+  }
+
+  @if (resultadoActualizacion; as resultado) {
+    <section class="resumenes-admin__result" aria-live="polite">
+      <h3>{{ mensajes.RESULT_TITLE }}</h3>
+      <dl>
+        <div><dt>{{ mensajes.PROCESSED }}</dt><dd>{{ resultado.materiasPendientes }}</dd></div>
+        <div><dt>{{ mensajes.UPDATED }}</dt><dd>{{ resultado.materiasActualizadas }}</dd></div>
+        <div><dt>{{ mensajes.WITHOUT_VALID_TEXTS }}</dt><dd>{{ resultado.materiasSinTextosValidos }}</dd></div>
+        <div><dt>{{ mensajes.WITH_ERRORS }}</dt><dd>{{ resultado.materiasConError }}</dd></div>
+      </dl>
+      @if (resultado.errores.length > 0) {
+        <h4>{{ mensajes.ERRORS }}</h4>
+        <ul>
+          @for (error of resultado.errores; track $index) {
+            <li>{{ error }}</li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</section>
+
+<dialog #detalleDialog
+        class="resumenes-admin__detail-dialog"
+        aria-labelledby="resumen-detalle-title"
+        (close)="limpiarDetalle()">
+  @if (resumenSeleccionado; as resumen) {
+    <header class="resumenes-admin__detail-header">
+      <div>
+        <p>{{ mensajes.NAME }}</p>
+        <h2 id="resumen-detalle-title">{{ obtenerNombreMateria(resumen.materiaId) }}</h2>
+      </div>
+      <button type="button"
+              class="resumenes-admin__detail-close"
+              [attr.aria-label]="mensajes.CLOSE_DETAIL_ARIA"
+              (click)="cerrarDetalle()">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+    </header>
+    <div class="resumenes-admin__detail-content">
+      <div class="resumenes-admin__detail-status">
+        <span>{{ mensajes.DETAIL_STATUS }}</span>
+        <span class="resumenes-admin__status"
+              [class.resumenes-admin__status--pending]="estadoActualizacion(resumen) === 'pending'"
+              [class.resumenes-admin__status--up-to-date]="estadoActualizacion(resumen) === 'up-to-date'"
+              [class.resumenes-admin__status--unavailable]="estadoActualizacion(resumen) === 'unavailable'">
+          {{ textoEstadoActualizacion(resumen) }}
+        </span>
+      </div>
+      <section>
+        <h3>{{ mensajes.DETAIL_SUMMARY }}</h3>
+        <p class="resumenes-admin__detail-summary">{{ formatearResumen(resumen.resumen) }}</p>
+      </section>
+    </div>
+  }
+</dialog>
+
+<app-confirmation-dialog
+  [abierto]="confirmacionAbierta"
+  [titulo]="mensajes.CONFIRMATION_TITLE"
+  [mensaje]="mensajeConfirmacion"
+  [textoConfirmar]="mensajes.CONFIRM"
+  [textoCancelar]="mensajes.CANCEL"
+  (confirmado)="confirmarActualizacion()"
+  (cancelado)="cancelarActualizacion()"
+/>

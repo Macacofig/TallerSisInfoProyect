@@ -140,6 +140,9 @@ export const MESSAGES_EN = {
   MODAL_ACADEMIC_PREREQUISITES_LABEL: 'Prerequisites',
   MODAL_RECOMMENDED_PREREQUISITES_LABEL:
     'Recommended previous knowledge',
+  MODAL_RECOMMENDED_PREREQUISITES_LOADING: 'Loading recommended knowledge…',
+  MODAL_RECOMMENDED_PREREQUISITES_ERROR:
+    'Recommended knowledge could not be loaded.',
   MODAL_INFORMATION_UNAVAILABLE: 'Information unavailable',
   MODAL_NO_PREREQUISITES: 'No prerequisites',
   MODAL_DOMINANCE_LABEL: 'Predominance',
