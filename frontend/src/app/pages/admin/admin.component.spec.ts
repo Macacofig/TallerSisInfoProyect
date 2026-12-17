@@ -6,6 +6,7 @@ import { ApiService } from '../../services/api';
 import { AyudantesService } from '../../services/ayudantes.service';
 import { LanguageService } from '../../services/language.service';
 import { SolicitudMaterialAdminService } from '../../services/solicitud-material-admin.service';
+import { SolicitudReporteService } from '../../services/solicitud-reporte.service';
 import { AdminComponent } from './admin.component';
 
 describe('AdminComponent', () => {
@@ -67,6 +68,9 @@ describe('AdminComponent', () => {
             errores: [],
           })),
         },
+      }, {
+        provide: SolicitudReporteService,
+        useValue: { obtenerPendientes: vi.fn(() => of([])) },
       }],
     }).compileComponents();
     TestBed.inject(LanguageService).setLanguage('es');
@@ -121,5 +125,19 @@ describe('AdminComponent', () => {
     expect(botones).toHaveLength(4);
     expect(botones[3].textContent).toContain('Resúmenes de materias');
     expect(botones[2].textContent).toContain('Reportes');
+  it('muestra el componente de reportes al seleccionar su pestaña', async () => {
+    const reportesService = TestBed.inject(SolicitudReporteService);
+    expect(reportesService.obtenerPendientes).not.toHaveBeenCalled();
+
+    const button = fixture.nativeElement.querySelectorAll('.admin-tabs__button')[2] as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+    const [block] = await fixture.getDeferBlocks();
+    await block.render(DeferBlockState.Complete);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-reportes-admin')).not.toBeNull();
+    expect(reportesService.obtenerPendientes).toHaveBeenCalledOnce();
+    expect(fixture.nativeElement.querySelector('app-material-pendiente')).toBeNull();
   });
 });

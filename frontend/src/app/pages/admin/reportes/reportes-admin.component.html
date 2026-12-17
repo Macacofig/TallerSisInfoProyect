@@ -1,0 +1,129 @@
+<section class="reportes-admin"
+         [attr.aria-label]="mensajes.SECTION_LABEL"
+         [attr.aria-busy]="cargando() || idSolicitudEnCurso() !== null">
+  <header class="reportes-admin__header">
+    <div class="reportes-admin__heading">
+      <h2 class="reportes-admin__title">{{ mensajes.TITLE }}</h2>
+      <p class="reportes-admin__count" aria-live="polite">{{ tituloConteo }}</p>
+    </div>
+  </header>
+
+  @if (cargando()) {
+    <app-loading-state variant="cards" [count]="4" [label]="mensajes.LOADING" />
+  } @else if (errorCarga()) {
+    <p class="reportes-admin__state" role="alert">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7" />
+        <path d="M12 7.5V13M12 16.5v.5" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" />
+      </svg>
+      <span>{{ errorCarga() }}</span>
+    </p>
+  } @else if (reportes().length === 0) {
+    <div class="reportes-admin__empty">
+      <span class="reportes-admin__empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M5 21V4m0 0h12l-3 4.5L17 13H5" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </span>
+      <p class="reportes-admin__empty-title">{{ mensajes.EMPTY }}</p>
+      <p class="reportes-admin__empty-hint">{{ mensajes.EMPTY_HINT }}</p>
+    </div>
+  } @else {
+    <div class="reportes-admin__list">
+      @for (reporte of reportes(); track reporte.id) {
+        <article class="reporte-card"
+                 [attr.aria-labelledby]="'reporte-titulo-' + reporte.id"
+                 [attr.aria-busy]="idSolicitudEnCurso() === reporte.id">
+          <header class="reporte-card__header">
+            <div class="reporte-card__heading">
+              <h3 class="reporte-card__title" [id]="'reporte-titulo-' + reporte.id">
+                {{ reporte.titulo }}
+              </h3>
+              <span class="reporte-card__badge">{{ mensajes.BADGE }}</span>
+            </div>
+
+            <div class="reporte-card__meta">
+              <p class="reporte-card__reporter">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7" />
+                  <path d="M5 20c0-3.2 3.1-5.5 7-5.5s7 2.3 7 5.5" stroke="currentColor"
+                        stroke-width="1.7" stroke-linecap="round" />
+                </svg>
+                <span>{{ mensajes.REPORTED_BY }}:</span>
+                <strong>{{ reporte.nombreEstudiante || mensajes.NOT_AVAILABLE }}</strong>
+              </p>
+              @if (reporte.idMaterial !== null) {
+                <p class="reporte-card__material">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M6 3h8l4 4v14H6V3Z" stroke="currentColor" stroke-width="1.7"
+                          stroke-linejoin="round" />
+                    <path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.7"
+                          stroke-linecap="round" />
+                  </svg>
+                  <span>{{ mensajes.MATERIAL_ID_LABEL }} #{{ reporte.idMaterial }}</span>
+                </p>
+              }
+            </div>
+          </header>
+
+          <footer class="reporte-card__footer">
+            @if (idSolicitudEnCurso() === reporte.id) {
+              <p class="reporte-card__processing" role="status" aria-live="polite">
+                {{ mensajes.PROCESSING }}
+              </p>
+            }
+            <div class="reporte-card__actions">
+              <button type="button"
+                      class="reporte-card__keep"
+                      [attr.aria-label]="mensajes.ACTIONS.KEEP + ': ' + reporte.titulo"
+                      [disabled]="idSolicitudEnCurso() !== null"
+                      (click)="mantener(reporte)">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="m5 12 4.5 4.5L19 7" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                {{ mensajes.ACTIONS.KEEP }}
+              </button>
+              <button type="button"
+                      class="reporte-card__delete"
+                      [attr.aria-label]="mensajes.ACTIONS.DELETE + ': ' + reporte.titulo"
+                      [disabled]="idSolicitudEnCurso() !== null"
+                      (click)="eliminar(reporte)">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"
+                        stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                {{ mensajes.ACTIONS.DELETE }}
+              </button>
+            </div>
+          </footer>
+        </article>
+      }
+    </div>
+  }
+
+  @if (mensajeAccion()) {
+    <p class="reportes-admin__feedback"
+       [class.reportes-admin__feedback--error]="errorAccion()"
+       [attr.role]="errorAccion() ? 'alert' : 'status'"
+       aria-live="polite">
+      {{ mensajeAccion() }}
+    </p>
+  }
+</section>
+
+<app-confirmation-dialog
+  [abierto]="dialogoAbierto()"
+  [titulo]="tituloConfirmacion"
+  [mensaje]="mensajeConfirmacion"
+  [textoConfirmar]="textoConfirmarDecision"
+  [textoCancelar]="textoCancelarDecision"
+  [textoOcupado]="mensajes.PROCESSING"
+  [peligro]="decisionEnConfirmacion() === 'eliminar'"
+  [ocupado]="idSolicitudEnCurso() !== null"
+  (confirmado)="confirmarDecision()"
+  (cancelado)="cancelarDecision()"
+/>

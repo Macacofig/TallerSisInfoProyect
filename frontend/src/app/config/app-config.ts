@@ -41,6 +41,7 @@ export const APP_CONFIG = {
       AYUDANTE_MATERIA: '/ayudante-materia',
       SOLICITUD_AYUDANTE: '/solicitud-ayudante',
       SOLICITUD_MATERIAL: '/solicitud-material',
+      SOLICITUD_REPORTE: '/solicitud-reporte',
       SOLICITUD_AYUDA: '/solicitud-ayuda',
       NOTIFICACIONES: '/notificaciones',
       ACTIVIDAD_ESTUDIANTE: '/actividad-estudiante',

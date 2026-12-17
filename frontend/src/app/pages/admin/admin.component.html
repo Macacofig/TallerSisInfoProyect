@@ -52,8 +52,16 @@
         <app-loading-state [failed]="true" />
       }
     } @else if (pestanaActiva === 'reportes') {
-      <p class="admin-page__placeholder">{{ mensajes.PLACEHOLDERS.REPORTES }}</p>
-    } @else {
+      @defer (when pestanaActiva === 'reportes') {
+        <app-reportes-admin />
+      } @placeholder {
+        <app-loading-state variant="cards" />
+      } @loading {
+        <app-loading-state variant="cards" />
+      } @error {
+        <app-loading-state [failed]="true" />
+      }
+    } @else if (pestanaActiva === 'resumenes-materias') {
       @defer (when pestanaActiva === 'resumenes-materias') {
         <app-resumenes-materias-admin />
       } @placeholder {

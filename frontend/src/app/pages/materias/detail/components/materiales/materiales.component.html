@@ -77,6 +77,17 @@
                 {{ MESSAGES.MATERIAL_DOWNLOAD_BUTTON }}
               </button>
             </div>
+            <button type="button" class="materiales__reportar"
+              [disabled]="reportandoId() !== null || estaReportado(material.id)"
+              [attr.aria-busy]="reportandoId() === material.id"
+              [attr.aria-label]="MESSAGES.MATERIAL_REPORT_ARIA + ': ' + material.titulo"
+              (click)="reportar(material)">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 21V4m0 0h12l-3 4.5L17 13H5" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              {{ estaReportado(material.id) ? MESSAGES.MATERIAL_REPORT_SENT_BUTTON : MESSAGES.MATERIAL_REPORT_BUTTON }}
+            </button>
           }
         </article>
       }
@@ -90,6 +101,12 @@
     <p class="materiales__mensaje-accion" [class.materiales__mensaje-accion--error]="errorAccion()"
       [attr.role]="errorAccion() ? 'alert' : 'status'" aria-live="polite">
       {{ mensajeAccion() }}
+    </p>
+  }
+  @if (mensajeReporte()) {
+    <p class="materiales__mensaje-accion" [class.materiales__mensaje-accion--error]="errorReporte()"
+      [attr.role]="errorReporte() ? 'alert' : 'status'" aria-live="polite">
+      {{ mensajeReporte() }}
     </p>
   }
 </section>
@@ -111,3 +128,15 @@
     }
   }
 </dialog>
+
+<app-confirmation-dialog
+  [abierto]="materialPorReportar() !== null"
+  [titulo]="MESSAGES.MATERIAL_REPORT_CONFIRM_TITLE"
+  [mensaje]="mensajeConfirmacionReporte"
+  [textoConfirmar]="MESSAGES.MATERIAL_REPORT_CONFIRM_ACTION"
+  [textoCancelar]="MESSAGES.MATERIAL_REPORT_CONFIRM_CANCEL"
+  [textoOcupado]="MESSAGES.MATERIAL_REPORT_SENDING"
+  [ocupado]="reportandoId() !== null"
+  (confirmado)="confirmarReporte()"
+  (cancelado)="cancelarReporte()"
+/>

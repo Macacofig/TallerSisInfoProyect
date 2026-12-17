@@ -9,7 +9,6 @@ export const ADMIN_MESSAGES_EN = {
     RESUMENES_MATERIAS: 'Course summaries'
   },
   PLACEHOLDERS: {
-    MATERIAL_PENDIENTE: 'Pending material review will be available soon.',
-    REPORTES: 'Reports will be available soon.'
+    MATERIAL_PENDIENTE: 'Pending material review will be available soon.'
   }
 } as const;

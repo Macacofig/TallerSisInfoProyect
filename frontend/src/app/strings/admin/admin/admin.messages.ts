@@ -9,7 +9,6 @@ export const ADMIN_MESSAGES = {
     RESUMENES_MATERIAS: 'Resúmenes de materias'
   },
   PLACEHOLDERS: {
-    MATERIAL_PENDIENTE: 'La revisión de material pendiente estará disponible próximamente.',
-    REPORTES: 'Los reportes estarán disponibles próximamente.'
+    MATERIAL_PENDIENTE: 'La revisión de material pendiente estará disponible próximamente.'
   }
 } as const;

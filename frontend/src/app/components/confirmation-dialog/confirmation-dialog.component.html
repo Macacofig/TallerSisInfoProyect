@@ -1,0 +1,52 @@
+<dialog
+  #dialogo
+  class="confirm-dialog"
+  aria-modal="true"
+  aria-labelledby="confirm-dialog-titulo"
+  aria-describedby="confirm-dialog-mensaje"
+  [attr.aria-busy]="ocupado()"
+  (close)="alCerrar()"
+  (cancel)="alCancelar($event)"
+  (click)="alClicFondo($event)"
+>
+  <div class="confirm-dialog__contenido">
+    <button
+      type="button"
+      class="confirm-dialog__cerrar"
+      [attr.aria-label]="textoCancelar()"
+      [disabled]="ocupado()"
+      (click)="cerrar()"
+    >
+      <span aria-hidden="true">&times;</span>
+    </button>
+
+    <h2 id="confirm-dialog-titulo" class="confirm-dialog__titulo">{{ titulo() }}</h2>
+    <p id="confirm-dialog-mensaje" class="confirm-dialog__mensaje">{{ mensaje() }}</p>
+
+    @if (ocupado() && textoOcupado()) {
+      <p class="confirm-dialog__procesando" role="status" aria-live="polite">
+        {{ textoOcupado() }}
+      </p>
+    }
+
+    <div class="confirm-dialog__acciones">
+      <button
+        type="button"
+        class="confirm-dialog__cancelar"
+        [disabled]="ocupado()"
+        (click)="cerrar()"
+      >
+        {{ textoCancelar() }}
+      </button>
+      <button
+        type="button"
+        class="confirm-dialog__confirmar"
+        [class.confirm-dialog__confirmar--peligro]="peligro()"
+        [disabled]="ocupado()"
+        (click)="confirmar()"
+      >
+        {{ textoConfirmar() }}
+      </button>
+    </div>
+  </div>
+</dialog>

@@ -86,6 +86,11 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
             return false;
         }
 
+        // La generación con Gemini consume recursos externos y requiere sesión.
+        if (HttpMethod.POST.matches(method) && "/api/horarios/generar-ia".equals(path)) {
+            return true;
+        }
+        
         // HU-14 y HU-36: listar materiales aprobados, consultar solicitudes de
         // ayudante y consultar la actividad de un estudiante son operaciones públicas.
         if ("/api/material/aprobados".equals(path)) {
